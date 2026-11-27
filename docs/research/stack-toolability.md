@@ -117,16 +117,26 @@ browser and Android in one language keeps its score.
 
 ## Fallback: option G (Rust engine + .NET host)
 
-Taking the better side per concern from the other notes gives G about 448 of 515 points, against
-446 for Rust only and 436 for .NET only (estimate; the per-concern scores are in
-[stack-ui.md](stack-ui.md), [stack-output-engine-safety.md](stack-output-engine-safety.md),
-[stack-audio.md](stack-audio.md) and [stack-api-storage-libraries.md](stack-api-storage-libraries.md);
-G loses about 9 points here and some on the control surface and packaging). The mixing cost eats
-nearly all of the gain and repeats for every feature that crosses the boundary. The process
-boundary matches ASR-11 (a supervisor outside the main process). G is the fallback when both
-single-language options fail on their weak side: .NET cannot hold the update rate on Windows or
-capture loopback on Linux, and egui cannot carry the 3D view and desktop UX. The spikes measure
-both (`TODO.md`). Agreed with the owner, 2026-11-26.
+Before the spikes, taking the better side per concern gave G about 448 of 515 points, against 446
+for Rust only and 436 for .NET only (2026-11-26). G was the fallback when both single-language
+options failed on their weak side: .NET cannot hold the update rate on Windows or capture loopback
+on Linux, and egui cannot carry the 3D view and desktop UX. Agreed with the owner, 2026-11-26.
+
+The spikes (2026-11-27) settle both conditions:
+
+- egui carries the 3D view on Linux, Windows and in the browser with one implementation (DMX-9),
+  so Rust does not need a .NET host for the UI.
+- .NET misses half its 44 Hz deadlines on Windows with the default timer (DMX-7) but captures
+  loopback on both systems (DMX-8).
+
+With the re-scored notes the totals are Rust only 458, G about 451 (the same 9-point toolability
+loss and some on the control surface and packaging) and .NET only 427 of 515. G gains
+nothing over Rust only: the fallback is not needed. Sums per language: toolability 43 / 42, UI 66
+/ 63 ([stack-ui.md](stack-ui.md)), output, engine and safety 137 / 118
+([stack-output-engine-safety.md](stack-output-engine-safety.md)), audio 48 / 37
+([stack-audio.md](stack-audio.md)), control surface, storage, maths and libraries, and packaging
+164 / 167 ([stack-api-storage-libraries.md](stack-api-storage-libraries.md), not re-scored: no
+spike covered them).
 
 ## Open questions
 
@@ -135,6 +145,6 @@ both (`TODO.md`). Agreed with the owner, 2026-11-26.
   TypeScript or JSDoc) for its folder; 173 open JavaScript rules cover it. Which gates apply to it
   is part of the stack layer (DMX-5).
 
-- Which of Rust, .NET and Kotlin has a UI toolkit for desktop, browser and Android with a 3D view (C-4, C-5, C-6)?
+- Android with eframe (C-6, later): untested; desktop and browser are covered by egui (DMX-9).
 - Does `cargo llvm-cov` run in CI with the Rust profile (unverified in dev-standard)?
 - dev-standard follow-ups: `scripts/verify-package` lacks Maven and C++ registries; the `.NET` profile is unverified; no profile supports two languages.

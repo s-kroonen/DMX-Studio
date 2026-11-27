@@ -6,7 +6,7 @@
 - **Question**: Which language (C#/.NET, Rust, Dart) best drives the DMX4ALL interface at up to 44 Hz with low jitter, merges show sources into one frame, and enforces one safety check with a safe state on failure?
 - **Time-box**: 1 day
 - **Status**: answered
-- **Sources**: github.com/dotnet/runtime `src/libraries/System.IO.Ports/src/System/IO/Ports` (Unix and Windows sources, read 2026-11-26); github.com/serialport/serialport-rs README (read 2026-11-26); github.com/alexheretic/spin-sleep README (read 2026-11-26); v1 `docs/DMX4ALL_PROTOCOL.md`, github.com/s-kroonen/DMX-Controller (read 2026-11-26); [stack-toolability.md](stack-toolability.md)
+- **Sources**: spike DMX-7, `spikes/dmx7/FINDINGS.md` on `spike/DMX-7-dongle-throughput` (Linux 2026-11-26, Windows 2026-11-27); github.com/dotnet/runtime `src/libraries/System.IO.Ports/src/System/IO/Ports` (Unix and Windows sources, read 2026-11-26); github.com/serialport/serialport-rs README (read 2026-11-26); github.com/alexheretic/spin-sleep README (read 2026-11-26); v1 `docs/DMX4ALL_PROTOCOL.md`, github.com/s-kroonen/DMX-Controller (read 2026-11-26); [stack-toolability.md](stack-toolability.md)
 - **Verified**: `scripts/verify-package`, 2026-11-26: nuget System.IO.Ports 11.0.0 (MIT, 2026-11-10); nuget RJCP.SerialPortStream 3.0.5 (MS-PL, 2026-03-26); nuget System.Management 11.0.0 (MIT, 2026-11-10); crates serialport 4.10.1 (MPL-2.0, 2026-09-08); crates tokio-serial 5.5.0 (MIT, 2026-06-15); crates serial2 0.2.39 (BSD-2-Clause OR Apache-2.0, 2026-10-26); pub libserialport 0.3.0+1 (LGPL-3.0, 2022-08-27); pub flutter_libserialport 0.6.0 (MIT, 2025-08-01); nuget Microsoft.Extensions.TimeProvider.Testing 11.0.1 (MIT, 2026-11-21); nuget TngTech.ArchUnitNET 0.13.5 (Apache-2.0, 2026-10-26); nuget NetArchTest.Rules 1.3.2 (licence not stated, last release 2021-05-23); crates spin_sleep 1.3.3 (Apache-2.0, 2025-09-06); crates tokio 1.54.1 (MIT, 2026-10-21); crates mock_instant 0.6.1 (0BSD, 2026-06-08); pub fake_async 1.3.3 (Apache-2.0, 2025-01-28)
 - **Re-check by**: 2027-02-24
 
@@ -55,13 +55,40 @@ Agreed 2026-11-26.
 
 Scores 1–5; each concern out of 50.
 
+Scored from documentation on 2026-11-26, re-scored with the DMX-7 measurements on 2026-11-27
+(changed sub-scores marked with an arrow).
+
 | Option | C-1 | C-2 | C-3 | Reason |
 |---|---|---|---|---|
-| .NET | **41** (5, 4, 3, 4) | **38** (3, 3, 5, 5) | **42** (4, 4, 4, 5) | System.IO.Ports from Microsoft with Unix sources; `GetPortNames` gives names only, VID/PID needs WMI on Windows and sysfs on Linux (ASSUMPTION); default Windows timer resolution and GC pauses need care (ASSUMPTION); FakeTimeProvider; assembly boundaries and ArchUnitNET |
-| Rust | **43** (4, 5, 4, 4) | **43** (4, 5, 4, 4) | **45** (5, 4, 5, 4) | serialport-rs asks for maintainers, especially for Windows (README), serial2 as alternative; blocking I/O with full control; no GC; spin_sleep for accurate waits; a crate that is the only owner of the port, with a checked-frame type, makes other paths a compile error; safety tests verified in the profile |
-| Dart | **29** (2, 3, 4, 3) | **29** (2, 3, 3, 4) | **28** (2, 4, 3, 2) | Serial through a C library (LGPL-3.0, last release 2022) over FFI; event-loop timers (ASSUMPTION: millisecond precision); isolates isolate crashes; library privacy is the only boundary; no architecture test tool found |
+| Rust | **46** (4→5, 5, 4, 4) | **46** (4→5, 5, 4, 4) | **45** (5, 4, 5, 4) | serial2 holds 44 Hz with acknowledged writes on Linux and Windows without a fault (DMX-7); serialport-rs, which asks for Windows maintainers, is not needed; `thread::sleep` plus a short spin wakes within 0.42 ms on Linux and 0.09 ms on Windows; no GC; a crate that is the only owner of the port, with a checked-frame type, makes other paths a compile error; safety tests verified in the profile |
+| .NET | **41** (5, 4, 3, 4) | **35** (3→2, 3, 5, 5) | **42** (4, 4, 4, 5) | System.IO.Ports holds 44 Hz on Linux, with write and acknowledgement as fast as Rust; on Windows `Thread.Sleep` follows the 15.6 ms timer tick and the loop misses about half of its deadlines in both wait modes (DMX-7); a fix through `timeBeginPeriod` or a high-resolution waitable timer is not measured; no GC ran in the tests, allocation pressure not measured; `GetPortNames` gives names only (ASSUMPTION: VID/PID through WMI and sysfs); FakeTimeProvider; assembly boundaries and ArchUnitNET |
+| Dart | **29** (2, 3, 4, 3) | **29** (2, 3, 3, 4) | **28** (2, 4, 3, 2) | Not re-scored (dropped by the owner, 2026-11-26). Serial through a C library (LGPL-3.0, last release 2022) over FFI; event-loop timers (ASSUMPTION: millisecond precision); library privacy is the only boundary |
 
 Sub-scores in brackets follow the criteria order of the table above.
+
+## Spike results (DMX-7)
+
+Measured on the DMX4ALL Mini-USB (firmware V3.36) with probes in Rust (serial2 0.2.39) and .NET
+(System.IO.Ports 11.0.0) on Fedora Linux 44 and Windows 11; details in `spikes/dmx7/FINDINGS.md`
+on the spike branch.
+
+| Measurement | Linux | Windows |
+|---|---|---|
+| Write + acknowledgement, FTDI latency timer 16 ms (default) | 16 ms up to 39 channels, 32 ms at 64, 48 at 128, 80 at 255 | same |
+| Write + acknowledgement, latency timer 1 ms | wire time plus about 1 ms: 12.0 ms at 39 channels, 18.9 ms at 64, 68.9 ms at 255 | same |
+| Rust loop at 44 Hz, 39 and 64 channels, timer 1 ms | 44.0 Hz, 0 overruns | 44.0 Hz, 0 overruns |
+| .NET loop at 44 Hz, 39 channels, timer 1 ms | 44.0 Hz, 0 overruns, no GC | 42.8 Hz, about half the deadlines missed, wake late by up to 14 ms, no GC |
+| Visual sweep of a moving head, 44 Hz, 16-bit pan | smooth in both languages | smooth in both languages |
+
+- The 38400-baud line limits throughput: about 80 changed channels per update at 44 Hz, a full
+  universe (512 channels) in about 140 ms. The output engine sends changed channels only and lowers
+  the rate when the frame grows (ASR-1 holds for live use of one venue: the v1 venue uses 39
+  channels).
+- The FTDI latency timer (16 ms by default) rounds every acknowledgement up to a 16 ms step; at
+  44 Hz it costs a frame in two. The host sets or checks it at start (Device Manager on Windows,
+  sysfs on Linux, or FTDI D2XX `FT_SetLatencyTimer`): a stack-independent task for the output layer.
+- `N?` answers `047` after power-up and `162` after a block that ended at slot 162: it reports the
+  highest slot written, not a frame size limit (ASSUMPTION from two readings).
 
 ## Toolability (dev-standard gates)
 
@@ -74,40 +101,41 @@ for Rust the workspace crate graph does most of the work, with `cargo deny` bans
 
 - The DMX4ALL interface "generates the DMX512 signal itself and holds the last value of every slot". After a crash of the process that holds the port, the lights stay in their last state. — [v1 `docs/DMX4ALL_PROTOCOL.md`, read 2026-11-26] (high)
 - Blackout is a device command (`B1`); any process that opens the port can send it. — [same] (high)
-- At 38400 baud 8N1 about 3,840 bytes per second pass; at 44 Hz that is about 87 bytes per update, including the 4-byte block header and the acknowledgement. — ASSUMPTION: calculated, not measured (medium)
+- At 38400 baud 8N1 about 3,840 bytes per second pass; at 44 Hz that is about 87 bytes per update, including the 4-byte block header and the acknowledgement. — [spike DMX-7, measured 2026-11-26: 44 Hz holds up to 64 channels per update, 128 channels reach 27.9 Hz] (high)
 - System.IO.Ports ships Unix sources (`SerialPort.Unix.cs`, `SerialStream.Unix.cs`) next to the Windows ones. — [github.com/dotnet/runtime, read 2026-11-26] (high)
 - serialport-rs provides "blocking I/O interface and port enumeration on POSIX and Windows"; Linux enumeration relies on libudev; the README asks for maintainers, especially for Windows. — [serialport-rs README, read 2026-11-26] (high)
 - spin_sleep exists because "`thread::sleep` isn't always very accurate, and this accuracy varies on platform and state". — [spin-sleep README, read 2026-11-26] (high)
-- The default Windows timer resolution is about 15.6 ms unless raised, which is coarser than a 22.7 ms update period needs. — ASSUMPTION (medium)
+- The default Windows timer resolution is about 15.6 ms unless raised, which is coarser than a 22.7 ms update period needs. — [spike DMX-7, Windows 2026-11-27: the .NET loop wakes up to 14 ms late with `Thread.Sleep`; Rust's `thread::sleep` uses a high-resolution waitable timer and wakes within 0.09 ms] (high)
 - NetArchTest.Rules had its last release in 2021; ArchUnitNET is active. — [verify-package nuget, 2026-11-26] (high)
 
 ## Evidence against the leading option
 
-Rust leads all three concerns, but by 2 to 7 points, inside the error of judged scores. Its serial
-library asks for Windows maintainers, and the venue runs Windows. The compile-time guarantee for
-C-3 holds only if the architecture keeps the port inside one crate; .NET reaches most of it with
-assembly boundaries and ArchUnitNET. Rust's UI score (63, egui) is lower than Avalonia's (69), so
-an all-Rust stack trades UI comfort for engine strength; a mix (Rust engine, other UI) costs the
-second language the owner wants to avoid.
+The .NET miss on Windows comes from the default timer tick, not from the serial path: write and
+acknowledgement match Rust, and raising the timer resolution or a high-resolution waitable timer
+is the usual fix (not measured). With that fix, C-2 for .NET returns to about 38. The DMX-7 loops
+allocate little; an engine that merges cues, effects and sound allocates more, and neither
+language was measured under that load. serial2 0.2.x is a 0.x crate with one main maintainer
+(ASSUMPTION from the version line). The compile-time guarantee for C-3 holds only if the
+architecture keeps the port inside one crate; .NET reaches most of it with assembly boundaries
+and ArchUnitNET.
 
 ## Spike needed?
 
-Yes: the existing dongle spike (`TODO.md`) measures throughput, acknowledgement latency and
-achievable update rate on the real Mini-USB. It answers ASR-1 and ASR-2 for every language,
-because the limit sits in the interface. A second question for the stack layer, not the language:
-a supervisor that blacks out the interface when the main process dies.
+Done: DMX-7 (see "Spike results"). The limit for ASR-1 sits in the interface and the FTDI latency
+timer, the same for every language. A second question for the stack layer, not the language: a
+supervisor that blacks out the interface when the main process dies (ASR-11).
 
-## Recommendation (confidence: medium)
+## Recommendation (confidence: high)
 
-**Rust** is the strongest choice for the output, the engine and safety enforcement (43, 43, 45).
-**.NET** is adequate for all three (41, 38, 42) with more care for timer resolution and GC.
-**Dart** is weak for all three. Whatever the language, ASR-4 needs a supervisor outside the main
-process, because the interface holds its last values: the safety design adds a watchdog that
-reopens the port and sends blackout when the main process stops.
+**Rust** for the output, the engine and safety enforcement (46, 46, 45): the measured loop holds
+44 Hz on both systems with no tuning. **.NET** is adequate (41, 35, 42) once the Windows timer
+resolution is raised, which the spike did not prove. **Dart** is weak for all three. Whatever the
+language, ASR-11 needs a supervisor outside the main process, because the interface holds its
+last values: it reopens the port and sends blackout when the main process stops.
 
 ## Open questions
 
-- Achievable update rate and acknowledgement latency of the Mini-USB (dongle spike).
-- Owner decision on ASR-4: a supervisor process that sends blackout, and its reaction time (QA-2).
 - Does the NanoDMX hold last values the same way, and does it offer a timeout or watchdog?
-- serialport-rs on Windows versus serial2: which one in the spike.
+- .NET on Windows with `timeBeginPeriod(1)` or a high-resolution waitable timer: does it hold 44 Hz?
+- Pipelined writes (next block before the acknowledgement) and the engine under allocation load.
+- Setting the FTDI latency timer from the application on both systems (output layer, DMX-5).

@@ -6,7 +6,7 @@
 - **Question**: Which UI toolkit gives DMX Studio a desktop host on Windows and Linux, a 3D room view with picking, a browser client and later an Android app, in one language?
 - **Time-box**: 1 day
 - **Status**: answered
-- **Sources**: READMEs and repository metadata on github.com, read 2026-11-26: slint-ui/slint (README, LICENSE.md, `examples/wgpu_texture`, `docs/astro/src/content/docs/guide/platforms/web.mdx`), emilk/egui (README, `examples/custom_3d_glow`), iced-rs/iced, DioxusLabs/dioxus, tauri-apps/tauri, AvaloniaUI/Avalonia (README, `src/Avalonia.OpenGL/Controls/OpenGlControlBase.cs`, WebGL code in `src/Browser`), unoplatform/uno, JetBrains/compose-multiplatform, fabmax/kool; [stack-toolability.md](stack-toolability.md)
+- **Sources**: spike DMX-9, `spikes/dmx9/FINDINGS.md` on `spike/DMX-9-3d-view` (Linux, Firefox and Windows, 2026-11-27); READMEs and repository metadata on github.com, read 2026-11-26: slint-ui/slint (README, LICENSE.md, `examples/wgpu_texture`, `docs/astro/src/content/docs/guide/platforms/web.mdx`), emilk/egui (README, `examples/custom_3d_glow`), iced-rs/iced, DioxusLabs/dioxus, tauri-apps/tauri, AvaloniaUI/Avalonia (README, `src/Avalonia.OpenGL/Controls/OpenGlControlBase.cs`, WebGL code in `src/Browser`), unoplatform/uno, JetBrains/compose-multiplatform, fabmax/kool; [stack-toolability.md](stack-toolability.md)
 - **Verified**: `scripts/verify-package`, 2026-11-26: crates slint 1.19.1 (GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0, released 2026-11-24); crates egui 0.37.0, eframe 0.37.0, egui-wgpu 0.37.0, egui_kittest 0.37.0 (MIT OR Apache-2.0, 2026-10-15); crates egui_dock 0.22.0 (MIT, 2026-11-20); crates iced 0.14.0, iced_test 0.14.0 (MIT, 2025-12-07); crates dioxus 0.7.10, dioxus-desktop 0.7.10 (MIT OR Apache-2.0, 2026-07-30); crates tauri 2.12.7 (Apache-2.0 OR MIT, 2026-11-18); crates leptos 0.8.23 (MIT, 2026-10-31); crates bevy 0.20.1 (MIT OR Apache-2.0, 2026-10-28); crates bevy_egui 0.43.1 (MIT, 2026-10-10); crates wgpu 30.0.2 (MIT OR Apache-2.0, 2026-11-12); crates three-d 0.19.0 (MIT, 2026-04-17); crates i-slint-backend-testing 1.19.1 (Slint triple licence, 2026-11-24); nuget Avalonia, Avalonia.Desktop, Avalonia.Browser, Avalonia.Android, Avalonia.Headless, Dock.Avalonia 12.2.0 (MIT, 2026-11-23); nuget Uno.WinUI 7.0.65 (Apache-2.0, 2026-11-13); nuget Silk.NET 2.23.0, Silk.NET.OpenGL 2.23.0 (MIT, 2026-01-23); nuget HelixToolkit.SharpDX.Core 2.27.3 (MIT, 2025-08-27; DirectX, Windows only); nuget Avalonia.OpenGL 0.7.0 (stale package; OpenGL lives in the Avalonia core repository). Kotlin: compose-multiplatform v1.12.2 (GitHub release 2026-10-15, Apache-2.0); fabmax/kool (GitHub, pushed 2026-11-25, 599 stars)
 - **Re-check by**: 2027-02-24
 
@@ -58,12 +58,13 @@ Agreed 2026-11-26; the owner raised desktop UX to 3.
 
 ## Scores
 
-Scores 1–5; weighted total out of 75.
+Scores 1–5; weighted total out of 75. Scored from documentation on 2026-11-26; N1 and R1
+re-scored with the DMX-9 measurements on 2026-11-27 (changed scores marked with an arrow).
 
 | Option | One language (3) | 3D (3) | Desktop UX (3) | Maturity (2) | Licence (2) | Testability (2) | Weighted total | Reason |
 |---|---|---|---|---|---|---|---|---|
-| N1: Avalonia | 5 | 3 | 5 | 5 | 5 | 5 | **69** | All four targets from one release; docking (Dock.Avalonia), multi-window, XAML; headless test package; 3D only through the OpenGL control plus a library such as Silk.NET, no scene graph |
-| R1: egui/eframe | 4 | 5 | 4 | 3 | 5 | 4 | **63** | Same UI on desktop and in the browser (WebAssembly); 3D through wgpu or glow paint callbacks, `custom_3d_glow` example, three-d and Bevy integrations; built-in floating windows, egui_dock; 0.x releases with breaking changes; Android less proven (ASSUMPTION) |
+| R1: egui/eframe | 4→5 | 5 | 4 | 3 | 5 | 4 | **66** | One codebase renders and picks on Linux, Windows and in Firefox (DMX-9), 160 fps or the monitor limit, 1.1 MB compressed download; built-in floating windows, egui_dock; on GNOME Wayland the window frame is drawn in egui (accepted by the owner for one look on every platform); 0.x releases with breaking changes; Android not tested |
+| N1: Avalonia | 5→4 | 3→2 | 5 | 5 | 5 | 5 | **63** | Desktop 3D works on Linux (OpenGL) and Windows (ANGLE) with an input workaround; in the browser `OpenGlControlBase` does not run, so the 3D view is a second implementation in WebGL and JavaScript (DMX-9); 5.3 MB compressed download, interpreted .NET (2 ms geometry build against 0.03 ms), gen0 GC about once a second; docking (Dock.Avalonia), multi-window, system frame; headless test package |
 | N2: Uno | 5 | 2 | 4 | 4 | 5 | 3 | **57** | All targets; Skia rendering, no 3D path found; testability not verified (ASSUMPTION) |
 | K1: Compose | 4 | 3 | 3 | 4 | 5 | 4 | **56** | Web in Beta; 3D through a small engine (kool, 599 stars); no docking found |
 | R2: Slint | 4 | 3 | 3 | 4 | 3 | 4 | **52** | Stable 1.x; 3D as a wgpu texture (`examples/wgpu_texture`); no docking found; royalty-free licence has conditions, GPLv3 otherwise |
@@ -72,6 +73,31 @@ Scores 1–5; weighted total out of 75.
 | R4: iced | 3 | 3 | 2 | 3 | 5 | 3 | **46** | No Android; last release 2025-12-07; no floating windows or docking found (ASSUMPTION) |
 | F1: Flutter | 5 | 4 | 3 | 5 | 5 | 5 | **66** | Official Windows, Linux, web and Android targets; 3D through flutter_scene on every target (WebGL2 on the web), but on Flutter GPU, a preview API (ASSUMPTION), and one main maintainer; desktop multi-window and docking not verified (ASSUMPTION); widget tests run headless (ASSUMPTION) |
 | N3: MAUI (XAML) | 2 | 2 | 3 | 3 | 5 | 3 | **43** | Linux only through an experimental backend "not officially supported by Microsoft"; the web needs a second UI in Blazor (3D there through three.js); no 3D package for MAUI XAML found, SkiaSharp is 2D. With the UI in Blazor Hybrid instead of XAML it becomes N4 |
+
+## Spike results (DMX-9)
+
+The same scene in both toolkits: a room of 8 m × 6 m × 3 m, 50 fixtures with translucent beam
+cones rebuilt every frame (about 4,200 vertices), surface picking on the CPU, orbit and zoom.
+Details in `spikes/dmx9/FINDINGS.md` on the spike branch.
+
+| Build | Renders | fps | Frame p99 | Geometry build |
+|---|---|---|---|---|
+| egui, Linux desktop (165 Hz screen) | yes | 163–165 | 6.8–7.5 ms | 0.06 ms |
+| egui, Firefox on Linux | yes | 164–172 | 7–10 ms | under 1 ms |
+| egui, Windows 11 (60 Hz screen, WGL) | yes | 60 | 16.8–17.8 ms | 0.03–0.04 ms |
+| Avalonia, Linux desktop | yes | 177–180 (frames drawn, above the screen limit) | 5.9–6.2 ms | 0.05–0.14 ms |
+| Avalonia, Windows 11 (ANGLE) | yes | 60 | 16.9–17.6 ms | 0.05–0.07 ms |
+| Avalonia `OpenGlControlBase`, Firefox | no: "current platform doesn't support OpenGL interop with the compositor" | — | — | — |
+| Avalonia with a WebGL canvas in `NativeControlHost`, Firefox | yes | 164 | 8–10 ms | 2 ms |
+
+- Both toolkits clear the target (30 fps with 50 fixtures) wherever they render.
+- egui runs one implementation everywhere; the browser build differs only in its start function.
+- Avalonia's browser path needs a JavaScript module for the WebGL draw calls, and input routed
+  through Avalonia (its input layer captures the pointer), next to the OpenGL path on the desktop.
+- Download: egui 4.9 MB raw, about 1.1 MB compressed; Avalonia 19.3 MB raw, 5.3 MB Brotli. The egui
+  page loads faster (owner).
+- On GNOME Wayland egui gets no system frame; the owner accepts a frame drawn in egui on every
+  platform (2026-11-27). It works on Linux and Windows, including snapping; custom icons later.
 
 ## Toolability (dev-standard gates)
 
@@ -101,37 +127,31 @@ place in `TEST_CMD`. egui_kittest does the same for egui.
 
 ## Evidence against the leading option
 
-Avalonia has no 3D scene graph: the room view, beams and picking are built on an OpenGL control with
-a low-level library (Silk.NET), and the same code has to run through WebGL in the browser client.
-v1's 3D view took Three.js for granted; that convenience is gone. egui is the stronger 3D option
-(wgpu, three-d and Bevy integrations) and nearly as strong on one-language coverage. If the 3D spike
-shows the Avalonia path is slow to build or fails in the browser, R1 (Rust, egui) leads instead.
-The .NET profile of dev-standard has never run end to end, so the first gate setup is unproven.
-Avalonia's immediate competitor score gap (69 against 63) rests on desktop UX and maturity, both
-judged from documentation, not use.
+egui leads by 3 points (66 against 63). It is immediate mode and 0.x: every release can break the
+API, and a large UI with many panels, forms and lists is more work than in Avalonia's XAML with
+data binding (ASSUMPTION: not built in the spike). Docking (egui_dock) and many floating windows
+were not tested; the spike had one view. The window frame on GNOME Wayland is code the project
+maintains. egui has no system look: it looks the same on every platform, which the owner wants,
+but it does not follow system accessibility settings the way native toolkits do (ASSUMPTION).
+Android was tested for neither toolkit.
 
 ## Spike needed?
 
-Yes. The existing spike item "3D room view with picking in the leading toolkit" (`TODO.md`) takes
-this form: Avalonia with an OpenGL control and Silk.NET draws a room polygon with walls, three
-fixtures with beams, and picks a point on a surface, on Linux desktop and in the browser
-(Avalonia.Browser). The same scene in egui with three-d or wgpu is the fallback measure. Time-box:
-2 days. Pass: both targets render and pick at ≥ 30 fps with 50 fixtures on the development machine.
+Done: DMX-9 (see "Spike results"). Both toolkits passed on the desktop; only egui passed in the
+browser with its own 3D path.
 
 ## Recommendation (confidence: medium)
 
-**N1: .NET with Avalonia** (69) for host, browser client and Android, in one language, subject to
-the 3D spike. Close behind: **F1: Flutter** (66, but 26/50 on toolability), **R1: Rust with egui**
-(63) and **N4: Blazor with three.js** (62, the 3D approach v1 proved, weak desktop shell). MAUI
-with XAML (43) is out: an experimental Linux backend, a second web UI and no 3D path. The owner
-dropped Dart/Flutter and MAUI (2026-11-26): Dart is weak on every concern beyond the UI
-([stack-output-engine-safety.md](stack-output-engine-safety.md),
-[stack-audio.md](stack-audio.md), [stack-toolability.md](stack-toolability.md)). The spike
-decides between the remaining leaders.
+**R1: Rust with egui** (66) for the host and the browser client: one implementation of the 3D view
+on Linux, Windows and in the browser, a small download, and the same language as the output engine
+and audio. **N1: .NET with Avalonia** (63) is strong on the desktop but needs a second 3D
+implementation in JavaScript for the browser. **N4: Blazor with three.js** (62) keeps v1's 3D
+approach with a weak desktop shell. The owner dropped Dart/Flutter and MAUI (2026-11-26).
+Confidence stays medium: a full UI with many windows and forms was not built in either toolkit.
 
 ## Open questions
 
-- Does a 3D room scene with picking run in Avalonia on Linux and in the browser (spike)?
-- Does the dev-standard .NET profile pass end to end (playbook step 13)?
-- Android: Avalonia.Android maturity for the later app; not needed for the first release.
+- Many floating windows, docking (egui_dock) and text-heavy panels next to the 3D view in egui.
+- Android: eframe on Android for the later app; not needed for the first release.
 - Size and start time of the browser client on a phone over the local network.
+- Picking fixtures (the spike picks surfaces) and the beam look at venue scale.
