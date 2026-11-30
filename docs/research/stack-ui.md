@@ -98,6 +98,12 @@ Details in `spikes/dmx9/FINDINGS.md` on the spike branch.
   page loads faster (owner).
 - Avalonia runs through XWayland: its process connects to the X11 socket and loads no Wayland
   library (checked 2026-11-30).
+- egui on Android (emulator, API 37, 2026-11-30): builds without Gradle, 60 fps (emulator cap), tap
+  and drag, rotation, pause and resume work; 5.5 MB arm64 APK.
+- egui on a Fairphone 6 (Android 15, 120 Hz, 2026-11-30): 119.8 fps while touched (p99 9.7 ms), 60 fps
+  when the phone saves power, start in 0.4 s, 73 MB. All controls, gestures, rotation and reopen work
+  (owner). Heat over time is not measured. In landscape the room changes scale: the scene's camera
+  fixes the vertical field of view.
 - On GNOME Wayland egui gets no system frame; the owner accepts a frame drawn in egui on every
   platform (2026-11-27). It works on Linux and Windows, including snapping; custom icons later.
 
@@ -136,7 +142,9 @@ data binding (ASSUMPTION: not built in the spike). Docking (egui_dock) and many 
 were not tested; the spike had one view. The window frame on GNOME Wayland is code the project
 maintains. egui has no system look: it looks the same on every platform, which the owner wants,
 but it does not follow system accessibility settings the way native toolkits do (ASSUMPTION).
-Android was tested for neither toolkit.
+On Android the egui scene runs on an emulator and a Fairphone 6 (2026-11-30), with one defect: winit 0.30 ignores the
+activity's destroy event, so a reopen after Back hangs unless the app ends its process. Avalonia on
+Android is not tested, so the Android part of the comparison is one-sided.
 
 ## Spike needed?
 
@@ -155,6 +163,7 @@ Confidence stays medium: a full UI with many windows and forms was not built in 
 ## Open questions
 
 - Many floating windows, docking (egui_dock) and text-heavy panels next to the 3D view in egui.
-- Android: eframe on Android for the later app; not needed for the first release.
+- Android: text input, USB host, heat over a long show; and an activity the system destroys while the
+  process lives (winit 0.30 ignores it). Not needed for the first release.
 - Size and start time of the browser client on a phone over the local network.
 - Picking fixtures (the spike picks surfaces) and the beam look at venue scale.

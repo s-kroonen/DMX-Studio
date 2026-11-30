@@ -58,7 +58,7 @@ The UI scores of A and C tie (63 each). Totals of the weighted scores, out of 51
 - Bad: authentication, pairing and origin checks are assembled from axum and tower crates, not a
   framework package (C-7); egui is 0.x with breaking releases, immediate mode makes a forms-heavy
   UI more work, docking and many windows untested; on GNOME Wayland the window frame is drawn by
-  the application; Android untested.
+  the application; Android runs on an emulator and a phone, with a winit lifecycle defect (DMX-9).
 
 ### Option G: Rust engine + .NET host
 
@@ -88,7 +88,7 @@ language. Per concern:
 | C-2 engine | Rust on its own thread, sleep plus a short spin to the deadline, rate lowered when acknowledgements fall behind | no async runtime in the loop |
 | C-3 safety | one crate owns the port and accepts only checked frames; safety tests named `safety` | supervisor (ASR-11): a separate Rust binary that sends blackout when the main process stops answering; a hung host still holds the port, so port ownership is decided in the safety design before output code |
 | C-4, C-5 desktop UI and 3D | egui with eframe, glow (OpenGL 3.3 / WebGL2) for the 3D view, egui_dock for docking | window frame drawn in egui on every platform (owner, 2026-11-27) |
-| C-6 remote clients | the same eframe app compiled to WebAssembly and served by the host; Android through eframe later | Android to be proven before that slice |
+| C-6 remote clients | the same eframe app compiled to WebAssembly and served by the host; Android through eframe later | Android runs on a phone (DMX-9); the winit lifecycle defect is handled before that slice |
 | C-7 control surface | axum, utoipa for OpenAPI, WebSocket for live updates, tower-http for host and origin checks, rmcp for the MCP server | pairing and authentication built in the project against `docs/security/control-surface.md`, with tests and DAST |
 | C-8 audio | cpal: PipeWire host on Linux, WASAPI loopback on Windows; realfft; beat detection written for the project | buffer size set explicitly |
 | C-9 storage | serde with strict loading (unknown fields rejected), schemars and jsonschema; JSON or TOML decided in the first storage spec | migrations by hand |
@@ -134,7 +134,8 @@ language. Per concern:
     at a time.
   - Docking, many windows and forms are untested in egui: the first UI feature checks them and
     reopens C-4 if they fail.
-  - Android is unproven for eframe: checked before the Android slice (Next tier).
+  - eframe on Android is proven for the 3D view and touch only: text input, USB host and the winit
+    destroy defect are checked before the Android slice (Next tier).
   - The window frame is code the project owns.
   - A hung host holds the serial port (ASR-11): the safety design decides whether the supervisor ends
     the host first or owns the port, and a test proves it on Windows and Linux.

@@ -145,6 +145,6 @@ spike covered them).
   TypeScript or JSDoc) for its folder; 173 open JavaScript rules cover it. Which gates apply to it
   is part of the stack layer (DMX-5).
 
-- Android with eframe (C-6, later): untested; desktop and browser are covered by egui (DMX-9).
+- Android with eframe (C-6, later): runs on an emulator and a phone (DMX-9); desktop and browser are covered by egui (DMX-9).
 - Does `cargo llvm-cov` run in CI with the Rust profile (unverified in dev-standard)?
 - dev-standard follow-ups: `scripts/verify-package` lacks Maven and C++ registries; the `.NET` profile is unverified; no profile supports two languages.

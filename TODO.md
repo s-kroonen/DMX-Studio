@@ -5,7 +5,7 @@ The issue tracker for this project. Every change belongs to one item. Agents may
 can't take the same one; CI `todo-ids` checks it). Only a person changes an item to `done` or
 removes it.
 
-**Next free number: DMX-10**
+**Next free number: DMX-12**
 
 | ID | Type | Title | Status | Level | Time-box | Notes |
 |----|------|-------|--------|-------|----------|-------|
