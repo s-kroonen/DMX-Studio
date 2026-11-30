@@ -12,7 +12,9 @@ use web_time::Instant;
 pub fn say(msg: &str) {
     #[cfg(target_arch = "wasm32")]
     log::info!("{msg}");
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(target_os = "android")]
+    android::log(msg);
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     println!("{msg}");
 }
 
@@ -26,7 +28,7 @@ struct Renderer {
 impl Renderer {
     fn new(gl: &glow::Context) -> Self {
         use glow::HasContext as _;
-        let version = if cfg!(target_arch = "wasm32") { "#version 300 es" } else { "#version 330" };
+        let version = if cfg!(any(target_arch = "wasm32", target_os = "android")) { "#version 300 es" } else { "#version 330" };
         let vs = "layout(location = 0) in vec3 a_pos;
                   layout(location = 1) in vec4 a_col;
                   uniform mat4 u_mvp;
@@ -129,6 +131,10 @@ fn p99(v: &mut [f64]) -> f64 {
 impl RoomApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let gl = cc.gl.as_ref().expect("glow backend");
+        {
+            use glow::HasContext as _;
+            say(&format!("GL {} on {}", unsafe { gl.get_parameter_string(glow::VERSION) }, unsafe { gl.get_parameter_string(glow::RENDERER) }));
+        }
         let now = Instant::now();
         Self {
             custom_frame: false,
@@ -192,6 +198,13 @@ impl RoomApp {
 impl eframe::App for RoomApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.stats();
+        // winit 0.30 ignores the activity's destroy event: a reopen in the same process hangs on a
+        // black window. Back therefore ends the process.
+        #[cfg(target_os = "android")]
+        if ui.input(|i| i.key_pressed(egui::Key::BrowserBack)) {
+            say("back: exit");
+            std::process::exit(0);
+        }
         if self.custom_frame {
             frame::title_bar(ui, "DMX-9 egui room view");
             frame::resize_edges(ui);
@@ -212,11 +225,14 @@ impl eframe::App for RoomApp {
                 let scroll = ui.input(|i| i.smooth_scroll_delta.y);
                 self.cam.dist = (self.cam.dist * (1.0 - scroll * 0.002)).clamp(3.0, 30.0);
             }
+            // Touch: pinch to zoom.
+            self.cam.dist = (self.cam.dist / ui.input(|i| i.zoom_delta())).clamp(3.0, 30.0);
             if response.clicked() {
                 if let Some(pos) = response.interact_pointer_pos() {
                     let nx = (pos.x - rect.left()) / rect.width() * 2.0 - 1.0;
                     let ny = 1.0 - (pos.y - rect.top()) / rect.height() * 2.0;
                     self.aim = scene::pick(&self.cam, nx, ny, aspect).or(self.aim);
+                    say(&format!("aim {:?}", self.aim));
                 }
             }
             let t0 = Instant::now();
@@ -273,5 +289,36 @@ mod web {
                 .expect("start");
             std::mem::forget(runner);
         });
+    }
+}
+
+#[cfg(target_os = "android")]
+mod android {
+    use std::ffi::{c_char, c_int, CString};
+    use winit::platform::android::activity::AndroidApp;
+
+    #[link(name = "log")]
+    unsafe extern "C" {
+        fn __android_log_write(prio: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+    }
+
+    pub fn log(msg: &str) {
+        if let Ok(text) = CString::new(msg) {
+            unsafe { __android_log_write(4, c"dmx9".as_ptr(), text.as_ptr()) };
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    fn android_main(app: AndroidApp) {
+        std::panic::set_hook(Box::new(|p| log(&format!("PANIC {p}"))));
+        log("android_main");
+        let options = eframe::NativeOptions {
+            android_app: Some(app),
+            renderer: eframe::Renderer::Glow,
+            depth_buffer: 24,
+            ..Default::default()
+        };
+        let r = eframe::run_native("DMX-9", options, Box::new(|cc| Ok(Box::new(super::RoomApp::new(cc)))));
+        log(&format!("run_native returned {r:?}"));
     }
 }

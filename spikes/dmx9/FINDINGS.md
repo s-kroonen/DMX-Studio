@@ -50,13 +50,14 @@ wide margin; the geometry rebuild of all beams costs well under 1 ms per frame n
 - **Browser GC.** The Avalonia browser build collects gen0 about once a second (vertex buffer
   copied to JavaScript each frame, ASSUMPTION as the cause); no frame above 34 ms after start.
 - **Window frame on GNOME Wayland.** GNOME leaves the frame to the application. Avalonia runs
-  through XWayland and gets GNOME's frame. egui on Wayland draws winit's plain fallback frame;
+  through XWayland (checked 2026-11-30: X11 socket, no Wayland library loaded) and gets GNOME's
+  frame. egui on Wayland draws winit's plain fallback frame;
   winit's Adwaita frame looks close to GNOME but does not match (owner). Two modes in the spike:
   `--frame system` runs egui through XWayland for GNOME's own frame (same trade as Avalonia: no
   native Wayland, scaling through XWayland), `--frame custom` draws title bar, buttons and resize
   edges in egui (about 100 lines; the default egui fonts have no window-control glyphs, so the
   icons are drawn as lines; they look right, owner 2026-11-27). A one-to-one look across platforms is decided after a Windows run.
-- **Visual check (owner, 2026-11-27):** room, beams and picking correct in all four working
+- **Visual check (owner, confirmed 2026-11-30):** room, beams and picking correct in all four working
   builds; drag, click and wheel work in both Avalonia builds after the input fixes.
 
 ## Windows
@@ -86,9 +87,37 @@ wide margin; the geometry rebuild of all beams costs well under 1 ms per frame n
   title bar looks the same as on Linux and not like a Windows 11 title bar; accepted, since the
   aim is one look on every platform, with custom icons later.
 
+## Android (egui, 2026-11-30)
+
+Emulator `Medium_Phone_API_37.0` (x86_64, API 37, host GPU AMD Radeon 860M), Rust 1.100.0 from
+rustup, NDK 30.0.16248370, `NativeActivity`, APK from `egui/android/build.sh` without Gradle or
+`cargo-ndk`. Same scene code; the Android part is an entry point of about 35 lines, a manifest and
+the GLES shader version.
+
+| Check | Result |
+|---|---|
+| Build for emulator (x86_64) and phone (arm64) | both build and package; the phone APK is not run |
+| Start, room and beams render | yes, GLES 3.1 context |
+| fps on the emulator | 60 (emulator cap), frame p99 18 to 23 ms, geometry build p99 about 0.1 ms; host GPU, says nothing about a phone |
+| Tap aims, drag orbits | yes (injected touches, screenshots) |
+| Pinch zoom | code present, not tested |
+| Home and return, 3 times | same process, GL state survives |
+| Rotation | yes, no restart |
+| Back, then reopen | **fails by default**: black window, "Activity destroy timeout" |
+| Back, then reopen, with the workaround | works, 3 of 3 |
+| Activity destroyed by the system, process kept | inconclusive: the activity stayed alive in the test |
+| APK size | 5.5 MB arm64 (library stored uncompressed; 2.4 MB gzipped) |
+
+- The Back failure is winit 0.30.13: `MainEvent::Destroy` is a TODO and the event loop never ends,
+  so a second activity in the same process hangs. The workaround ends the process on Back.
+- A destroy by the system without Back takes the same path in winit and stays an open risk.
+- `egui_winit` offers `GameActivity` besides `NativeActivity`; text input is not tested.
+
 ## Not measured
 
-- Android, multiple windows, docking, text-heavy panels next to the 3D view.
+- Android on a phone: fps, touch, pinch, text input with the on-screen keyboard, safe areas, USB host.
+
+- Multiple windows, docking, text-heavy panels next to the 3D view.
 - Picking fixtures (only surfaces are picked), and the beam look at venue scale.
 - Avalonia browser with AOT, and Chromium-based browsers.
 

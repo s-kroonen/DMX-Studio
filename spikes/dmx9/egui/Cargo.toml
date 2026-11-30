@@ -21,5 +21,9 @@ winit = { version = "=0.30.13", default-features = false, features = ["wayland",
 wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement"] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "=0.37.0", default-features = false, features = ["glow", "default_fonts", "android-native-activity"] }
+winit = { version = "=0.30.13", default-features = false, features = ["android-native-activity"] }
+
 [profile.release]
 opt-level = 3
