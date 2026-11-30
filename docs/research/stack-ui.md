@@ -63,7 +63,7 @@ re-scored with the DMX-9 measurements on 2026-11-27 (changed scores marked with 
 
 | Option | One language (3) | 3D (3) | Desktop UX (3) | Maturity (2) | Licence (2) | Testability (2) | Weighted total | Reason |
 |---|---|---|---|---|---|---|---|---|
-| R1: egui/eframe | 4→5 | 5 | 4 | 3 | 5 | 4 | **66** | One codebase renders and picks on Linux, Windows and in Firefox (DMX-9), 160 fps or the monitor limit, 1.1 MB compressed download; built-in floating windows, egui_dock; on GNOME Wayland the window frame is drawn in egui (accepted by the owner for one look on every platform); 0.x releases with breaking changes; Android not tested |
+| R1: egui/eframe | 4 | 5 | 4 | 3 | 5 | 4 | **63** | One codebase renders and picks on Linux, Windows and in Firefox (DMX-9), 160 fps or the monitor limit, 1.1 MB compressed download; built-in floating windows, egui_dock; on GNOME Wayland the window frame is drawn in egui (accepted by the owner for one look on every platform); 0.x releases with breaking changes; Android not tested |
 | N1: Avalonia | 5→4 | 3→2 | 5 | 5 | 5 | 5 | **63** | Desktop 3D works on Linux (OpenGL) and Windows (ANGLE) with an input workaround; in the browser `OpenGlControlBase` does not run, so the 3D view is a second implementation in WebGL and JavaScript (DMX-9); 5.3 MB compressed download, interpreted .NET (2 ms geometry build against 0.03 ms), gen0 GC about once a second; docking (Dock.Avalonia), multi-window, system frame; headless test package |
 | N2: Uno | 5 | 2 | 4 | 4 | 5 | 3 | **57** | All targets; Skia rendering, no 3D path found; testability not verified (ASSUMPTION) |
 | K1: Compose | 4 | 3 | 3 | 4 | 5 | 4 | **56** | Web in Beta; 3D through a small engine (kool, 599 stars); no docking found |
@@ -96,6 +96,8 @@ Details in `spikes/dmx9/FINDINGS.md` on the spike branch.
   through Avalonia (its input layer captures the pointer), next to the OpenGL path on the desktop.
 - Download: egui 4.9 MB raw, about 1.1 MB compressed; Avalonia 19.3 MB raw, 5.3 MB Brotli. The egui
   page loads faster (owner).
+- Avalonia runs through XWayland: its process connects to the X11 socket and loads no Wayland
+  library (checked 2026-11-30).
 - On GNOME Wayland egui gets no system frame; the owner accepts a frame drawn in egui on every
   platform (2026-11-27). It works on Linux and Windows, including snapping; custom icons later.
 
@@ -127,7 +129,8 @@ place in `TEST_CMD`. egui_kittest does the same for egui.
 
 ## Evidence against the leading option
 
-egui leads by 3 points (66 against 63). It is immediate mode and 0.x: every release can break the
+egui and Avalonia tie (63 each); the choice rests on one 3D implementation and one language with the
+output engine, not on the total. Avalonia in the browser is measured without AOT. egui is immediate mode and 0.x: every release can break the
 API, and a large UI with many panels, forms and lists is more work than in Avalonia's XAML with
 data binding (ASSUMPTION: not built in the spike). Docking (egui_dock) and many floating windows
 were not tested; the spike had one view. The window frame on GNOME Wayland is code the project
@@ -142,9 +145,9 @@ browser with its own 3D path.
 
 ## Recommendation (confidence: medium)
 
-**R1: Rust with egui** (66) for the host and the browser client: one implementation of the 3D view
+**R1: Rust with egui** (63) for the host and the browser client: one implementation of the 3D view
 on Linux, Windows and in the browser, a small download, and the same language as the output engine
-and audio. **N1: .NET with Avalonia** (63) is strong on the desktop but needs a second 3D
+and audio. **N1: .NET with Avalonia** (63, a tie) is strong on the desktop but needs a second 3D
 implementation in JavaScript for the browser. **N4: Blazor with three.js** (62) keeps v1's 3D
 approach with a weak desktop shell. The owner dropped Dart/Flutter and MAUI (2026-11-26).
 Confidence stays medium: a full UI with many windows and forms was not built in either toolkit.

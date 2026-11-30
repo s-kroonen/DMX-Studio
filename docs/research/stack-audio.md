@@ -91,7 +91,10 @@ check per platform.
 
 ## Evidence against the leading option
 
-The latency gap is smaller than the Linux numbers suggest: on Windows, the venue system, Rust is
+The Linux comparison mixes backends: Rust on native PipeWire (2.7 ms) against .NET on the PulseAudio
+layer (21 ms). On the PulseAudio layer Rust measures 18.7 ms, so most of the gap comes from the
+backend. Linux runs use a silent null sink, not a speaker output. The owner accepts PipeWire as the
+Linux backend (2026-11-30). The latency gap is smaller than the Linux numbers suggest: on Windows, the venue system, Rust is
 22 ms against 28 to 30 ms for .NET, under half a DMX frame apart. The low Linux numbers need cpal's
 PipeWire host, which adds `pipewire-devel` and `clang` to the build. On Linux, loopback depends on
 the sound server exposing a monitor source, which differs per setup. Beat detection is written for

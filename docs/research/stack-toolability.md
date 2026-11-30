@@ -129,9 +129,9 @@ The spikes (2026-11-27) settle both conditions:
 - .NET misses half its 44 Hz deadlines on Windows with the default timer (DMX-7) but captures
   loopback on both systems (DMX-8).
 
-With the re-scored notes the totals are Rust only 458, G about 451 (the same 9-point toolability
+With the re-scored notes the totals are Rust only 455, G about 451 (the same 9-point toolability
 loss and some on the control surface and packaging) and .NET only 427 of 515. G gains
-nothing over Rust only: the fallback is not needed. Sums per language: toolability 43 / 42, UI 66
+nothing over Rust only: the fallback is not needed. Sums per language: toolability 43 / 42, UI 63
 / 63 ([stack-ui.md](stack-ui.md)), output, engine and safety 137 / 118
 ([stack-output-engine-safety.md](stack-output-engine-safety.md)), audio 48 / 37
 ([stack-audio.md](stack-audio.md)), control surface, storage, maths and libraries, and packaging

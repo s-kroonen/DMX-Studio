@@ -18,6 +18,8 @@ removes it.
 | DMX-7 | chore | Spike: measure throughput and latency of the DMX4ALL Mini-USB at show load, and update-loop jitter of .NET and Rust on Windows | done | agentic | 1 day | `spike/DMX-7-dongle-throughput`; findings in `docs/research/stack-output-engine-safety.md` |
 | DMX-9 | chore | Spike: 3D room view with picking in Avalonia and in egui, side by side | done | agentic | 2 days | `spike/DMX-9-3d-view`; findings in `docs/research/stack-ui.md` |
 | DMX-8 | chore | Spike: audio loopback capture on Windows and Linux with cpal (Rust) and NAudio plus a Linux library (.NET) | done | agentic | 1 day | `spike/DMX-8-audio-loopback`; findings in `docs/research/stack-audio.md` |
+| DMX-10 | chore | Set or check the FTDI latency timer (1 ms) when the output opens the port, on Windows and Linux | todo | ai-assist | | dongle code; at the 16 ms default half the 44 Hz updates are late (DMX-7) |
+| DMX-11 | chore | Safety design: supervisor and port ownership when the host hangs (ASR-11) | todo | ai-assist | | before output code; test on Windows and Linux |
 
 - **Type**: feature, bug, release, chore, docs. **Status**: todo, doing, review, done, dropped.
 - **Time-box**: for research and spike items, how long they may take (`4h`, `2 days`); at the box the

@@ -121,14 +121,16 @@ and ArchUnitNET.
 
 ## Spike needed?
 
-Done: DMX-7 (see "Spike results"). The limit for ASR-1 sits in the interface and the FTDI latency
+Done: DMX-7 (see "Spike results"). A .NET rerun with a raised timer resolution is left out (owner,
+2026-11-30): a fix raises C-2 to about 38 and leaves the order of the options unchanged. The limit for ASR-1 sits in the interface and the FTDI latency
 timer, the same for every language. A second question for the stack layer, not the language: a
 supervisor that blacks out the interface when the main process dies (ASR-11).
 
 ## Recommendation (confidence: high)
 
 **Rust** for the output, the engine and safety enforcement (46, 46, 45): the measured loop holds
-44 Hz on both systems with no tuning. **.NET** is adequate (41, 35, 42) once the Windows timer
+44 Hz on both systems once the FTDI latency timer is at 1 ms; at the 16 ms default it reaches
+about 41.7 Hz at 39 channels, with half the updates late. **.NET** is adequate (41, 35, 42) once the Windows timer
 resolution is raised, which the spike did not prove. **Dart** is weak for all three. Whatever the
 language, ASR-11 needs a supervisor outside the main process, because the interface holds its
 last values: it reopens the port and sends blackout when the main process stops.
@@ -136,6 +138,8 @@ last values: it reopens the port and sends blackout when the main process stops.
 ## Open questions
 
 - Does the NanoDMX hold last values the same way, and does it offer a timeout or watchdog?
-- .NET on Windows with `timeBeginPeriod(1)` or a high-resolution waitable timer: does it hold 44 Hz?
+- ASR-11 with a hung host: the host still holds the port and Windows opens serial ports exclusively
+  (ASSUMPTION: not tested). Either the supervisor ends the host before it opens the port, or the
+  supervisor owns the port. Decided in the safety design, before output code.
 - Pipelined writes (next block before the acknowledgement) and the engine under allocation load.
 - Setting the FTDI latency timer from the application on both systems (output layer, DMX-5).

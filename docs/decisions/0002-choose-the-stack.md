@@ -1,6 +1,6 @@
 # 0002: Choose the stack
 
-- **Status**: proposed
+- **Status**: accepted
 - **Date**: 2026-11-27
 - **Deciders**: s-kroonen
 - **Issue**: DMX-4
@@ -35,12 +35,13 @@ could not answer: the DMX4ALL interface (DMX-7), audio loopback (DMX-8) and the 
 
 ## Options considered
 
-Totals of the weighted scores over all concerns, out of 515 (sums in
+Most of these points are judged from documentation; the spikes moved the output, audio and UI scores.
+The UI scores of A and C tie (63 each). Totals of the weighted scores, out of 515 (sums in
 [stack-toolability.md](../research/stack-toolability.md), fallback section):
 
 | Option | Total | Measured strength | Measured weakness |
 |---|---|---|---|
-| A: Rust only (egui UI) | **458** | 44 Hz output on both systems; audio 2.7 ms (Linux) and 22 ms (Windows); one 3D implementation on desktop and in the browser | control surface assembled from crates (C-7: 43 of 55); egui is 0.x and immediate mode |
+| A: Rust only (egui UI) | **455** | 44 Hz output on both systems with the FTDI latency timer at 1 ms; audio 2.7 ms (Linux, PipeWire) and 22 ms (Windows); one 3D implementation on desktop and in the browser | control surface assembled from crates (C-7: 43 of 55); egui is 0.x and immediate mode |
 | G: Rust engine + .NET host | about 451 | engine as A, control surface as C | two languages, two gate sets, a process contract; gains nothing over A once egui carries the UI |
 | C: .NET only (Avalonia UI) | 427 | ASP.NET Core for the control surface; Avalonia desktop UX and maturity | misses half its 44 Hz deadlines on Windows with the default timer; 3D in the browser needs a second implementation in JavaScript; slower audio path |
 | N4: .NET with Blazor and three.js | not totalled | v1's 3D approach | weak desktop shell (Photino, MAUI on Linux experimental) |
@@ -49,9 +50,9 @@ Totals of the weighted scores over all concerns, out of 515 (sums in
 ### Option A: Rust only
 
 - Good: the output loop holds 44 Hz with 0 overruns and wake jitter ≤ 0.42 ms on Linux and
-  Windows without tuning (DMX-7); no garbage collector next to the loop; a crate that alone owns
+  Windows with the FTDI latency timer at 1 ms (at the 16 ms default half the updates are late, DMX-7); no garbage collector next to the loop; a crate that alone owns
   the port turns other paths to the hardware into compile errors (ASR-3); cpal captures loopback
-  on both systems, 2.7 ms on Linux with its PipeWire host (DMX-8); egui renders and picks the room
+  on both systems, 2.7 ms on Linux with its PipeWire host, 18.7 ms through the PulseAudio layer (DMX-8); egui renders and picks the room
   with one implementation on Linux, Windows and in Firefox, 1.1 MB compressed (DMX-9); dev-standard
   Rust profile verified except coverage, custom SAST rules 6/6 on the canary.
 - Bad: authentication, pairing and origin checks are assembled from axum and tower crates, not a
@@ -73,7 +74,7 @@ Totals of the weighted scores over all concerns, out of 515 (sums in
   half its deadlines (DMX-7; a fix through the timer resolution is not measured);
   `OpenGlControlBase` does not run in the browser, so the 3D view needs a WebGL and JavaScript
   version next to the desktop one, 5.3 MB compressed and interpreted (DMX-9); audio 28 to 30 ms on
-  Windows, about 21 ms on Linux (DMX-8); the dev-standard .NET profile never ran end to end.
+  Windows, about 21 ms on Linux through the PulseAudio layer (DMX-8); the dev-standard .NET profile never ran end to end.
 
 ## Decision
 
@@ -85,7 +86,7 @@ language. Per concern:
 |---|---|---|
 | C-1 output | serial2 over the FTDI virtual COM port, DMX4ALL acknowledged block writes of changed channels | the host sets or checks the FTDI latency timer at 1 ms at start; 38400 baud carries about 80 changed channels per update at 44 Hz |
 | C-2 engine | Rust on its own thread, sleep plus a short spin to the deadline, rate lowered when acknowledgements fall behind | no async runtime in the loop |
-| C-3 safety | one crate owns the port and accepts only checked frames; safety tests named `safety` | supervisor (ASR-11): a separate Rust binary that sends blackout when the main process stops answering |
+| C-3 safety | one crate owns the port and accepts only checked frames; safety tests named `safety` | supervisor (ASR-11): a separate Rust binary that sends blackout when the main process stops answering; a hung host still holds the port, so port ownership is decided in the safety design before output code |
 | C-4, C-5 desktop UI and 3D | egui with eframe, glow (OpenGL 3.3 / WebGL2) for the 3D view, egui_dock for docking | window frame drawn in egui on every platform (owner, 2026-11-27) |
 | C-6 remote clients | the same eframe app compiled to WebAssembly and served by the host; Android through eframe later | Android to be proven before that slice |
 | C-7 control surface | axum, utoipa for OpenAPI, WebSocket for live updates, tower-http for host and origin checks, rmcp for the MCP server | pairing and authentication built in the project against `docs/security/control-surface.md`, with tests and DAST |
@@ -117,8 +118,8 @@ language. Per concern:
 - [stack-toolability.md](../research/stack-toolability.md): C-12, totals, fallback G
 - [Assessment decision](../../.specify/assessments/dmx-studio/decision.md) and [vision](../product/vision.md)
 - Spike code and raw results: branches `spike/DMX-7-dongle-throughput`, `spike/DMX-8-audio-loopback`
-  and `spike/DMX-9-3d-view` (`spikes/*/FINDINGS.md`); the branches are deleted after this record is
-  accepted, the results live on in the research notes.
+  and `spike/DMX-9-3d-view` (`spikes/*/FINDINGS.md`); the branches stay on the remote while tests on them
+  are open (owner, 2026-11-30).
 
 ## Consequences
 
@@ -135,12 +136,14 @@ language. Per concern:
     reopens C-4 if they fail.
   - Android is unproven for eframe: checked before the Android slice (Next tier).
   - The window frame is code the project owns.
+  - A hung host holds the serial port (ASR-11): the safety design decides whether the supervisor ends
+    the host first or owns the port, and a test proves it on Windows and Linux.
 - Follow-up after acceptance:
   - `CONSTITUTION.md` Project Constraints through `/speckit-constitution`, then
     `scripts/sync-constitution`;
   - `AGENTS.md` sections 7 and 8 (owner: guardrail file);
   - stack layer (DMX-5): `copier update --trust --data stack=rust`, then
     `scripts/check quality-canary` and `scripts/check canary` pass before the first feature;
-  - delete the three spike branches;
+  - keep the spike branches on the remote while tests on them are open (owner, 2026-11-30);
   - items for `TODO.md`: the supervisor process (ASR-11), the FTDI latency timer at start, the
     control-surface security spec (C-7).
