@@ -96,7 +96,7 @@ the GLES shader version.
 
 | Check | Result |
 |---|---|
-| Build for emulator (x86_64) and phone (arm64) | both build and package; the phone APK is not run |
+| Build for emulator (x86_64) and phone (arm64) | both build and package; phone run below |
 | Start, room and beams render | yes, GLES 3.1 context |
 | fps on the emulator | 60 (emulator cap), frame p99 18 to 23 ms, geometry build p99 about 0.1 ms; host GPU, says nothing about a phone |
 | Tap aims, drag orbits | yes (injected touches, screenshots) |
@@ -113,9 +113,25 @@ the GLES shader version.
 - A destroy by the system without Back takes the same path in winit and stays an open risk.
 - `egui_winit` offers `GameActivity` besides `NativeActivity`; text input is not tested.
 
+### Phone: Fairphone 6 (Android 15, arm64, 1116 × 2484, 120 Hz), 2026-11-30
+
+| Check | Result |
+|---|---|
+| Cold start | 0.4 s |
+| fps | 119.8 in a 5 s window while touched (frame p99 9.7 ms, max 11.0 ms); 59.9 when the phone saves power (p99 about 19 ms) |
+| Slowest frame | 48 ms, in the first 5 s |
+| Geometry build | p99 about 0.2 ms |
+| Memory | 73 MB PSS |
+| Controls, gestures, rotation, reopen | work (owner, by hand); the log holds two clean "back: exit" lines |
+| Crashes | none from the app in the log or the crash buffer |
+
+- Landscape changes the scale of the room: the camera of the scene fixes the vertical field of view.
+- A 10 minute run (heat, throttling) is skipped by the owner.
+
 ## Not measured
 
-- Android on a phone: fps, touch, pinch, text input with the on-screen keyboard, safe areas, USB host.
+- Android: text input with the on-screen keyboard, USB host, heat over a long show, an activity
+  destroyed by the system while the process lives.
 
 - Multiple windows, docking, text-heavy panels next to the 3D view.
 - Picking fixtures (only surfaces are picked), and the beam look at venue scale.
