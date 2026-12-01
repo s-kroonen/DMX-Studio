@@ -15,7 +15,7 @@ project_slug: dmx-studio
 release_level: agentic
 safety_critical: true
 speckit_version: 1.4.4
-stack: none
+stack: rust
 tracker: todo
 update_level: ai-assist
 use_speckit: true

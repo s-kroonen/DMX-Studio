@@ -1,4 +1,4 @@
-# DMX-?: Route around keep-out zones
+# DMX-18: Route around keep-out zones
 
 ## Goal
 
@@ -17,6 +17,7 @@ A head whose direct path crosses a keep-out zone moves around it, along the clos
 
 | Date | Choice | Reason | Decided by |
 |---|---|---|---|
+| 2026-12-01 | Movement in small steps is an option, off by default | steps can slow or roughen movement on a slow interface | owner |
 | 2026-12-01 | The route follows the closest edge to the target, or similar | keep-out rule | owner |
 
 ## Spec
@@ -26,15 +27,16 @@ A head whose direct path crosses a keep-out zone moves around it, along the clos
 ## Open questions
 
 - Closest edge in the room or in pan and tilt? Proposed: pan and tilt, because that is what the head moves in.
+- A route needs intermediate positions. What replaces it with steps off: dark all the way, or a few waypoints?
 - A route takes longer than the direct move: does the head arrive late, or does the cue wait?
 
 ## Log
 
-- 2026-12-01: drafted, split from DMX-14; the owner reviews the criteria and gives the number.
+- 2026-12-01: drafted, split from DMX-14; numbered on the owner's request; the criteria wait for owner review.
 
 ## Issue
 
-Closes: DMX-?
+Closes: DMX-18
 
 ## What and why
 

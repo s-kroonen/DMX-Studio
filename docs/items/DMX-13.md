@@ -8,7 +8,7 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
 ## Scope
 
 - In: `crates/aim`: forward and inverse functions, reach, fine channels, beam volume against a zone.
-- Out: calibration solver, movement over time, the route around zones (`draft-zone-routes.md`).
+- Out: calibration solver, movement over time, the route around zones (DMX-18).
 
 ## Research
 

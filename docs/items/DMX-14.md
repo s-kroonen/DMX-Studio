@@ -8,7 +8,7 @@ output code. A simulated output makes the app usable without an interface.
 ## Scope
 
 - In: `crates/safety` (limits, no-go zones), the output trait and simulator in `crates/output`, blackout.
-- Out: the route around a keep-out zone (`draft-zone-routes.md`; until it exists the head stops before the zone), DMX4ALL driver, latency timer (DMX-10), supervisor and port ownership (DMX-11).
+- Out: the route around a keep-out zone (DMX-18; until it exists the head stops before the zone), DMX4ALL driver, latency timer (DMX-10), supervisor and port ownership (DMX-11).
 
 ## Research
 
@@ -24,6 +24,11 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-01 | Dark: the head moves through the zone with the light off | zone rule | owner |
 | 2026-12-01 | Keep out: the head moves around the zone along the closest edge, or similar | zone rule | owner |
 | 2026-12-01 | The path between two positions is checked, by the rule of each zone it crosses | a sweep can cross a zone | owner |
+| 2026-12-01 | Movement in small steps is an option, off by default | steps can slow or roughen movement on a slow interface | owner |
+| 2026-12-01 | Default beam: 25 degree full cone, 5 degree margin on each side | start value, set per fixture | owner |
+| 2026-12-01 | Built-in programs run freely without zones; with zones they need zone protection switched off for the venue | a program on the light is outside the control of the app | owner |
+| 2026-12-01 | No dimmer or shutter, or none configured: keep out, forced in the fixture setting | the light cannot go dark | owner |
+| 2026-12-01 | No way out: dark, then move to the edge or reset where possible | no safe lit position | owner |
 
 ## Spec
 
@@ -31,13 +36,13 @@ output code. A simulated output makes the app usable without an interface.
 
 ## Open questions
 
-- "Both", proposed: keep out, and dark whenever the beam is inside or the position is uncertain. To confirm.
+- "Both", proposed: keep out, and dark whenever the beam can be inside. To confirm.
 - A target inside a keep-out zone, proposed: stop at the closest allowed edge and show the reason.
-- No way out (a zone appears around the beam, no route, a fixed light in a keep-out zone), proposed: dark.
-- A fixture that cannot go dark, proposed: every zone counts as keep out for it.
-- The real position is unknown: DMX has no feedback. Proposed: estimate from the slowest and fastest speed
-  in the profile, and treat all positions between them as possible. Unknown speed and start-up: dark.
-- A built-in program moves the head on its own. Proposed: its ranges are blocked while a zone exists.
+- A move without steps whose possible path touches a zone, proposed until it is discussed at build time:
+  dark for the whole move. The possible path covers pan and tilt at different speeds.
+- Unknown head speed and start-up, proposed: dark until the position is certain.
+- While a built-in program runs, a light may ignore the dimmer and so blackout. Proposed: blackout also
+  sets the program channels to their off value; measure on the fixtures in use.
 
 ## Log
 
@@ -59,7 +64,12 @@ Closes: DMX-14
 - [ ] The path between two positions is checked, with pan and tilt at different speeds — verified by: property test tagged `safety` on simulated heads with lag
 - [ ] The light is dark before the beam can reach a dark zone, for a fixture with a slow dimmer as well — verified by: test tagged `safety` on a simulated head
 - [ ] The safety check does not trust the route planner: a wrong route is stopped or dark — verified by: test tagged `safety` with a planted wrong route
-- [ ] A built-in program cannot move a head into a zone — verified by: test tagged `safety` with the fixtures in use
+- [ ] A built-in program starts when the venue has no zones, or has zone protection off; otherwise it is refused with the reason — verified by: test tagged `safety` with the fixtures in use
+- [ ] Zone protection is on by default, only a person on the host switches it off for the venue, and channel limits and blackout stay active — verified by: test tagged `safety`
+- [ ] Switching protection on, or adding a zone, stops running programs and keeps those lights dark until their position is certain — verified by: test tagged `safety`
+- [ ] QA-2 and ASR-3 say what holds with zone protection off — verified by: owner review of the quality attributes
+- [ ] A fixture without a dimmer or shutter treats every zone as keep out, and the setting cannot be switched off — verified by: test tagged `safety`
+- [ ] No way out: the light goes dark first, and moves only after that — verified by: test tagged `safety`
 - [ ] The operator sees which zone acts on which light and why — verified by: unit test on the reported reason
 - [ ] An unknown position, an invalid number or a missing profile counts as unsafe — verified by: tests tagged `safety`
 - [ ] A failed output or a stopped source leads to blackout within 1 s on the simulator (ASR-4) — verified by: test tagged `safety`

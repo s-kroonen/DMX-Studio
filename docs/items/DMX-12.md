@@ -21,6 +21,8 @@ without loss. Every other part builds on it.
 |---|---|---|---|
 | 2026-12-01 | A zone has a rule: dark, keep out, or both | the right reaction depends on the zone | owner |
 | 2026-12-01 | The profile defines the beam; the default is a cone plus a margin | lights have different beam types | owner |
+| 2026-12-01 | Default beam: 25 degree full cone, 5 degree margin on each side | start value, set per fixture | owner |
+| 2026-12-01 | The laser profile imports and is disregarded until lasers are built | import works without loss | owner |
 
 ## Spec
 
@@ -29,9 +31,7 @@ without loss. Every other part builds on it.
 ## Open questions
 
 - File format: one file per venue or one folder?
-- The old venue file holds a laser profile, and lasers are out of scope: refuse it at import, or import it disabled?
 - Which beam shapes come after the cone (for example a bar, or several beams per fixture)?
-- Default cone angle and margin.
 
 ## Log
 
@@ -46,7 +46,7 @@ Closes: DMX-12
 ## Acceptance criteria
 
 - [ ] A profile describes channel map, fine channels, pan/tilt range and named ranges — verified by: unit tests with the fixtures in use
-- [ ] A profile defines its beam: shape, angle (a range with zoom) and margin; without one it gets the default cone and margin — verified by: unit tests
+- [ ] A profile defines its beam: shape, angle (a range with zoom) and margin; without one it gets a 25 degree full cone and a 5 degree margin on each side — verified by: unit tests
 - [ ] A profile defines how the light goes dark, and which channel ranges start built-in programs or movement — verified by: unit tests with the fixtures in use
 - [ ] A zone has a shape and a rule (dark, keep out, both); a zone without a known rule loads as both — verified by: unit tests tagged `safety`
 - [ ] A patch with overlapping addresses or past channel 512 is refused with the reason — verified by: unit test
@@ -54,6 +54,7 @@ Closes: DMX-12
 - [ ] Save and load gives an equal venue; a newer file version is refused — verified by: round-trip test
 - [ ] A broken file gives an error, never a panic — verified by: fuzz target
 - [ ] A failed save keeps the previous file — verified by: test
+- [ ] A laser profile imports and saves without loss, and its fixtures have no output — verified by: unit test
 - [ ] The old venue file imports; what does not import is listed — verified by: test on the file
 
 ## How it was verified

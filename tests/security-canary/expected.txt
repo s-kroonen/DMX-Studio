@@ -9,3 +9,10 @@ trivy:DS-0002
 trivy:DS-0031
 opengrep:compose-privileged-service
 opengrep:compose-docker-socket-mount
+# Rust (axum)
+opengrep:rust-web-input-to-dangerous-sink
+opengrep:rust-shell-with-formatted-command
+opengrep:rust-sql-built-with-format
+opengrep:rust-fs-path-built-with-format
+opengrep:rust-weak-hash
+opengrep:rust-tls-verification-disabled

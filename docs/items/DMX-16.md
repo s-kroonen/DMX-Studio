@@ -42,6 +42,7 @@ Closes: DMX-16
 - [ ] Docking, floating windows and forms work on Fedora (Wayland) and Windows — verified by: by hand, first task of the item
 - [ ] Open, edit and save a venue — verified by: UI test
 - [ ] Select fixtures and groups and change every role; the output view shows it — verified by: UI test
+- [ ] Zone protection off is visible at all times and asks for confirmation — verified by: UI test
 - [ ] Blackout is one key and one always visible button — verified by: UI test
 - [ ] A blocked value shows its reason — verified by: UI test
 - [ ] Show mode disables setup — verified by: UI test
