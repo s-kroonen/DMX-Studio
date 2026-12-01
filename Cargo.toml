@@ -10,8 +10,8 @@ rust-version = "1.100"
 publish = false
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+unsafe_code = { level = "forbid" }
 
 [workspace.lints.clippy]
-unwrap_used = "deny"
-expect_used = "deny"
+unwrap_used = { level = "deny" }
+expect_used = { level = "deny" }
