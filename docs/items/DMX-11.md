@@ -22,6 +22,7 @@ crashes, hangs or is stopped (QA-2, ASR-4, ASR-11).
 |---|---|---|---|
 | 2026-12-01 | 10 runs per failure and system | enough for this test | owner |
 | 2026-12-01 | Build as much as possible without the Mini-USB | it is not at hand | owner |
+| 2026-12-01 | The item stays open for the Mini-USB criteria | no separate hardware item | owner |
 
 ## Spec
 

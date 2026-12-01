@@ -22,6 +22,8 @@ The output holds 44 Hz without manual driver settings, or tells the operator why
 | 2026-11-30 | The dongle code handles the timer | both systems default to 16 ms | owner |
 | 2026-12-01 | Type feature, with a spec | it adds product code | owner |
 | 2026-12-01 | Build as much as possible without the Mini-USB | it is not at hand | owner |
+| 2026-12-01 | The item stays open for the Mini-USB criteria | no separate hardware item | owner |
+| 2026-12-01 | The timer code belongs to this item | not part of another output item | owner |
 
 ## Spec
 
@@ -31,7 +33,6 @@ The criteria below are its input.
 ## Open questions
 
 - Order: the timer code needs `crates/output`, which has no item yet. Build it with that feature or after it?
-- The criteria marked "Mini-USB": does the item stay open for them, or do they move to a hardware item?
 - Windows: registry value, FTDI D2XX, or a message only? Rights and the portable build (ASR-9) decide.
 - Linux: the sysfs value needs write rights; a udev rule, or a message only?
 

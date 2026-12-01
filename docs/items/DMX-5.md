@@ -32,6 +32,9 @@ None: the playbook lists the steps and when each is done.
 ## Log
 
 - 2026-12-01: criteria drafted from the playbook.
+- 2026-12-01: before the update: the active Rust 1.100.0 toolchain has no clippy and no rustfmt;
+  cargo-llvm-cov and cargo-deny are not installed. Template v0.3.0 read: an update sets executable
+  bits, runs its `post-update` script and adds the Rust rules and canaries.
 
 ## Issue
 
