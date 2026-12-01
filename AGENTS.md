@@ -156,6 +156,8 @@ Desktop and browser UI in egui/eframe with glow; control surface in axum.
 - **UI.** egui is pinned to an exact version and upgraded on purpose, one release at a time. The
   UI never talks to the output crate directly; it goes through the engine.
 - **Run it.** `cargo run -p studio` (desktop host), `cargo test`, `scripts/check all`.
+- **Item records.** Work on an item starts with `docs/items/DMX-<n>.md`: goal, scope and acceptance
+  criteria come before the change. Its part from "Issue" down is the PR body.
 
 ## 8. Project map
 
