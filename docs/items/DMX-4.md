@@ -41,6 +41,10 @@ None: the decision record is the result.
 
 - None.
 
+## Next
+
+- None: merged in PR 4. The owner sets the status to `done`.
+
 ## Log
 
 - 2026-11-27: spikes done on Linux and Windows; ADR 0002 drafted.

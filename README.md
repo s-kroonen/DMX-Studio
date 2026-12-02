@@ -2,7 +2,8 @@
 
 DMX lighting controller with 3D room mapping, safety zones and a show and animation engine.
 
-**Stage:** day 0, no code yet. Stack: not decided ([decision record](docs/decisions/0002-choose-the-stack.md)).
+**Stage:** first code. Stack: Rust with egui ([decision record](docs/decisions/0002-choose-the-stack.md)).
+Work in progress: [TODO.md](TODO.md) and one record per item in [docs/items/](docs/items/).
 
 ## Contents
 
@@ -19,15 +20,24 @@ DMX lighting controller with 3D room mapping, safety zones and a show and animat
 
 ## Getting started
 
-Requirements: Git, Bash (Windows: Git Bash or WSL), [lefthook](https://lefthook.dev),
-[uv](https://docs.astral.sh/uv/) (for Spec Kit); Docker optional.
-Runtime requirements follow once the stack is decided.
+Requirements: Git, Bash (Windows: Git Bash), [rustup](https://rustup.rs),
+[lefthook](https://lefthook.dev), [uv](https://docs.astral.sh/uv/) (Spec Kit and the coverage
+check), `cargo-llvm-cov` and `cargo-deny`. `rust-toolchain.toml` pins the Rust version; rustup installs
+it on the first `cargo` call.
+
+| System | Install |
+|---|---|
+| Fedora | rustup from rustup.rs; `~/.cargo/bin` comes first on `PATH`, before the distribution's cargo. A Flatpak editor needs it too: `flatpak override --user --env=PATH=$HOME/.cargo/bin:/app/bin:/usr/bin <app id>` |
+| Windows | `winget install Rustlang.Rustup Git.Git evilmartians.lefthook astral-sh.uv`, plus the Visual Studio C++ build tools that rustup asks for; run the commands below in Git Bash |
 
 ```bash
-git clone <repository url>
-cd dmx-studio
-scripts/setup          # git hooks, pinned security scanners, rule sets
-scripts/check all      # what CI runs
+git clone https://github.com/s-kroonen/DMX-Studio.git
+cd DMX-Studio
+cargo install --locked cargo-llvm-cov@0.9.2 cargo-deny@0.22.2
+scripts/setup          # git hooks; on Linux x86_64 also the pinned security scanners
+scripts/check fast     # format, lint, secrets; scripts/check test for the tests
+scripts/check all      # what CI runs; a scanner that is not installed is skipped locally, never in CI
+cargo run -p studio    # the desktop host, once DMX-16 adds it
 ```
 
 ## How the project works

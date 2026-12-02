@@ -22,6 +22,7 @@ crashes, hangs or is stopped (QA-2, ASR-4, ASR-11).
 |---|---|---|---|
 | 2026-12-01 | 10 runs per failure and system | enough for this test | owner |
 | 2026-12-01 | Build as much as possible without the Mini-USB | it is not at hand | owner |
+| 2026-12-01 | The item stays open for the Mini-USB criteria | no separate hardware item | owner |
 
 ## Spec
 
@@ -33,6 +34,10 @@ None yet: the ADR is the result.
 - Option B: the supervisor owns the port and the host sends it frames. Cost: a process hop per update.
 - What watches the supervisor, and what happens when both stop or the computer freezes?
 - Is there a way to darken the lights without the computer, for the case that everything stops?
+
+## Next
+
+- Waits for the Mini-USB for the hardware criteria. The design and the spike with a simulated interface can start after DMX-14.
 
 ## Log
 

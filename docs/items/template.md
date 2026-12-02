@@ -2,7 +2,7 @@
 
 The record of one item of `TODO.md`. The status lives in `TODO.md`. Everything from "Issue" down is
 the PR body. Criteria and checks are written before the work starts; a later change to them goes
-into the log with its reason.
+into the log with its reason. Every commit updates "Next", even when the next step is only a check.
 
 ## Goal
 
@@ -29,6 +29,10 @@ Feature: a link to `specs/<nnn>-<slug>/`. Other items: the requirements, one per
 ## Open questions
 
 - None.
+
+## Next
+
+- The first open step: what the next session does, or which check it waits for.
 
 ## Log
 
