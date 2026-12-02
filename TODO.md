@@ -7,6 +7,8 @@ removes it.
 
 From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-<n>.md` (from
 `docs/items/template.md`): research, choices, spec, acceptance criteria and the PR text.
+Every commit updates the "Next" section of its record, even when the next step is only a check,
+so that a new session on another machine continues from the repository alone.
 
 **Next free number: DMX-19**
 
@@ -30,6 +32,7 @@ From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-
 | DMX-16 | feature | Desktop UI: windows, fixtures and live control | todo | ai-assist | | `docs/items/DMX-16.md`; docking test after DMX-5, the rest after the engine |
 | DMX-17 | feature | 3D room view with aiming and zones | todo | ai-assist | | `docs/items/DMX-17.md`; after the desktop UI |
 | DMX-18 | feature | Route around keep-out zones | todo | ai-assist | | `docs/items/DMX-18.md`; after DMX-15 |
+| DMX-? | chore | Report the dev-standard gaps found in DMX-5 | todo | ai-assist | | `docs/items/draft-standard-gaps.md` |
 
 - **Type**: feature, bug, release, chore, docs. **Status**: todo, doing, review, done, dropped.
 - **Time-box**: for research and spike items, how long they may take (`4h`, `2 days`); at the box the

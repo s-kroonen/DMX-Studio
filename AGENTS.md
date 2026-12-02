@@ -158,6 +158,9 @@ Desktop and browser UI in egui/eframe with glow; control surface in axum.
 - **Run it.** `cargo run -p studio` (desktop host), `cargo test`, `scripts/check all`.
 - **Item records.** Work on an item starts with `docs/items/DMX-<n>.md`: goal, scope and acceptance
   criteria come before the change. Its part from "Issue" down is the PR body.
+- **Next step in every commit.** Every commit updates the "Next" section of its item record, even
+  when the next step is only a check or a wait for another item. A new session, on any machine,
+  starts from `TODO.md` and that section, never from a chat or local notes.
 
 ## 8. Project map
 

@@ -35,6 +35,10 @@ None yet: the ADR is the result.
 - What watches the supervisor, and what happens when both stop or the computer freezes?
 - Is there a way to darken the lights without the computer, for the case that everything stops?
 
+## Next
+
+- Waits for the Mini-USB for the hardware criteria. The design and the spike with a simulated interface can start after DMX-14.
+
 ## Log
 
 - 2026-12-01: criteria drafted.

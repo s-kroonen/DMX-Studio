@@ -36,6 +36,10 @@ The criteria below are its input.
 - Windows: registry value, FTDI D2XX, or a message only? Rights and the portable build (ASR-9) decide.
 - Linux: the sysfs value needs write rights; a udev rule, or a message only?
 
+## Next
+
+- Waits for the output code. Its spec starts once `crates/output` exists (DMX-14).
+
 ## Log
 
 - 2026-12-01: criteria drafted.

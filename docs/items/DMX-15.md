@@ -28,6 +28,10 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 - ASR-1 jitter limit and ASR-7 CPU budget have no number yet; this item measures both.
 - When a group and a fixture set the same channel, does the last change win?
 
+## Next
+
+- Waits for DMX-14.
+
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.

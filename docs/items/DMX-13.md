@@ -29,6 +29,10 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
 
 - Which of several reachable solutions wins: the nearest to the current position?
 
+## Next
+
+- Waits for DMX-12. Then owner review of the criteria and `/speckit-specify`.
+
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.

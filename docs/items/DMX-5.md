@@ -29,6 +29,11 @@ None: the playbook lists the steps and when each is done.
 
 - None.
 
+## Next
+
+- PR 5: title `chore(DMX-5): add the Rust stack layer`, a green CI run, the open boxes ticked, merge.
+- After the merge: DMX-4 and DMX-5 to `done`; then DMX-12 and the docking test of DMX-16.
+
 ## Log
 
 - 2026-12-01: criteria drafted from the playbook.
@@ -39,6 +44,9 @@ None: the playbook lists the steps and when each is done.
   module: the DMX address in `crates/venue`, with a `safety` test and no dependencies. The profile's test
   command skips doc tests, and its file formatter assumes edition 2021; the proposed `project.config`
   lines override both.
+- 2026-12-02: CI on PR 5 shows three gaps of the standard (uv missing, lint levels read as
+  dependencies, a download without retry); workarounds in `project.config` and `Cargo.toml`, the list
+  in `draft-standard-gaps.md`. Next after the merge: DMX-12 and the docking test of DMX-16.
 
 ## Issue
 

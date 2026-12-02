@@ -33,6 +33,10 @@ without loss. Every other part builds on it.
 - File format: one file per venue or one folder?
 - Which beam shapes come after the cone (for example a bar, or several beams per fixture)?
 
+## Next
+
+- Owner reviews the criteria; then `feat/DMX-12-venue-model` and `/speckit-specify`.
+
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.

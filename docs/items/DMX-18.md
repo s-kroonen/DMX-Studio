@@ -30,6 +30,10 @@ A head whose direct path crosses a keep-out zone moves around it, along the clos
 - A route needs intermediate positions. What replaces it with steps off: dark all the way, or a few waypoints?
 - A route takes longer than the direct move: does the head arrive late, or does the cue wait?
 
+## Next
+
+- Waits for DMX-15. Research on routes in pan and tilt comes first.
+
 ## Log
 
 - 2026-12-01: drafted, split from DMX-14; numbered on the owner's request; the criteria wait for owner review.

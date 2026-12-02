@@ -44,6 +44,10 @@ output code. A simulated output makes the app usable without an interface.
 - While a built-in program runs, a light may ignore the dimmer and so blackout. Proposed: blackout also
   sets the program channels to their off value; measure on the fixtures in use.
 
+## Next
+
+- Owner answers the open questions (safety rules, constitution VII). Waits for DMX-13.
+
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.

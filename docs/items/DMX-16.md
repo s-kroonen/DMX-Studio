@@ -27,6 +27,10 @@ The operator starts the app, opens a venue, selects lights and controls them on 
 - Layout: which panels are open at first start?
 - Docking and many windows are untested with egui; this item tests them first and reports before the rest.
 
+## Next
+
+- The docking, windows and forms test can start after DMX-5, on Windows and Fedora. The rest waits for DMX-15.
+
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.

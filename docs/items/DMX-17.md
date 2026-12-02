@@ -27,6 +27,10 @@ The operator sees the room, fixtures, beams and no-go zones in 3D and aims heads
 
 - Zones: drawn in 3D, or as numbers in a form first?
 
+## Next
+
+- Waits for DMX-16.
+
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.
