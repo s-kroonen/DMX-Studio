@@ -2,18 +2,22 @@
 
 ## Goal
 
-One typed model holds everything that describes a venue, and it saves to and loads from a file
-without loss. Every other part builds on it.
+One typed model holds everything that describes a venue, and it saves to and loads from a venue
+folder of JSON files without loss, on Windows and Linux. Every other part builds on it.
 
 ## Scope
 
-- In: `crates/venue`: profiles, patch, groups, room, zones, file format with a version, import of the old venue file.
-- Out: fixture editor, fixture library, UI.
+- In: `crates/venue`: profiles, patch, groups, room, zones; the venue folder with a master file,
+  checksums and a format version; safe save of the folder; load with error and warning levels;
+  profile copies inside the venue; import of the old venue file.
+- Out: fixture editor, UI, fixture library (DMX-20), packages and choosing what to import (DMX-21),
+  show files (DMX-22).
 
 ## Research
 
 - [Venue file of the previous version](../research/previous-version/venue-config-2026-11-26.json): the real fixtures and room.
 - [Storage](../research/stack-api-storage-libraries.md): C-9.
+- [Venue storage layout](../research/venue-storage-layout.md): a folder of JSON files with a master file; a large venue is about 180 KB and parses in under 1 ms.
 
 ## Choices
 
@@ -23,23 +27,38 @@ without loss. Every other part builds on it.
 | 2026-12-01 | The profile defines the beam; the default is a cone plus a margin | lights have different beam types | owner |
 | 2026-12-01 | Default beam: 25 degree full cone, 5 degree margin on each side | start value, set per fixture | owner |
 | 2026-12-01 | The laser profile imports and is disregarded until lasers are built | import works without loss | owner |
+| 2026-12-02 | The acceptance criteria stand as written | reviewed | owner |
+| 2026-12-02 | The cone is the only beam shape; other shapes come with fixtures that need them | no fixture in use needs another shape | owner |
+| 2026-12-02 | The storage layout is chosen from research in the plan | a large venue in one text file is a lot of text | owner |
+| 2026-12-04 | A venue is a folder of JSON files with a master file that lists them | library, shows, export and import need separate files; works on Windows and Linux | owner |
+| 2026-12-04 | A venue keeps its own copy of each profile, with the library profile it came from | a venue moves to another PC complete | owner |
+| 2026-12-04 | Load never refuses a venue for faulty items: faulty items load without output, problems are listed as errors or warnings | the operator keeps the work; safety stays on the output side | owner |
+| 2026-12-04 | Fixture library, export and import, and show files are their own items | DMX-20, DMX-21, DMX-22 | owner |
 
 ## Spec
 
-`specs/<nnn>-venue-model/`, written with `/speckit-specify` before the code. The criteria below are its input.
+[`specs/001-DMX-12-venue-model/`](../../specs/001-DMX-12-venue-model/spec.md), written with `/speckit-specify` before the code. The criteria below are its input.
 
 ## Open questions
 
-- File format: one file per venue or one folder?
-- Which beam shapes come after the cone (for example a bar, or several beams per fixture)?
+- None.
 
 ## Next
 
-- Owner reviews the criteria; then `feat/DMX-12-venue-model` and `/speckit-specify`.
+- `/speckit-implement`, starting with Phase 1 (dependencies, `scripts/verify-package` for each).
 
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.
+- 2026-12-02: criteria accepted by the owner; spec written on `feat/DMX-12-venue-model`.
+- 2026-12-04: storage changed from one file to a folder of JSON files with a master file; load
+  changed from refusing an invalid venue to loading faulty items without output (owner). Criteria
+  for the patch, save and load and the old file changed to match. Fixture library, export and
+  import, and show files split off as DMX-20, DMX-21 and DMX-22. Spec folder renamed to carry the key.
+- 2026-12-05: `/speckit-analyze` found a missing safety rule: a missing or broken zones or room file
+  left output on. Owner decisions: it switches every fixture off (`safety` tests); groups never
+  change fixture output, a group with a missing fixture loads with the others. Criteria added for
+  both; effect per file kind listed in the data model.
 
 ## Issue
 
@@ -53,18 +72,23 @@ Closes: DMX-12
 - [ ] A profile defines its beam: shape, angle (a range with zoom) and margin; without one it gets a 25 degree full cone and a 5 degree margin on each side — verified by: unit tests
 - [ ] A profile defines how the light goes dark, and which channel ranges start built-in programs or movement — verified by: unit tests with the fixtures in use
 - [ ] A zone has a shape and a rule (dark, keep out, both); a zone without a known rule loads as both — verified by: unit tests tagged `safety`
-- [ ] A patch with overlapping addresses or past channel 512 is refused with the reason — verified by: unit test
+- [ ] A patch with overlapping addresses or past channel 512 is reported with the reason, and the fixtures involved have no output — verified by: unit test tagged `safety`
 - [ ] Addresses carry a universe number (ASR-7) — verified by: unit test
-- [ ] Save and load gives an equal venue; a newer file version is refused — verified by: round-trip test
+- [ ] Save and load gives an equal venue; a newer format version is refused — verified by: round-trip test
+- [ ] The master file lists every venue file with a checksum; a file edited outside the studio is reported, and every file is checked on every load — verified by: unit tests
+- [ ] A position outside the room is a warning; a fixture with a missing profile has no output — verified by: unit tests tagged `safety`
+- [ ] A missing or broken zones file or room file switches output off for every fixture; each other file kind has its own listed effect — verified by: unit tests per file kind, the zones and room ones tagged `safety`
+- [ ] A group with a missing fixture loads with the fixtures that exist and a warning; groups never change a fixture's output — verified by: unit test
 - [ ] A broken file gives an error, never a panic — verified by: fuzz target
-- [ ] A failed save keeps the previous file — verified by: test
+- [ ] A failed or interrupted save keeps the previous venue loadable — verified by: test
+- [ ] A venue folder saved on Windows loads equal on Linux and the other way — verified by: file name rules test; manual check on both systems
 - [ ] A laser profile imports and saves without loss, and its fixtures have no output — verified by: unit test
-- [ ] The old venue file imports; what does not import is listed — verified by: test on the file
+- [ ] The old venue file imports; what does not import and what the import guessed are listed — verified by: test on the file
 
 ## How it was verified
 
 - [ ] `scripts/check all` passes locally
-- [ ] Manual check: import of the old venue file on Fedora and Windows
+- [ ] Manual check: import of the old venue file and a venue folder moved between Fedora and Windows
 - Not verified / known gaps:
 
 ## PRs labelled `agent`
@@ -73,6 +97,6 @@ Not applicable: no agent label.
 
 ## Risk
 
-- Touches guardrail files (.guardrails)? no
-- Database or API contract change? yes: first version of the venue file
+- Touches guardrail files (.guardrails)? yes: `project.config` `FUZZ_CMD`, set by the owner
+- Database or API contract change? yes: first version of the venue folder format
 - Rollback: revert

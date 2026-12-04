@@ -10,7 +10,11 @@ From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-
 Every commit updates the "Next" section of its record, even when the next step is only a check,
 so that a new session on another machine continues from the repository alone.
 
-**Next free number: DMX-19**
+A feature item and its spec name each other in three places: the spec folder carries the key
+(`specs/<nnn>-DMX-<n>-<slug>/`), the spec's **Issue** field holds the key, and the Notes column
+below and the "Spec" section of the item record link the folder.
+
+**Next free number: DMX-23** (DMX-19: update of dev-standard to v0.4.1, on its own branch)
 
 | ID | Type | Title | Status | Level | Time-box | Notes |
 |----|------|-------|--------|-------|----------|-------|
@@ -25,13 +29,16 @@ so that a new session on another machine continues from the repository alone.
 | DMX-8 | chore | Spike: audio loopback capture on Windows and Linux with cpal (Rust) and NAudio plus a Linux library (.NET) | done | agentic | 1 day | `spike/DMX-8-audio-loopback`; findings in `docs/research/stack-audio.md` |
 | DMX-10 | feature | Set or check the FTDI latency timer (1 ms) when the output opens the port, on Windows and Linux | todo | ai-assist | | dongle code; at the 16 ms default half the 44 Hz updates are late (DMX-7) |
 | DMX-11 | chore | Safety design: supervisor and port ownership when the host hangs (ASR-11) | todo | ai-assist | | before output code; test on Windows and Linux |
-| DMX-12 | feature | Venue model: fixtures, patch, groups, room, save and load | todo | ai-assist | | `docs/items/DMX-12.md`; first, after DMX-5 |
+| DMX-12 | feature | Venue model: fixtures, patch, groups, room, save and load | doing | ai-assist | | `docs/items/DMX-12.md`; spec `specs/001-DMX-12-venue-model/`; first, after DMX-5 |
 | DMX-13 | feature | Aim maths: from a point in the room to pan and tilt | todo | ai-assist | | `docs/items/DMX-13.md`; after the venue model |
 | DMX-14 | feature | Safety check and simulated output | todo | ai-assist | | `docs/items/DMX-14.md`; after the aim maths |
 | DMX-15 | feature | Engine: live control of fixtures and groups | todo | ai-assist | | `docs/items/DMX-15.md`; after the safety check |
 | DMX-16 | feature | Desktop UI: windows, fixtures and live control | todo | ai-assist | | `docs/items/DMX-16.md`; docking test after DMX-5, the rest after the engine |
 | DMX-17 | feature | 3D room view with aiming and zones | todo | ai-assist | | `docs/items/DMX-17.md`; after the desktop UI |
 | DMX-18 | feature | Route around keep-out zones | todo | ai-assist | | `docs/items/DMX-18.md`; after DMX-15 |
+| DMX-20 | feature | Fixture library: shared profiles, update a venue from the library | todo | ai-assist | | `docs/items/DMX-20.md`; spec not yet; after DMX-12 |
+| DMX-21 | feature | Export and import: packages, choose what to take, move to another PC | todo | ai-assist | | `docs/items/DMX-21.md`; spec not yet; after DMX-20 and the desktop UI |
+| DMX-22 | feature | Show files in the venue folder | todo | ai-assist | | `docs/items/DMX-22.md`; spec not yet; with the engine (DMX-15) |
 | DMX-? | chore | Report the dev-standard gaps found in DMX-5 | todo | ai-assist | | `docs/items/draft-standard-gaps.md` |
 
 - **Type**: feature, bug, release, chore, docs. **Status**: todo, doing, review, done, dropped.
