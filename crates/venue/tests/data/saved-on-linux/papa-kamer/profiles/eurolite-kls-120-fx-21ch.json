@@ -1,0 +1,173 @@
+{
+  "id": "eurolite-kls-120-fx-21ch",
+  "name": "Eurolite LED KLS-120 FX (21ch)",
+  "manufacturer": "Eurolite",
+  "mode": "21ch",
+  "source": null,
+  "kind": "light_bar",
+  "channel_count": 21,
+  "channels": [
+    {
+      "number": 1,
+      "function": "dimmer",
+      "label": "",
+      "default": 255,
+      "ranges": []
+    },
+    {
+      "number": 20,
+      "function": "custom",
+      "label": "Derby Motor",
+      "default": 0,
+      "ranges": [
+        {
+          "label": "Off",
+          "min": 0,
+          "max": 9
+        },
+        {
+          "label": "Low",
+          "min": 10,
+          "max": 29
+        },
+        {
+          "label": "Medium",
+          "min": 30,
+          "max": 49
+        },
+        {
+          "label": "Fast",
+          "min": 50,
+          "max": 255
+        }
+      ]
+    },
+    {
+      "number": 21,
+      "function": "custom",
+      "label": "Built-in Program (overrides colors)",
+      "default": 0,
+      "ranges": [
+        {
+          "label": "Off",
+          "min": 0,
+          "max": 9
+        },
+        {
+          "label": "Auto 1",
+          "min": 10,
+          "max": 49
+        },
+        {
+          "label": "Auto 2",
+          "min": 50,
+          "max": 89
+        },
+        {
+          "label": "Auto 3",
+          "min": 90,
+          "max": 129
+        },
+        {
+          "label": "Sound 1",
+          "min": 130,
+          "max": 169
+        },
+        {
+          "label": "Sound 2",
+          "min": 170,
+          "max": 209
+        },
+        {
+          "label": "Sound 3",
+          "min": 210,
+          "max": 255
+        }
+      ]
+    }
+  ],
+  "pan": null,
+  "tilt": null,
+  "beam": {
+    "shape": "cone",
+    "angle_deg": {
+      "min": 25.0,
+      "max": 25.0
+    },
+    "margin_deg": 5.0
+  },
+  "dark": [
+    {
+      "channel": 1,
+      "value": 0
+    }
+  ],
+  "program_ranges": [
+    {
+      "channel": 20,
+      "min": 10,
+      "max": 255,
+      "kind": "movement"
+    },
+    {
+      "channel": 21,
+      "min": 10,
+      "max": 255,
+      "kind": "program"
+    }
+  ],
+  "parts": [
+    {
+      "id": "derby1",
+      "label": "Derby 1",
+      "kind": "derby",
+      "channels": {
+        "strobe": 11,
+        "red": 12,
+        "green": 13,
+        "blue": 14,
+        "white": 15
+      },
+      "position": -1
+    },
+    {
+      "id": "spot1",
+      "label": "Spot 1",
+      "kind": "spot",
+      "channels": {
+        "strobe": 2,
+        "red": 3,
+        "green": 4,
+        "blue": 5,
+        "white": 6
+      },
+      "position": 0
+    },
+    {
+      "id": "spot2",
+      "label": "Spot 2",
+      "kind": "spot",
+      "channels": {
+        "strobe": 2,
+        "red": 7,
+        "green": 8,
+        "blue": 9,
+        "white": 10
+      },
+      "position": 0
+    },
+    {
+      "id": "derby2",
+      "label": "Derby 2",
+      "kind": "derby",
+      "channels": {
+        "strobe": 11,
+        "red": 16,
+        "green": 17,
+        "blue": 18,
+        "white": 19
+      },
+      "position": 1
+    }
+  ]
+}

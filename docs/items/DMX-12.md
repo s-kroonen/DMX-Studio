@@ -51,8 +51,6 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
   import v1 file", "SC-007 compare folder saved on Windows (run on Linux)", "SC-007 save on Linux";
   commit and push `crates/venue/tests/data/saved-on-linux/`.
 - Then on Windows: "SC-007 compare folder saved on Linux (run on Windows)".
-- Owner: `large_venue_timing` on the venue laptop (SC-005), if the venue laptop is not the Windows
-  machine of 2026-12-05.
 - Then `/quality-review` and the PR to `dev`.
 
 ## Log
@@ -109,8 +107,11 @@ Closes: DMX-12
     `crates/venue/tests/data/saved-on-windows/papa-kamer`, compares equal on Windows. SC-005 on the
     Windows desktop (release): save 115 ms, load 10 ms.
   - Fedora: open.
-- Not verified / known gaps: the tests ran on Windows only; Fedora, the folder move (SC-007) and
-  `large_venue_timing` on the venue laptop (SC-005) wait for the owner. `sast` and `canary` were
+- [x] SC-005 on the venue laptop (Fedora, AMD Ryzen AI 7 350, 2026-12-05):
+  `cargo test -p venue --release --locked -- --ignored large_venue_timing --nocapture` gives save
+  0.71 ms, load 0.84 ms, each under 1 s
+- Not verified / known gaps: the tests ran on Windows only; Fedora and the folder move (SC-007)
+  wait for the owner. `sast` and `canary` were
   skipped (open rule sets not vendored). `scripts/verify-package` needs `jq`, which is missing;
   `cargo info` checked the crates instead. The venue folder layout waits for the owner's review
   (FR-016).
