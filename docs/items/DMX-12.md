@@ -46,8 +46,12 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 ## Next
 
 - Owner: review the venue folder layout against `docs/research/venue-storage-layout.md` (T046).
-- Owner: manual checks of `specs/001-DMX-12-venue-model/quickstart.md` (T045): v1 import on Fedora
-  and Windows, a venue folder moved between both, `large_venue_timing` on the venue laptop.
+- Fedora half of the manual checks (`specs/001-DMX-12-venue-model/quickstart.md`, T045): "SC-001
+  import v1 file", "SC-007 compare folder saved on Windows (run on Linux)", "SC-007 save on Linux";
+  commit and push `crates/venue/tests/data/saved-on-linux/`.
+- Then on Windows: "SC-007 compare folder saved on Linux (run on Windows)".
+- Owner: `large_venue_timing` on the venue laptop (SC-005), if the venue laptop is not the Windows
+  machine of 2026-12-05.
 - Then `/quality-review` and the PR to `dev`.
 
 ## Log
@@ -96,6 +100,11 @@ Closes: DMX-12
   coverage 93.9 % total and at or above 80 % of changed lines
 - [x] Fuzz run of 600 s (`FUZZ_SECONDS=600 scripts/check fuzz`): no panic (SC-003)
 - [ ] Manual check: import of the old venue file and a venue folder moved between Fedora and Windows
+  - Windows, 2026-12-05: SC-001 import gives 3 fixtures at 1/1, 1/15, 1/29 with output on, 8
+    profiles, 6 skipped parts, 19 guessed values, 0 problems. SC-007: folder saved to
+    `crates/venue/tests/data/saved-on-windows/papa-kamer`, compares equal on Windows. SC-005 on the
+    Windows desktop (release): save 115 ms, load 10 ms.
+  - Fedora: open.
 - Not verified / known gaps: the tests ran on Windows only; Fedora, the folder move (SC-007) and
   `large_venue_timing` on the venue laptop (SC-005) wait for the owner. `sast` and `canary` were
   skipped (open rule sets not vendored). `scripts/verify-package` needs `jq`, which is missing;

@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="SC-007 2 compare venue folder" type="CargoCommandRunConfiguration" factoryName="Cargo Command" folderName="DMX-12 manual checks">
-    <option name="command" value="run -p venue --example venue_check -- compare target/manual-check/papa-kamer docs/research/previous-version/venue-config-2026-11-26.json" />
+  <configuration default="false" name="SC-007 compare folder saved on Windows (run on Linux)" type="CargoCommandRunConfiguration" factoryName="Cargo Command" folderName="DMX-12 manual checks">
+    <option name="command" value="run -p venue --example venue_check -- compare crates/venue/tests/data/saved-on-windows/papa-kamer docs/research/previous-version/venue-config-2026-11-26.json" />
     <option name="workingDirectory" value="file://$PROJECT_DIR$" />
     <envs />
     <option name="emulateTerminal" value="true" />

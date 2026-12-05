@@ -1,0 +1,100 @@
+{
+  "id": "generic-laser-8ch",
+  "name": "Generic DMX Laser (8ch)",
+  "manufacturer": "Generic",
+  "mode": "8ch",
+  "source": null,
+  "kind": "laser",
+  "channel_count": 8,
+  "channels": [
+    {
+      "number": 1,
+      "function": "mode",
+      "label": "Pattern/Mode",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 2,
+      "function": "pan",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 3,
+      "function": "tilt",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 4,
+      "function": "color_wheel",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 5,
+      "function": "gobo_wheel",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 6,
+      "function": "zoom",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 7,
+      "function": "strobe",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 8,
+      "function": "dimmer",
+      "label": "",
+      "default": 255,
+      "ranges": []
+    }
+  ],
+  "pan": {
+    "coarse": 2,
+    "fine": null,
+    "range_deg": 180.0
+  },
+  "tilt": {
+    "coarse": 3,
+    "fine": null,
+    "range_deg": 90.0
+  },
+  "beam": {
+    "shape": "cone",
+    "angle_deg": {
+      "min": 25.0,
+      "max": 25.0
+    },
+    "margin_deg": 5.0
+  },
+  "dark": [
+    {
+      "channel": 8,
+      "value": 0
+    }
+  ],
+  "program_ranges": [
+    {
+      "channel": 1,
+      "min": 1,
+      "max": 255,
+      "kind": "program"
+    }
+  ],
+  "parts": []
+}
