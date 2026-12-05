@@ -40,6 +40,7 @@ below and the "Spec" section of the item record link the folder.
 | DMX-21 | feature | Export and import: packages, choose what to take, move to another PC | todo | ai-assist | | `docs/items/DMX-21.md`; spec not yet; after DMX-20 and the desktop UI |
 | DMX-22 | feature | Show files in the venue folder | todo | ai-assist | | `docs/items/DMX-22.md`; spec not yet; with the engine (DMX-15) |
 | DMX-? | chore | Report the dev-standard gaps found in DMX-5 | todo | ai-assist | | `docs/items/draft-standard-gaps.md` |
+| DMX-? | chore | CI checks the Windows code paths: clippy for `x86_64-pc-windows-msvc`, and the tests on `windows-latest` | todo | ai-assist | | every CI job runs on `ubuntu-latest`, so code behind `cfg(windows)` or `cfg(not(unix))` is never built in CI (found in DMX-12). Criteria: a planted clippy fault behind `cfg(windows)` fails CI; `scripts/check test` passes on a Windows runner. Workflows are guardrail files: owner change |
 
 - **Type**: feature, bug, release, chore, docs. **Status**: todo, doing, review, done, dropped.
 - **Time-box**: for research and spike items, how long they may take (`4h`, `2 days`); at the box the

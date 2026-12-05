@@ -46,7 +46,8 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 ## Next
 
 - Owner: review the venue folder layout against `docs/research/venue-storage-layout.md` (T046).
-- Fedora half of the manual checks (`specs/001-DMX-12-venue-model/quickstart.md`, T045): "SC-001
+- On Fedora: `git pull`, `scripts/check fast` (the clippy fix of `save.rs` for unix is in), then the
+  Fedora half of the manual checks (`specs/001-DMX-12-venue-model/quickstart.md`, T045): "SC-001
   import v1 file", "SC-007 compare folder saved on Windows (run on Linux)", "SC-007 save on Linux";
   commit and push `crates/venue/tests/data/saved-on-linux/`.
 - Then on Windows: "SC-007 compare folder saved on Linux (run on Windows)".
@@ -68,6 +69,9 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
   both; effect per file kind listed in the data model.
 - 2026-12-05: `crates/venue` built per `tasks.md` (T001 to T041, T043); departures in the plan.
   Waits for the owner's review and manual checks.
+- 2026-12-05: clippy on Linux failed on `sync_parent` in `save.rs` (code behind `cfg(unix)` is not
+  checked on Windows); fixed with a let-chain, checked with `cargo clippy --target
+  x86_64-unknown-linux-gnu`.
 
 ## Issue
 

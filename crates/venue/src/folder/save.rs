@@ -162,10 +162,10 @@ fn write_copy(venue: &Venue, target: &Path) -> Result<(), SaveError> {
 /// to flush.
 fn sync_parent(folder: &Path) {
     #[cfg(unix)]
-    if let Some(parent) = folder.parent() {
-        if let Ok(dir) = fs::File::open(parent) {
-            let _ = dir.sync_all();
-        }
+    if let Some(parent) = folder.parent()
+        && let Ok(dir) = fs::File::open(parent)
+    {
+        let _ = dir.sync_all();
     }
     #[cfg(not(unix))]
     let _ = folder;
