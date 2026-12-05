@@ -1,0 +1,43 @@
+{
+  "id": "generic-smoke-machine-2ch",
+  "name": "Generic Smoke Machine (2ch)",
+  "manufacturer": "Generic",
+  "mode": "2ch",
+  "source": null,
+  "kind": "smoke",
+  "channel_count": 2,
+  "channels": [
+    {
+      "number": 1,
+      "function": "dimmer",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 2,
+      "function": "custom",
+      "label": "Fan Speed",
+      "default": 0,
+      "ranges": []
+    }
+  ],
+  "pan": null,
+  "tilt": null,
+  "beam": {
+    "shape": "cone",
+    "angle_deg": {
+      "min": 25.0,
+      "max": 25.0
+    },
+    "margin_deg": 5.0
+  },
+  "dark": [
+    {
+      "channel": 1,
+      "value": 0
+    }
+  ],
+  "program_ranges": [],
+  "parts": []
+}
