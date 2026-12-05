@@ -45,8 +45,6 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 
 ## Next
 
-- Manual check tooling: an example that imports, saves and compares venues, and RustRover run
-  configurations for the checks of `specs/001-DMX-12-venue-model/quickstart.md`.
 - Owner: review the venue folder layout against `docs/research/venue-storage-layout.md` (T046).
 - Owner: manual checks of `specs/001-DMX-12-venue-model/quickstart.md` (T045): v1 import on Fedora
   and Windows, a venue folder moved between both, `large_venue_timing` on the venue laptop.

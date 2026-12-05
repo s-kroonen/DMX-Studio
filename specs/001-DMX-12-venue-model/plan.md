@@ -137,5 +137,8 @@ No violations.
   import lists `safety_zones` as skipped instead of guessing a shape.
 - **Stray `.saving` file.** Recovery removes a `.saving` or `.previous` entry that is a file as well
   as one that is a folder (`remove_any`); the interrupted-save tests found the case.
+- **Example and run configurations for the manual checks (T045).** `examples/venue_check.rs`
+  imports, saves and compares venues for SC-001 and SC-007; `.run/` holds RustRover run
+  configurations for these and for SC-005 (owner request). No new dependency.
 - **`scripts/verify-package` not run (T001).** It needs `jq`, which is missing on the build
   machine; `cargo info` gave the version, licence and repository of each crate instead.
