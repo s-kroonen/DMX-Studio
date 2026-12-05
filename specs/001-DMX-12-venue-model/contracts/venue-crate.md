@@ -15,8 +15,10 @@ impl Venue {
 ```
 
 - `Refused`: `NoMasterFile`, `MasterFile { reason }`, `NewerVersion { found, known }`,
-  `PathOutsideFolder { path }`, `TooLarge { file, bytes, limit }`, `Io { file }`.
-- `SaveError`: `Io` with the step that failed (write, flush, swap); the previous save stays.
+  `PathOutsideFolder { path }`, `TooLarge { file, limit }`, `NotAVenueFile { file, reason }`
+  (`import_v1` only), `Io { file, message }`.
+- `SaveError { step, path, message }`: the step that failed (write, flush, swap); the previous
+  save stays.
 - `Problem`: `level`, `item`, `file`, `reason`; `Display` gives one line for the operator.
 - No function panics on any input; every error type implements `std::error::Error` (thiserror).
 

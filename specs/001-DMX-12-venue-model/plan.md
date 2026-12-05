@@ -123,4 +123,19 @@ No violations.
 
 ## Departures during build *(dev-standard preset)*
 
-- [none yet]
+- **No separate file types (T030).** The model types carry the serde derives and
+  `deny_unknown_fields` and are written to the files directly; a second set of file types would
+  only copy them. `folder/files.rs` holds the read limit, JSON writing and checksums.
+- **`Refused::NotAVenueFile`.** `import_v1` refuses a file that is not v1 JSON with this variant
+  (T036). `TooLarge` carries no byte count (the read stops at the limit), and `Io` and `SaveError`
+  carry the system message; `contracts/venue-crate.md` matches the code.
+- **`serde_json` feature `float_roundtrip`.** Without it some generated `f64` values change in the
+  last digit on load and the round-trip test fails (FR-012).
+- **Integration tests start with `#![cfg(test)]`.** The workspace lint denies `unwrap` outside test
+  code; the attribute marks the files under `tests/` as test code, so no lint is switched off.
+- **v1 safety zones skipped.** The v1 file holds no zones, and their format is not documented; the
+  import lists `safety_zones` as skipped instead of guessing a shape.
+- **Stray `.saving` file.** Recovery removes a `.saving` or `.previous` entry that is a file as well
+  as one that is a folder (`remove_any`); the interrupted-save tests found the case.
+- **`scripts/verify-package` not run (T001).** It needs `jq`, which is missing on the build
+  machine; `cargo info` gave the version, licence and repository of each crate instead.

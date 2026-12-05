@@ -45,7 +45,12 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 
 ## Next
 
-- `/speckit-implement`, starting with Phase 1 (dependencies, `scripts/verify-package` for each).
+- Manual check tooling: an example that imports, saves and compares venues, and RustRover run
+  configurations for the checks of `specs/001-DMX-12-venue-model/quickstart.md`.
+- Owner: review the venue folder layout against `docs/research/venue-storage-layout.md` (T046).
+- Owner: manual checks of `specs/001-DMX-12-venue-model/quickstart.md` (T045): v1 import on Fedora
+  and Windows, a venue folder moved between both, `large_venue_timing` on the venue laptop.
+- Then `/quality-review` and the PR to `dev`.
 
 ## Log
 
@@ -59,6 +64,8 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
   left output on. Owner decisions: it switches every fixture off (`safety` tests); groups never
   change fixture output, a group with a missing fixture loads with the others. Criteria added for
   both; effect per file kind listed in the data model.
+- 2026-12-05: `crates/venue` built per `tasks.md` (T001 to T041, T043); departures in the plan.
+  Waits for the owner's review and manual checks.
 
 ## Issue
 
@@ -87,9 +94,15 @@ Closes: DMX-12
 
 ## How it was verified
 
-- [ ] `scripts/check all` passes locally
+- [x] `scripts/check all` passes locally on Windows (2026-12-05): 93 tests, 27 `safety` tests,
+  coverage 93.9 % total and at or above 80 % of changed lines
+- [x] Fuzz run of 600 s (`FUZZ_SECONDS=600 scripts/check fuzz`): no panic (SC-003)
 - [ ] Manual check: import of the old venue file and a venue folder moved between Fedora and Windows
-- Not verified / known gaps:
+- Not verified / known gaps: the tests ran on Windows only; Fedora, the folder move (SC-007) and
+  `large_venue_timing` on the venue laptop (SC-005) wait for the owner. `sast` and `canary` were
+  skipped (open rule sets not vendored). `scripts/verify-package` needs `jq`, which is missing;
+  `cargo info` checked the crates instead. The venue folder layout waits for the owner's review
+  (FR-016).
 
 ## PRs labelled `agent`
 
