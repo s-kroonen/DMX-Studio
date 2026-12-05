@@ -107,9 +107,10 @@ Closes: DMX-12
     `crates/venue/tests/data/saved-on-windows/papa-kamer`, compares equal on Windows. SC-005 on the
     Windows desktop (release): save 115 ms, load 10 ms.
   - Fedora: open.
-- [x] SC-005 on the venue laptop (Fedora, AMD Ryzen AI 7 350, 2026-12-05):
-  `cargo test -p venue --release --locked -- --ignored large_venue_timing --nocapture` gives save
-  0.71 ms, load 0.84 ms, each under 1 s
+- [x] SC-005 on the venue laptop (Fedora, AMD Ryzen AI 7 350, btrfs on SSD, 2026-12-05):
+  `TMPDIR=$PWD/target/disk-tmp cargo test -p venue --release --locked -- --ignored large_venue_timing --nocapture`
+  gives save 55 to 76 ms, load 1.0 to 1.3 ms over three runs, each under 1 s. Without `TMPDIR` the
+  test writes to `/tmp`, a tmpfs on Fedora, where `fsync` does not reach a disk: save 0.7 ms there.
 - Not verified / known gaps: the tests ran on Windows only; Fedora and the folder move (SC-007)
   wait for the owner. `sast` and `canary` were
   skipped (open rule sets not vendored). `scripts/verify-package` needs `jq`, which is missing;
