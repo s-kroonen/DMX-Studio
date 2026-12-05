@@ -45,13 +45,7 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 
 ## Next
 
-- Owner: review the venue folder layout against `docs/research/venue-storage-layout.md` (T046).
-- On Fedora: `git pull`, `scripts/check fast` (the clippy fix of `save.rs` for unix is in), then the
-  Fedora half of the manual checks (`specs/001-DMX-12-venue-model/quickstart.md`, T045): "SC-001
-  import v1 file", "SC-007 compare folder saved on Windows (run on Linux)", "SC-007 save on Linux";
-  commit and push `crates/venue/tests/data/saved-on-linux/`.
-- Then on Windows: "SC-007 compare folder saved on Linux (run on Windows)".
-- Then `/quality-review` and the PR to `dev`.
+- `/quality-review`, then the PR to `dev` (body: this record from "Issue" down).
 
 ## Log
 
@@ -70,6 +64,9 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 - 2026-12-05: clippy on Linux failed on `sync_parent` in `save.rs` (code behind `cfg(unix)` is not
   checked on Windows); fixed with a let-chain, checked with `cargo clippy --target
   x86_64-unknown-linux-gnu`.
+- 2026-12-05: manual checks on Fedora and Windows done (SC-001, SC-007); layout accepted by the
+  owner (FR-016). SC-005 measured on the venue laptop on the SSD; the first measurement went to the
+  tmpfs `/tmp`, so the timing setup sets `TMPDIR`.
 
 ## Issue
 
@@ -101,21 +98,26 @@ Closes: DMX-12
 - [x] `scripts/check all` passes locally on Windows (2026-12-05): 93 tests, 27 `safety` tests,
   coverage 93.9 % total and at or above 80 % of changed lines
 - [x] Fuzz run of 600 s (`FUZZ_SECONDS=600 scripts/check fuzz`): no panic (SC-003)
-- [ ] Manual check: import of the old venue file and a venue folder moved between Fedora and Windows
+- [x] Manual check: import of the old venue file and a venue folder moved between Fedora and Windows
   - Windows, 2026-12-05: SC-001 import gives 3 fixtures at 1/1, 1/15, 1/29 with output on, 8
     profiles, 6 skipped parts, 19 guessed values, 0 problems. SC-007: folder saved to
     `crates/venue/tests/data/saved-on-windows/papa-kamer`, compares equal on Windows. SC-005 on the
     Windows desktop (release): save 115 ms, load 10 ms.
-  - Fedora: open.
+  - Fedora, 2026-12-05 (owner, `ed4313c`): import, and load of the folder saved on Windows, done;
+    folder saved to `crates/venue/tests/data/saved-on-linux/papa-kamer`.
+  - Windows, 2026-12-05: the folder saved on Linux compares equal with 0 problems, and is byte for
+    byte the same as the folder saved on Windows (SC-007 both ways; SC-001 gives the same venue on
+    both systems).
+- [x] Review of the venue folder layout against `docs/research/venue-storage-layout.md` (FR-016,
+  T046): matches, accepted by the owner on 2026-12-05.
 - [x] SC-005 on the venue laptop (Fedora, AMD Ryzen AI 7 350, btrfs on SSD, 2026-12-05):
   `TMPDIR=$PWD/target/disk-tmp cargo test -p venue --release --locked -- --ignored large_venue_timing --nocapture`
   gives save 55 to 76 ms, load 1.0 to 1.3 ms over three runs, each under 1 s. Without `TMPDIR` the
-  test writes to `/tmp`, a tmpfs on Fedora, where `fsync` does not reach a disk: save 0.7 ms there.
-- Not verified / known gaps: the tests ran on Windows only; Fedora and the folder move (SC-007)
-  wait for the owner. `sast` and `canary` were
-  skipped (open rule sets not vendored). `scripts/verify-package` needs `jq`, which is missing;
-  `cargo info` checked the crates instead. The venue folder layout waits for the owner's review
-  (FR-016).
+  test writes to `/tmp`, a tmpfs on Fedora, where `fsync` does not reach a disk: save 0.7 ms there,
+  which does not count for SC-005.
+- Not verified / known gaps: `scripts/check all` ran on Windows only; on Fedora the manual checks
+  and the timing test ran. `sast` and `canary` were skipped (open rule sets not vendored).
+  `scripts/verify-package` needs `jq`, which is missing; `cargo info` checked the crates instead.
 
 ## PRs labelled `agent`
 

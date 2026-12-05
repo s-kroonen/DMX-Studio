@@ -2,7 +2,9 @@
   <configuration default="false" name="SC-005 large venue timing (release)" type="CargoCommandRunConfiguration" factoryName="Cargo Command" folderName="DMX-12 manual checks">
     <option name="command" value="test -p venue --release --locked --test round_trip -- --ignored large_venue_timing --nocapture" />
     <option name="workingDirectory" value="file://$PROJECT_DIR$" />
-    <envs />
+    <envs>
+      <env name="TMPDIR" value="$PROJECT_DIR$/target/disk-tmp" />
+    </envs>
     <option name="emulateTerminal" value="true" />
     <option name="channel" value="DEFAULT" />
     <option name="requiredFeatures" value="true" />

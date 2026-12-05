@@ -177,8 +177,8 @@ contains `safety` are the ones `scripts/check safety` counts.
 - [X] T042 Run `FUZZ_SECONDS=600 scripts/check fuzz` and record the result in the handover (SC-003)
 - [X] T043 Run `scripts/check safety` and check that it lists the tests named in spec SC-006
 - [X] T044 Run `scripts/check all`; coverage at or above 80 % changed and total (install `cargo-llvm-cov` first if missing)
-- [ ] T045 Manual checks of quickstart.md: v1 import on Fedora and Windows (SC-001), venue folder moved between Windows and Fedora (SC-007), `large_venue_timing` on the venue laptop (SC-005)
-- [ ] T046 Owner review of the venue folder layout against `docs/research/venue-storage-layout.md` (FR-016, Proof kind review); fill the Proof outcomes in the handover and the "How it was verified" section of `docs/items/DMX-12.md`; update its "Next" section
+- [X] T045 Manual checks of quickstart.md: v1 import on Fedora and Windows (SC-001), venue folder moved between Windows and Fedora (SC-007), `large_venue_timing` on the venue laptop (SC-005)
+- [X] T046 Owner review of the venue folder layout against `docs/research/venue-storage-layout.md` (FR-016, Proof kind review); fill the Proof outcomes in the handover and the "How it was verified" section of `docs/items/DMX-12.md`; update its "Next" section
 
 ---
 
