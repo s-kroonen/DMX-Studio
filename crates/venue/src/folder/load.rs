@@ -6,9 +6,9 @@ use std::path::Path;
 
 use serde::de::DeserializeOwned;
 
-use super::files::{ReadError, read_limited, sha256};
+use super::files::{ReadError, read_in_folder, read_limited, sha256};
 use super::master::{self, FileKind, MASTER};
-use super::save::{remove_any, siblings};
+use super::save::{exists, holds_only_venue_files, is_venue_folder, retire_copy, siblings};
 use super::{MAX_FILE_BYTES, Refused};
 use crate::{Item, Problem, Venue, VenueParts};
 
@@ -52,7 +52,7 @@ pub fn load(folder: &Path) -> Result<Venue, Refused> {
             )
             .in_file(entry.path.clone())
         };
-        let bytes = match read_limited(&folder.join(&entry.path)) {
+        let bytes = match read_in_folder(folder, &entry.path) {
             Ok(bytes) => bytes,
             Err(ReadError::Missing) => {
                 problems.push(file_problem("listed in venue.json but missing".into()));
@@ -98,6 +98,35 @@ pub fn load(folder: &Path) -> Result<Venue, Refused> {
     Ok(Venue::build_with(parts, problems))
 }
 
+/// True when a venue copy holds content a load cannot read: `venue.json` itself, or a listed
+/// file that exists but does not read. Such a copy is kept as a backup, never removed, so a
+/// file broken by hand keeps its content (owner decision of 2026-12-06).
+pub(crate) fn holds_unreadable_files(copy: &Path) -> bool {
+    let Ok(bytes) = read_limited(&copy.join(MASTER)) else {
+        return true;
+    };
+    let Ok(master) = master::parse(&bytes) else {
+        return true;
+    };
+    let mut scratch = VenueParts {
+        id: master.id.clone(),
+        name: master.name.clone(),
+        profiles: Vec::new(),
+        fixtures: Vec::new(),
+        groups: Vec::new(),
+        room: None,
+        zones: None,
+    };
+    master
+        .files
+        .iter()
+        .any(|entry| match read_in_folder(copy, &entry.path) {
+            Ok(bytes) => read_into(&mut scratch, entry.kind, &bytes).is_err(),
+            Err(ReadError::Missing) => false,
+            Err(_) => true,
+        })
+}
+
 fn parse<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
     serde_json::from_slice(bytes).map_err(|e| e.to_string())
 }
@@ -128,24 +157,70 @@ fn recover(folder: &Path, problems: &mut Vec<Problem>) -> Result<(), Refused> {
             message: e.to_string(),
         }
     };
-    let mut note = |reason: &str| problems.push(Problem::warning(Item::Venue, reason));
-    if !folder.exists() && previous.exists() {
+    let mut note = |reason: String| problems.push(Problem::warning(Item::Venue, reason));
+    if !exists(folder) && is_venue_folder(&previous) {
         fs::rename(&previous, folder).map_err(io(&previous))?;
-        note("a save stopped half way; the earlier save is loaded");
+        note("a save stopped half way; the earlier save is loaded".into());
     }
-    if saving.exists() {
-        remove_any(&saving).map_err(io(&saving))?;
-        note("an unfinished save was removed; the last complete save is loaded");
-    }
-    if previous.exists() {
-        remove_any(&previous).map_err(io(&previous))?;
-        note("a save finished without removing the earlier copy; the copy was removed");
+    for (leftover, removed) in [
+        (
+            &saving,
+            "an unfinished save was removed; the last complete save is loaded",
+        ),
+        (
+            &previous,
+            "a save finished without removing the earlier copy; the copy was removed",
+        ),
+    ] {
+        if !exists(leftover) {
+            continue;
+        }
+        let ours = if leftover == &previous {
+            is_venue_folder(leftover)
+        } else {
+            holds_only_venue_files(leftover)
+        };
+        if ours {
+            // A leftover that cannot be removed does not stop the venue from loading.
+            let removal = if leftover == &previous {
+                retire_copy(leftover, folder)
+            } else {
+                fs::remove_dir_all(leftover).map(|()| None)
+            };
+            match removal {
+                Ok(None) => note(removed.into()),
+                Ok(Some(backup)) => note(format!(
+                    "the earlier copy holds a file that does not read; kept as {}",
+                    backup.display()
+                )),
+                Err(e) => note(format!(
+                    "{} cannot be removed ({e}); left in place",
+                    leftover.display()
+                )),
+            }
+        } else {
+            note(format!(
+                "{} holds files that are not part of a venue; left alone",
+                leftover.display()
+            ));
+        }
     }
     Ok(())
 }
 
 /// Files in the folder that venue.json does not list are not read (FR-020).
 fn find_extra_files(folder: &Path, listed: &BTreeSet<&str>, problems: &mut Vec<Problem>) {
+    for path in extra_files(folder, listed) {
+        problems.push(Problem::warning(
+            Item::File(path.clone()),
+            "not listed in venue.json; not read",
+        ));
+    }
+}
+
+/// Entries of a venue folder (and its `profiles/`) that `listed` does not name; `venue.json`
+/// and the `profiles` folder itself are not counted.
+pub(crate) fn extra_files(folder: &Path, listed: &BTreeSet<&str>) -> Vec<String> {
     let mut found = Vec::new();
     for (dir, prefix) in [
         (folder.to_path_buf(), ""),
@@ -163,10 +238,6 @@ fn find_extra_files(folder: &Path, listed: &BTreeSet<&str>, problems: &mut Vec<P
             found.push(format!("{prefix}{name}"));
         }
     }
-    for path in found.into_iter().filter(|p| !listed.contains(p.as_str())) {
-        problems.push(Problem::warning(
-            Item::File(path.clone()),
-            "not listed in venue.json; not read",
-        ));
-    }
+    found.retain(|p| !listed.contains(p.as_str()));
+    found
 }

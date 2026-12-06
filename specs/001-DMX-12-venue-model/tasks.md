@@ -118,7 +118,7 @@ contains `safety` are the ones `scripts/check safety` counts.
 
 **Goal**: the venue folder of research.md R-1 with master file, checksums, safe save and recovery
 
-**Independent Test**: spec US4 scenarios 1 to 6
+**Independent Test**: spec US4 scenarios 1 to 7
 
 ### Tests for User Story 4
 

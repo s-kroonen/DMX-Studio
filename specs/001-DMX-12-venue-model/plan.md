@@ -133,10 +133,78 @@ No violations.
   last digit on load and the round-trip test fails (FR-012).
 - **Integration tests start with `#![cfg(test)]`.** The workspace lint denies `unwrap` outside test
   code; the attribute marks the files under `tests/` as test code, so no lint is switched off.
-- **v1 safety zones skipped.** The v1 file holds no zones, and their format is not documented; the
-  import lists `safety_zones` as skipped instead of guessing a shape.
-- **Stray `.saving` file.** Recovery removes a `.saving` or `.previous` entry that is a file as well
-  as one that is a folder (`remove_any`); the interrupted-save tests found the case.
+- **v1 safety zones skipped, output off (owner decision of 2026-12-06).** Their format is not
+  documented, so the import lists each one as skipped instead of guessing a shape. A v1 file with
+  safety zones imports with an error, no zones and every fixture off (like a missing zones file,
+  FR-024); the real v1 file has none.
+- **Save and load delete only venue copies (quality review, owner decision).** `save` refuses a
+  target folder that is not empty unless it is a venue folder whose `venue.json` lists every file
+  in it, a `.saving` entry that holds anything other than venue files, and a `.previous` entry that
+  is not a venue folder (`SaveError` step `check`; nothing changes). Load restores or removes
+  leftovers under the same rules; anything else stays, with a warning. Folders are flushed before
+  the swap on Unix. Tests in `tests/save_interrupted.rs`.
+- **Only regular files are read; Windows device names are refused (quality review).** A master-file
+  path whose segment is a device name (`con`, `aux`, `com1` … before the first `.`) refuses the
+  venue like a path outside the folder (FR-020, FR-021). A folder, link, pipe or device in place of
+  a listed file is not opened and gives an error for that file; a link on the way to a file (for
+  example `profiles` as a link) is not followed.
+- **Limits for memory and time (quality review, owner decision of 2026-12-06).** Overlap checks of
+  the patch and of named ranges sort and sweep, giving one problem per fixture or range instead of
+  one per pair; an outline over `MAX_OUTLINE_POINTS` (1024) is an error before the crossing check;
+  `venue.json` may list at most `MAX_FILES` (4096) files and no path twice. The outside-room check
+  runs only for a valid room. Tests with 20 000 fixtures, 50 000 ranges and 200 000 outline points.
+- **Third quality review (owner decision of 2026-12-06).** An outline must enclose at least
+  1 cm² (three points on one line passed the crossing check and left output on); a save encodes
+  every file and reads it back before anything on disk changes, so a number that is not finite or
+  two profiles with one identifier refuse the save (step `check`) instead of writing a folder the
+  next load cannot read; the v1 import gives identifiers that clean to the same one a `-2`, `-3`
+  suffix; labels in overlap reasons are cut to 40 characters; a master-file path segment ending in
+  `.` is refused. Total size and count limits, and the unknown zone rule on save, are a follow-up
+  item in `TODO.md`.
+- **Fourth quality review (2026-12-06).** An empty target folder is removed before the swap
+  instead of kept as `.previous`, so a stopped first save never blocks the next one; colliding v1
+  identifiers keep a counter per identifier; save refuses a file above `MAX_FILE_BYTES`; a v1 room
+  without a size gives an error; `com0` and `lpt0` are reserved; the fuzz run prints its seed and
+  `FUZZ_SEED` replays it. `load` accepts any safe path in `venue.json` (for example `extra/p.json`),
+  while `save` writes only its own layout and refuses to overwrite such a folder: a venue loaded
+  from one saves to a new folder.
+- **Fifth quality review (owner decision of 2026-12-06).** A venue that loaded with an unreadable
+  file still saves, and the earlier save stays as `<name>.backup-<seconds>` (never removed by save
+  or load). Save refuses more than `MAX_FILES` files. A copy is removed with `venue.json` last, so
+  a removal that stops part-way never blocks the next save; a leftover that cannot be removed is a
+  warning on load. `Stop::FailWriting` and `Stop::FailSwapping` stand for a write and a rename
+  error in the tests. The v1 import lists role ranges and part channels it drops and a custom
+  default it does not use (the real v1 file: one more skipped part, a strobe range on a profile
+  without a strobe channel). An unknown v1 `fixture_type` and the zoom angle rule are follow-up
+  items.
+- **Sixth quality review (owner decisions of 2026-12-06).** The backup is decided from the copy
+  on disk, not from the venue in memory: save (prepare and clean-up) and load keep an earlier copy
+  that holds a file that does not read as `<name>.backup-<seconds>`. A v1 channel with two
+  functions and no value ranges imports with both functions as overlapping ranges, so the profile
+  check gives an error and its fixtures have no output, also after a save and a load (the real v1
+  file: the unused profile `cheap-par-shared-dimmer-strobe-4ch`; the Windows test folder is saved
+  again, the Linux one waits for the owner on Fedora). A pan or tilt channel without its range is
+  a profile error; a zone thinner than 1 mm is an error; the fuzz cases save each loaded venue and
+  load it again. Backups that pile up and group content rewritten on save are follow-up items.
+- **Patch arithmetic cannot overflow (quality review).** A profile with 0 channels gave a panic in
+  the patch check (`0 + 0 - 1`); the span of a fixture uses checked arithmetic. The fuzz tests
+  damage up to three files per case, change the real v1 file, and a property test sets arbitrary
+  numbers across files (`tests/fuzz_load.rs`).
+- **Duplicate identifiers.** Profiles, fixtures and zones give an error (a zone used twice switches
+  every fixture off, like any zone error); a group used twice gives a warning, since groups never
+  change output (FR-009, owner decision of 2026-12-05; the spec edge case says the same).
+- **A channel number appears once per profile.** `data-model.md` allows a number twice with
+  separate value ranges; the build models a shared channel as one Channel with NamedRanges per
+  function (as the v1 import does), so a repeated number is an error.
+- **Test-only stop points are public but hidden.** `Stop` and `save_until` are `#[doc(hidden)]`
+  public items instead of "compiled only for tests" (T027): integration tests in `tests/` cannot
+  reach `cfg(test)` items, and a test-only Cargo feature adds more than it saves.
+- **Saved folders as test data.** `tests/data/saved-on-windows/` and `saved-on-linux/` (manual
+  check SC-007) are read by `tests/saved_folders.rs`: both load equal to the v1 import, and a save
+  writes the same bytes. `tests/common/mod.rs` holds the helpers the integration tests share.
+- **Guessed dark values stay in the import report (owner decision).** The v1 import guesses the
+  dark value of each profile and lists it in `ImportReport.guessed`; the imported venue gives no
+  warning for it, and its fixtures keep output. The import UI shows the report.
 - **Example and run configurations for the manual checks (T045).** `examples/venue_check.rs`
   imports, saves and compares venues for SC-001 and SC-007; `.run/` holds RustRover run
   configurations for these and for SC-005 (owner request). No new dependency.

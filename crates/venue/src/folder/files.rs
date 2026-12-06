@@ -21,12 +21,20 @@ pub(crate) enum ReadError {
     Io(String),
 }
 
-/// Reads at most [`MAX_FILE_BYTES`]; a larger file is refused before parsing (FR-014).
+/// Reads at most [`MAX_FILE_BYTES`]; a larger file is refused before parsing (FR-014). Only a
+/// regular file is opened: a folder, link, pipe or device in its place is refused before the
+/// open, since opening a pipe or device can block or reach hardware.
 pub(crate) fn read_limited(path: &Path) -> Result<Vec<u8>, ReadError> {
-    let file = File::open(path).map_err(|e| match e.kind() {
+    let io = |e: std::io::Error| match e.kind() {
         std::io::ErrorKind::NotFound => ReadError::Missing,
         _ => ReadError::Io(e.to_string()),
-    })?;
+    };
+    if !std::fs::symlink_metadata(path).map_err(io)?.is_file() {
+        return Err(ReadError::Io(
+            "not a regular file (a folder, link or device)".to_owned(),
+        ));
+    }
+    let file = File::open(path).map_err(io)?;
     let mut bytes = Vec::new();
     file.take(MAX_FILE_BYTES + 1)
         .read_to_end(&mut bytes)
@@ -35,6 +43,29 @@ pub(crate) fn read_limited(path: &Path) -> Result<Vec<u8>, ReadError> {
         return Err(ReadError::TooLarge);
     }
     Ok(bytes)
+}
+
+/// Reads a file the master file lists, by its path inside the folder. Every folder on the way
+/// must be a real folder, not a link, so a listed path never leads outside the venue folder
+/// (FR-020).
+pub(crate) fn read_in_folder(folder: &Path, relative: &str) -> Result<Vec<u8>, ReadError> {
+    let mut path = folder.to_path_buf();
+    let mut parts = relative.split('/').peekable();
+    while let Some(part) = parts.next() {
+        path.push(part);
+        if parts.peek().is_some() {
+            match std::fs::symlink_metadata(&path) {
+                Ok(m) if m.is_dir() => {}
+                Ok(_) => {
+                    return Err(ReadError::Io(format!(
+                        "{part} is a link or a file, not a folder"
+                    )));
+                }
+                Err(_) => return Err(ReadError::Missing),
+            }
+        }
+    }
+    read_limited(&path)
 }
 
 /// UTF-8 JSON indented with two spaces, LF line endings, a newline at the end.
@@ -85,5 +116,48 @@ mod tests {
     fn missing_file_is_reported_as_missing() {
         let path = std::env::temp_dir().join("venue-files-test-does-not-exist.json");
         assert!(matches!(read_limited(&path), Err(ReadError::Missing)));
+    }
+
+    #[test]
+    fn safety_a_folder_in_place_of_a_file_is_not_read() {
+        let path = std::env::temp_dir().join(format!(
+            "venue-files-test-folder-{}.json",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&path).unwrap();
+        let result = read_limited(&path);
+        let _ = std::fs::remove_dir(&path);
+        assert!(
+            matches!(&result, Err(ReadError::Io(m)) if m.contains("not a regular file")),
+            "{result:?}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn safety_a_linked_profiles_folder_is_not_followed() {
+        let dir = std::env::temp_dir().join(format!("venue-files-link-{}", std::process::id()));
+        let outside = dir.join("outside");
+        let folder = dir.join("venue");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(outside.join("p.json"), "{}").unwrap();
+        std::os::unix::fs::symlink(&outside, folder.join("profiles")).unwrap();
+        let result = read_in_folder(&folder, "profiles/p.json");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(
+            matches!(&result, Err(ReadError::Io(m)) if m.contains("link")),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn a_file_in_place_of_the_profiles_folder_is_refused() {
+        let dir = std::env::temp_dir().join(format!("venue-files-nodir-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("profiles"), "x").unwrap();
+        let result = read_in_folder(&dir, "profiles/p.json");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(matches!(&result, Err(ReadError::Io(_))), "{result:?}");
     }
 }

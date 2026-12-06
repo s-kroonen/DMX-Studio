@@ -14,7 +14,8 @@ use crate::profile::{
     ProgramKind, ProgramRange,
 };
 use crate::{
-    Fixture, Group, Id, Orientation, Point2, Point3, RawAddress, Room, Size, Venue, VenueParts,
+    Fixture, Group, Id, Item, Orientation, Point2, Point3, Problem, RawAddress, Room, Size, Venue,
+    VenueParts,
 };
 
 /// One line of the import report: where in the v1 file, and what happened.
@@ -80,6 +81,10 @@ pub fn import_v1(file: &Path) -> Result<(Venue, ImportReport), Refused> {
 struct Import {
     report: ImportReport,
     ids: BTreeMap<String, Id>,
+    /// Every identifier given out, so two v1 identifiers never clean to the same one.
+    taken: std::collections::BTreeSet<Id>,
+    /// The next suffix to try per identifier, so many collisions stay quick.
+    next: BTreeMap<Id, u32>,
 }
 
 impl Import {
@@ -116,6 +121,11 @@ impl Import {
                 "v1 zone format is not known; add the zone again",
             );
         }
+        // Zones the import cannot read leave the venue without its zones: like a missing zones
+        // file, every fixture is off until the zones are drawn again (FR-024, owner decision).
+        let zones_dropped = room
+            .get("safety_zones")
+            .is_some_and(|v| !v.is_null() && v.as_array().is_none_or(|a| !a.is_empty()));
         for key in room.keys() {
             match key.as_str() {
                 "name" | "dimensions" | "floor_points" | "fixtures" | "safety_zones" => {}
@@ -136,9 +146,24 @@ impl Import {
             fixtures,
             groups,
             room: room_model,
-            zones: Some(Vec::new()),
+            zones: (!zones_dropped).then(Vec::new),
         };
-        (Venue::build(parts), self.report)
+        let mut problems = if zones_dropped {
+            vec![Problem::error(
+                Item::Venue,
+                "the v1 file holds safety zones the import cannot read; every fixture has no \
+                 output until the zones are drawn again",
+            )]
+        } else {
+            Vec::new()
+        };
+        if parts.room.is_none() {
+            problems.push(Problem::error(
+                Item::Room,
+                "the v1 file has no room size; every fixture has no output until the room is drawn",
+            ));
+        }
+        (Venue::build_with(parts, problems), self.report)
     }
 
     /// A v1 identifier as a valid one; a changed identifier is noted.
@@ -146,7 +171,7 @@ impl Import {
         if let Some(id) = self.ids.get(raw) {
             return Some(id.clone());
         }
-        let id = Id::clean(raw);
+        let id = Id::clean(raw).map(|id| self.free(id));
         match &id {
             Some(id) if id.as_str() != raw => {
                 self.report
@@ -161,6 +186,26 @@ impl Import {
             self.ids.insert(raw.to_owned(), id.clone());
         }
         id
+    }
+
+    /// The identifier itself when no other v1 identifier became it, else the first free one with
+    /// `-2`, `-3` … added.
+    fn free(&mut self, id: Id) -> Id {
+        if self.taken.insert(id.clone()) {
+            return id;
+        }
+        let base: String = id.as_str().chars().take(53).collect();
+        let mut n = self.next.get(&id).copied().unwrap_or(2);
+        loop {
+            let Ok(found) = Id::new(&format!("{base}-{n}")) else {
+                return id;
+            };
+            n = n.saturating_add(1);
+            if self.taken.insert(found.clone()) {
+                self.next.insert(id, n);
+                return found;
+            }
+        }
     }
 
     fn room(&mut self, room: &Map<String, Value>) -> Option<Room> {
@@ -271,6 +316,17 @@ impl Import {
         };
         let pan = axis(Function::Pan, Function::PanFine, "pan_range_deg");
         let tilt = axis(Function::Tilt, Function::TiltFine, "tilt_range_deg");
+        for (function, found, key) in [
+            (Function::Pan, pan.is_some(), "pan_range_deg"),
+            (Function::Tilt, tilt.is_some(), "tilt_range_deg"),
+        ] {
+            if !found && channels.iter().any(|c| c.function == function) {
+                self.report.skip(
+                    format!("{path}.{key}"),
+                    "missing or not a number; the profile has an error and its fixtures have no                      output",
+                );
+            }
+        }
         let dark = self.dark(path, v, &channels);
         let program_ranges = self.program_ranges(path, &channels);
         let parts = each(v.get("zones"))
@@ -352,9 +408,28 @@ impl Import {
             });
             if channel.function != function {
                 if roles.and_then(|r| r.get(name)).is_none() {
+                    // Two functions on one channel without value ranges: both cover every value,
+                    // so the profile check gives an error and its fixtures have no output.
+                    let first = channel.function;
+                    if !channel.ranges.iter().any(|r| r.function == Some(first)) {
+                        channel.ranges.push(NamedRange {
+                            label: format!("{first:?}").to_lowercase(),
+                            function: Some(first),
+                            min: 0,
+                            max: 255,
+                        });
+                    }
+                    channel.ranges.push(NamedRange {
+                        label: name.clone(),
+                        function: Some(function),
+                        min: 0,
+                        max: 255,
+                    });
                     self.report.skip(
                         format!("{path}.channels.{name}"),
-                        format!("shares channel {number} with {:?} without value ranges; only the first function is kept", channel.function).to_lowercase(),
+                        format!("shares channel {number} with {first:?} without value ranges",)
+                            .to_lowercase()
+                            + "; the profile has an error and its fixtures have no output",
                     );
                 }
             } else if function == Function::Custom {
@@ -363,6 +438,10 @@ impl Import {
         }
         for (name, range) in roles.and_then(Value::as_object).into_iter().flatten() {
             let Some(function) = function_of(name) else {
+                self.report.skip(
+                    format!("{path}.role_ranges.{name}"),
+                    "not a known channel function; not imported",
+                );
                 continue;
             };
             let number = v
@@ -376,10 +455,24 @@ impl Import {
                     min: small(range.get("min")),
                     max: small(range.get("max")),
                 });
+            } else {
+                self.report.skip(
+                    format!("{path}.role_ranges.{name}"),
+                    "names a channel the profile does not have; not imported",
+                );
             }
         }
-        for custom in each(v.get("custom_channels")) {
+        for (index, custom) in each(v.get("custom_channels")).enumerate() {
             let number = small(custom.get("channel"));
+            let own_default = by_number.get(&number).map(|c| c.default);
+            if let (Some(kept), Some(given)) = (own_default, custom.get("default"))
+                && small(Some(given)) != kept
+            {
+                self.report.skip(
+                    format!("{path}.custom_channels[{index}].default"),
+                    format!("the channel exists already; its default {kept} is kept"),
+                );
+            }
             let channel = by_number.entry(number).or_insert_with(|| Channel {
                 number,
                 function: Function::Custom,
@@ -496,13 +589,23 @@ impl Import {
             Some("wash") => PartKind::Wash,
             _ => PartKind::Other,
         };
-        let channels = z
+        let mut channels = BTreeMap::new();
+        for (name, n) in z
             .get("channels")
             .and_then(Value::as_object)
             .into_iter()
             .flatten()
-            .filter_map(|(name, n)| Some((function_of(name)?, small(Some(n)))))
-            .collect();
+        {
+            match function_of(name) {
+                Some(function) => {
+                    channels.insert(function, small(Some(n)));
+                }
+                None => self.report.skip(
+                    format!("{path}.channels.{name}"),
+                    "not a known channel function; not imported",
+                ),
+            }
+        }
         Some(Part {
             id,
             label: text(z.get("label")),
@@ -595,5 +698,81 @@ mod tests {
             skipped.contains(&"extra") && skipped.contains(&"room.other"),
             "{skipped:?}"
         );
+    }
+
+    #[test]
+    fn identifiers_that_clean_to_the_same_one_stay_apart() {
+        let json = r##"{"version":1,"room":{"name":"R","dimensions":{"width":2,"depth":2,"height":2},
+            "floor_points":[{"x":-1,"y":-1},{"x":1,"y":-1},{"x":1,"y":1}],"fixtures":[]},
+            "groups":[{"id":"Front Row","name":"A","fixture_ids":[],"color":"#000000"},
+                      {"id":"front-row","name":"B","fixture_ids":[],"color":"#000000"}]}"##;
+        let (venue, report) = import(json).unwrap();
+        let mut ids: Vec<&str> = venue.parts().groups.iter().map(|g| g.id.as_str()).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["front-row", "front-row-2"]);
+        assert!(
+            report
+                .guessed
+                .iter()
+                .any(|n| n.text.contains("front-row-2"))
+        );
+    }
+
+    #[test]
+    fn many_identifiers_that_clean_to_one_import_quickly() {
+        let long = "a".repeat(64);
+        let groups: Vec<String> = (0..30_000)
+            .map(|i| {
+                format!(r##"{{"id":"{long}{i}","name":"g","fixture_ids":[],"color":"#000000"}}"##)
+            })
+            .collect();
+        let json = format!(
+            r#"{{"version":1,"room":{{"name":"R","dimensions":{{"width":2,"depth":2,"height":2}},
+            "floor_points":[{{"x":-1,"y":-1}},{{"x":1,"y":-1}},{{"x":1,"y":1}}],"fixtures":[]}},
+            "groups":[{}]}}"#,
+            groups.join(",")
+        );
+        let start = std::time::Instant::now();
+        let (venue, _) = import(&json).unwrap();
+        assert!(start.elapsed().as_secs() < 60, "{:?}", start.elapsed());
+        let ids: std::collections::BTreeSet<&str> =
+            venue.parts().groups.iter().map(|g| g.id.as_str()).collect();
+        assert_eq!(ids.len(), 30_000);
+    }
+
+    #[test]
+    fn safety_a_v1_room_without_a_size_is_an_error_and_all_off() {
+        let json = r#"{"version":1,"room":{"name":"R",
+            "floor_points":[{"x":-1,"y":-1},{"x":1,"y":-1},{"x":1,"y":1}],"fixtures":[]}}"#;
+        let (venue, _) = import(json).unwrap();
+        assert!(venue.parts().room.is_none());
+        assert!(
+            venue
+                .problems()
+                .iter()
+                .any(|p| p.is_error() && p.reason.contains("no room size")),
+            "{:?}",
+            venue.problems()
+        );
+    }
+
+    #[test]
+    fn dropped_v1_values_are_listed() {
+        let json = r#"{"version":1,"room":{"name":"R","dimensions":{"width":2,"depth":2,"height":2},
+            "floor_points":[{"x":-1,"y":-1},{"x":1,"y":-1},{"x":1,"y":1}],"fixtures":[]},
+            "fixture_profiles":[{"id":"p","name":"P","channel_count":2,
+              "channels":{"dimmer":1,"mode":2},"defaults":{"mode":0},
+              "role_ranges":{"sparkle":{"min":1,"max":2}},
+              "custom_channels":[{"channel":2,"label":"Mode","default":9,"ranges":[]}],
+              "zones":[{"id":"z","label":"Z","kind":"wash","channels":{"dimmer":1,"sparkle":2}}]}]}"#;
+        let (_, report) = import(json).unwrap();
+        let skipped: Vec<&str> = report.skipped.iter().map(|n| n.path.as_str()).collect();
+        for path in [
+            "fixture_profiles[0].role_ranges.sparkle",
+            "fixture_profiles[0].custom_channels[0].default",
+            "fixture_profiles[0].zones[0].channels.sparkle",
+        ] {
+            assert!(skipped.contains(&path), "{path} in {skipped:?}");
+        }
     }
 }

@@ -10,17 +10,30 @@ pub fn import_v1(file: &Path) -> Result<(Venue, ImportReport), Refused>;
 impl Venue {
     pub fn build(parts: VenueParts) -> Venue;                   // every check; problems listed
     pub fn problems(&self) -> &[Problem];
-    pub fn has_output(&self, fixture: &FixtureId) -> bool;      // R-4
+    pub fn has_output(&self, fixture: &Id) -> bool;             // R-4
 }
 ```
 
 - `Refused`: `NoMasterFile`, `MasterFile { reason }`, `NewerVersion { found, known }`,
   `PathOutsideFolder { path }`, `TooLarge { file, limit }`, `NotAVenueFile { file, reason }`
   (`import_v1` only), `Io { file, message }`.
-- `SaveError { step, path, message }`: the step that failed (write, flush, swap); the previous
-  save stays.
+- `SaveError { step, path, message }`: the step that failed (check, prepare, write, flush, swap,
+  clean up); the previous save stays. Step `check`: the venue holds a value that does not save (a
+  number that is not finite) or two profiles with one identifier; the target is neither empty nor
+  a venue folder whose `venue.json` lists every file in it; a `.saving` entry holds files that are
+  not part of a venue, or a `.previous` entry is not a venue folder; a file above `MAX_FILE_BYTES`
+  or more than `MAX_FILES` files. Nothing changes.
+- An earlier copy (`.previous`) that holds a file a load cannot read is never removed: save and
+  load keep it as `<name>.backup-<seconds>`; save and load never remove a backup. A copy is removed with
+  `venue.json` last; a leftover that cannot be removed is a warning on load, not a refusal.
+- `load` reads only regular files and follows no link on the way to a listed file; it restores or
+  removes a leftover `.saving` (venue files only) or `.previous` (a venue folder) and leaves
+  anything else with a warning.
+- Limits: `MAX_FILE_BYTES` (16 MiB per file), `MAX_FILES` (4096 entries in `venue.json`, no path
+  twice), `MAX_OUTLINE_POINTS` (1024 points per floor or zone outline).
 - `Problem`: `level`, `item`, `file`, `reason`; `Display` gives one line for the operator.
-- No function panics on any input; every error type implements `std::error::Error` (thiserror).
+- No function panics on any input; every error type implements `std::error::Error` (thiserror for
+  the new ones; `AddressError` by hand, unchanged).
 
 ## Venue folder, format version 1
 

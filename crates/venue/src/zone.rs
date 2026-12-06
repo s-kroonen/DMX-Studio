@@ -5,6 +5,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::room::check_outline;
 use crate::{Id, Item, Point2, Point3, Problem};
 
+/// The smallest size of a zone along any axis, in metres (1 mm).
+const MIN_SIZE: f64 = 1e-3;
+
 /// A zone in the room.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -126,8 +129,11 @@ impl Zone {
                 let finite = [min.x, min.y, min.z, max.x, max.y, max.z]
                     .iter()
                     .all(|v| v.is_finite());
-                let volume = min.x < max.x && min.y < max.y && min.z < max.z;
-                (!(finite && volume)).then(|| "box needs min below max on every axis".to_owned())
+                let volume = max.x - min.x >= MIN_SIZE
+                    && max.y - min.y >= MIN_SIZE
+                    && max.z - min.z >= MIN_SIZE;
+                (!(finite && volume))
+                    .then(|| format!("box needs max at least {MIN_SIZE} m above min on every axis"))
             }
             Shape::Prism {
                 floor,
@@ -137,8 +143,8 @@ impl Zone {
                 if let Some(reason) = check_outline(floor) {
                     return Some(format!("prism floor: {reason}"));
                 }
-                (!(z_min.is_finite() && z_max.is_finite() && z_min < z_max))
-                    .then(|| "prism needs z_min below z_max".to_owned())
+                (!(z_min.is_finite() && z_max.is_finite() && z_max - z_min >= MIN_SIZE))
+                    .then(|| format!("prism needs z_max at least {MIN_SIZE} m above z_min"))
             }
         }
     }
@@ -242,6 +248,32 @@ pub(crate) mod tests {
             ],
             z_min: 1.0,
             z_max: 1.0,
+        };
+        assert!(zone.check().iter().any(Problem::is_error));
+    }
+
+    #[test]
+    fn safety_a_zone_thinner_than_a_millimetre_is_an_error() {
+        let p3 = |x: f64, y: f64, z: f64| Point3 { x, y, z };
+        let mut zone = box_zone("z", StoredRule::Known(Rule::Dark));
+        zone.shape = Shape::Box {
+            min: p3(0.0, 0.0, 0.0),
+            max: p3(1.0, 1e-300, 1.0),
+        };
+        assert!(zone.check().iter().any(Problem::is_error));
+        zone.shape = Shape::Box {
+            min: p3(0.0, 0.0, 0.0),
+            max: p3(1.0, 0.001, 1.0),
+        };
+        assert!(zone.check().is_empty(), "{:?}", zone.check());
+        zone.shape = Shape::Prism {
+            floor: vec![
+                Point2 { x: 0.0, y: 0.0 },
+                Point2 { x: 1.0, y: 0.0 },
+                Point2 { x: 0.0, y: 1.0 },
+            ],
+            z_min: 1.0,
+            z_max: 1.0 + 1e-9,
         };
         assert!(zone.check().iter().any(Problem::is_error));
     }

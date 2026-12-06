@@ -313,8 +313,18 @@ impl Profile {
     }
 
     fn check_axes(&self, reasons: &mut Vec<String>) {
-        for (name, axis) in [("pan", &self.pan), ("tilt", &self.tilt)] {
-            let Some(axis) = axis else { continue };
+        for (name, axis, function) in [
+            ("pan", &self.pan, Function::Pan),
+            ("tilt", &self.tilt, Function::Tilt),
+        ] {
+            let Some(axis) = axis else {
+                if self.channels.iter().any(|c| c.function == function) {
+                    reasons.push(format!(
+                        "a {name} channel without a {name} range; aiming needs the range"
+                    ));
+                }
+                continue;
+            };
             for channel in std::iter::once(axis.coarse).chain(axis.fine) {
                 if !self.in_range(channel) {
                     reasons.push(format!("{name} channel {channel} is outside the profile"));
@@ -378,6 +388,16 @@ impl Profile {
     }
 }
 
+/// A label cut to 40 characters for a reason, so a long label repeated in many reasons cannot
+/// fill memory.
+fn short(label: &str) -> String {
+    let mut cut: String = label.chars().take(40).collect();
+    if cut.len() < label.len() {
+        cut.push('…');
+    }
+    cut
+}
+
 fn check_ranges(channel: u16, ranges: &[NamedRange], reasons: &mut Vec<String>) {
     for range in ranges {
         if range.min > range.max || range.max > MAX_VALUE {
@@ -387,14 +407,23 @@ fn check_ranges(channel: u16, ranges: &[NamedRange], reasons: &mut Vec<String>) 
             ));
         }
     }
-    for (i, a) in ranges.iter().enumerate() {
-        for b in &ranges[i + 1..] {
-            if a.min <= b.max && b.min <= a.max {
+    // Sweep in value order: one reason per range that overlaps an earlier one, never one per pair.
+    let mut sorted: Vec<&NamedRange> = ranges.iter().collect();
+    sorted.sort_by_key(|r| (r.min, r.max));
+    let mut reach: Option<&NamedRange> = None;
+    for range in sorted {
+        match reach {
+            Some(holder) if range.min <= holder.max => {
                 reasons.push(format!(
                     "channel {channel}: ranges '{}' and '{}' overlap",
-                    a.label, b.label
+                    short(&holder.label),
+                    short(&range.label)
                 ));
+                if range.max > holder.max {
+                    reach = Some(range);
+                }
             }
+            _ => reach = Some(range),
         }
     }
 }
@@ -706,5 +735,61 @@ pub(crate) mod tests {
         let mut profile = light_bar();
         profile.parts[0].channels.insert(Function::Blue, 22);
         assert!(reasons(&profile).iter().any(|r| r.contains("part derby1")));
+    }
+
+    #[test]
+    fn many_overlapping_ranges_give_one_problem_each_quickly() {
+        let mut profile = moving_head_14ch();
+        profile.channels[5].ranges = (0..50_000)
+            .map(|i| NamedRange {
+                label: format!("r{i}"),
+                function: None,
+                min: 0,
+                max: 255,
+            })
+            .collect();
+        let start = std::time::Instant::now();
+        let found = reasons(&profile);
+        let overlaps = found.iter().filter(|r| r.contains("overlap")).count();
+        assert_eq!(overlaps, 49_999);
+        assert!(start.elapsed().as_secs() < 60, "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn a_long_label_is_cut_in_overlap_reasons() {
+        let mut profile = moving_head_14ch();
+        let mut ranges = vec![NamedRange {
+            label: "x".repeat(100_000),
+            function: None,
+            min: 0,
+            max: 255,
+        }];
+        ranges.extend((0..1_000).map(|_| NamedRange {
+            label: String::new(),
+            function: None,
+            min: 1,
+            max: 1,
+        }));
+        profile.channels[5].ranges = ranges;
+        let total: usize = reasons(&profile).iter().map(String::len).sum();
+        assert!(total < 1_000_000, "{total} bytes of reasons");
+    }
+
+    #[test]
+    fn safety_a_pan_or_tilt_channel_without_a_range_is_an_error() {
+        let mut profile = moving_head_14ch();
+        profile.pan = None;
+        assert!(
+            reasons(&profile)
+                .iter()
+                .any(|r| r.contains("pan channel without"))
+        );
+        let mut profile = moving_head_14ch();
+        profile.tilt = None;
+        assert!(
+            reasons(&profile)
+                .iter()
+                .any(|r| r.contains("tilt channel without"))
+        );
     }
 }

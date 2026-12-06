@@ -4,7 +4,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use venue::{Id, Point3, Rule, Shape, Source, StoredRule, Venue, VenueParts, Zone, import_v1};
+use venue::{
+    Id, Point2, Point3, Rule, Shape, Source, StoredRule, Venue, VenueParts, Zone, import_v1,
+};
 
 /// The v1 venue file in the repository.
 pub fn v1_file() -> PathBuf {
@@ -47,6 +49,20 @@ pub fn full_parts() -> VenueParts {
         zone("dark", Rule::Dark),
         zone("door", Rule::KeepOut),
         zone("both", Rule::Both),
+        Zone {
+            id: Id::new("corner").unwrap(),
+            name: "corner".to_owned(),
+            shape: Shape::Prism {
+                floor: vec![
+                    Point2 { x: -1.2, y: 1.0 },
+                    Point2 { x: -0.8, y: 1.0 },
+                    Point2 { x: -0.8, y: 1.6 },
+                ],
+                z_min: 0.0,
+                z_max: 1.5,
+            },
+            rule: StoredRule::Known(Rule::KeepOut),
+        },
     ]);
     parts.profiles[0].source = Some(Source {
         library_id: Id::new("lib-1").unwrap(),

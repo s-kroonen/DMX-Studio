@@ -10,6 +10,9 @@ use crate::Id;
 /// The name of the master file.
 pub(crate) const MASTER: &str = "venue.json";
 
+/// The most files `venue.json` may list; each listed file is read on every load.
+pub const MAX_FILES: usize = 4096;
+
 /// The master file of a venue folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -77,11 +80,25 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Master, Refused> {
         });
     }
     let master: Master = serde_json::from_value(value).map_err(reason)?;
+    if master.files.len() > MAX_FILES {
+        return Err(Refused::MasterFile {
+            reason: format!(
+                "lists {} files; at most {MAX_FILES} allowed",
+                master.files.len()
+            ),
+        });
+    }
     let mut singles = BTreeMap::new();
+    let mut paths = std::collections::BTreeSet::new();
     for entry in &master.files {
         if !is_safe_path(&entry.path) {
             return Err(Refused::PathOutsideFolder {
                 path: entry.path.clone(),
+            });
+        }
+        if !paths.insert(entry.path.as_str()) {
+            return Err(Refused::MasterFile {
+                reason: format!("lists {} twice", entry.path),
             });
         }
         if entry.kind != FileKind::Profile && singles.insert(entry.kind, ()).is_some() {
@@ -93,13 +110,16 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Master, Refused> {
     Ok(master)
 }
 
-/// True for a relative path inside the folder: segments of `a–z 0–9 - _ .` joined by `/`,
-/// none empty, `.` or `..`, ending in `.json`.
+/// True for a relative path inside the folder ending in `.json`: segments of `a–z 0–9 - _ .`
+/// joined by `/`. No segment is empty, ends in `.` (Windows drops a final dot, so
+/// `profiles./x.json` would name `profiles/x.json`) or is a Windows device name.
 pub(crate) fn is_safe_path(path: &str) -> bool {
     let segment_ok = |s: &str| {
         !s.is_empty()
             && s != "."
             && s != ".."
+            && !s.ends_with('.')
+            && !crate::id::is_reserved(s)
             && s.chars().all(|c| {
                 c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_' | '.')
             })
@@ -122,6 +142,8 @@ mod tests {
             "profiles\\x.json",
             "./x.json",
             "profiles//x.json",
+            "profiles./x.json",
+            "profiles../x.json",
             "x.txt",
             "venue.json",
             "",
@@ -130,6 +152,24 @@ mod tests {
         }
         assert!(is_safe_path("profiles/generic-par-rgb-4ch.json"));
         assert!(is_safe_path("room.json"));
+    }
+
+    #[test]
+    fn safety_windows_device_names_are_refused() {
+        for path in [
+            "con.json",
+            "aux.json",
+            "nul.json",
+            "profiles/com3.json",
+            "com0.json",
+            "profiles/lpt0.json",
+            "lpt1/x.json",
+            "prn.x.json",
+        ] {
+            assert!(!is_safe_path(path), "{path}");
+        }
+        assert!(is_safe_path("profiles/console-4ch.json"));
+        assert!(is_safe_path("com10.json"));
     }
 
     #[test]
@@ -156,5 +196,42 @@ mod tests {
             {"path":"room.json","kind":"room","sha256":""},
             {"path":"room2.json","kind":"room","sha256":""}]}"#;
         assert!(matches!(parse(json), Err(Refused::MasterFile { .. })));
+    }
+
+    fn master_with(paths: impl Iterator<Item = String>) -> Vec<u8> {
+        let files: Vec<String> = paths
+            .map(|p| format!(r#"{{"path":"{p}","kind":"profile","sha256":""}}"#))
+            .collect();
+        format!(
+            r#"{{"format_version":1,"id":"v","name":"v","files":[{}]}}"#,
+            files.join(",")
+        )
+        .into_bytes()
+    }
+
+    #[test]
+    fn a_path_listed_twice_is_refused() {
+        let json = master_with(
+            ["profiles/a.json", "profiles/a.json"]
+                .map(String::from)
+                .into_iter(),
+        );
+        let result = parse(&json);
+        assert!(
+            matches!(&result, Err(Refused::MasterFile { reason }) if reason.contains("twice")),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn more_files_than_the_limit_are_refused() {
+        let at_limit = master_with((0..MAX_FILES).map(|i| format!("profiles/p{i}.json")));
+        assert!(parse(&at_limit).is_ok());
+        let over = master_with((0..=MAX_FILES).map(|i| format!("profiles/p{i}.json")));
+        let result = parse(&over);
+        assert!(
+            matches!(&result, Err(Refused::MasterFile { reason }) if reason.contains("4096")),
+            "{result:?}"
+        );
     }
 }

@@ -75,14 +75,23 @@ fn changed_file_gives_a_checksum_warning_and_is_still_checked() {
 }
 
 #[test]
-fn file_not_in_the_master_file_is_not_read() {
+fn safety_file_not_in_the_master_file_is_not_read() {
     let folder = saved();
+    let errors = |venue: &venue::Venue| -> Vec<venue::Problem> {
+        venue
+            .problems()
+            .iter()
+            .filter(|p| p.is_error())
+            .cloned()
+            .collect()
+    };
+    let before = errors(&load(&folder).unwrap());
     fs::write(folder.join("notes.json"), "{ not json").unwrap();
     fs::write(folder.join("profiles/extra.json"), "{}").unwrap();
     let venue = load(&folder).unwrap();
     assert_eq!(warnings_about(&venue, "notes.json"), 1);
     assert_eq!(warnings_about(&venue, "profiles/extra.json"), 1);
-    assert!(venue.problems().iter().all(|p| !p.is_error()));
+    assert_eq!(errors(&venue), before, "unlisted files add no error");
 }
 
 #[test]
@@ -130,6 +139,35 @@ fn oversized_file_is_an_error_before_parsing() {
     assert_eq!(errors_about(&venue, "groups.json"), 1);
     fs::write(folder.join("venue.json"), &big).unwrap();
     assert!(matches!(load(&folder), Err(Refused::TooLarge { .. })));
+}
+
+#[test]
+fn empty_files_are_errors_never_a_panic() {
+    for path in [
+        "room.json",
+        "fixtures.json",
+        "groups.json",
+        "zones.json",
+        "profiles/generic-rgbw-moving-head-14ch.json",
+    ] {
+        let folder = saved();
+        fs::write(folder.join(path), "").unwrap();
+        let venue = load(&folder).unwrap();
+        assert_eq!(errors_about(&venue, path), 1, "{path}");
+    }
+    let folder = saved();
+    fs::write(folder.join("venue.json"), "").unwrap();
+    assert!(matches!(load(&folder), Err(Refused::MasterFile { .. })));
+}
+
+#[test]
+fn safety_folder_in_place_of_the_zones_file_switches_all_off() {
+    let folder = saved();
+    fs::remove_file(folder.join("zones.json")).unwrap();
+    fs::create_dir(folder.join("zones.json")).unwrap();
+    let venue = load(&folder).unwrap();
+    assert_eq!(errors_about(&venue, "zones.json"), 1);
+    assert!(all_off(&venue));
 }
 
 #[test]

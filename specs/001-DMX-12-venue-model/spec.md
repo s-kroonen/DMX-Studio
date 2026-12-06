@@ -118,11 +118,12 @@ feed broken and newer files; interrupt a save at each step and load again.
 4. **Given** a truncated or garbled venue file, **When** the venue loads, **Then** an error names
    the file and the reason, the effect for that kind of file applies (data-model.md, "Effect of a
    missing or broken file"), and the app keeps running.
-7. **Given** a venue whose zones file or room file is missing or broken, **When** it loads,
+5. **Given** a venue whose zones file or room file is missing or broken, **When** it loads,
    **Then** an error names the file and every fixture has no output until it is fixed.
-5. **Given** a saved venue, **When** a later save stops at any step, **Then** loading gives the
-   earlier save, unchanged.
-6. **Given** a venue folder saved on Windows, **When** it is copied to Linux and loaded, **Then**
+6. **Given** a saved venue, **When** a later save stops or fails at any step, **Then** loading
+   gives a complete save, unchanged: the earlier one, or the later one once it has taken the
+   folder's name.
+7. **Given** a venue folder saved on Windows, **When** it is copied to Linux and loaded, **Then**
    it equals the original; the same from Linux to Windows.
 
 ---
@@ -176,12 +177,28 @@ no output.
   channel without separate value ranges: error on the profile; its fixtures have no output.
 - A named range that overlaps another range of the same channel, or runs outside 0 to 255: error.
 - A fixture whose profile is missing: error; the fixture has no output.
-- Duplicate fixture, profile, group or zone identifiers: error on each duplicate.
+- Duplicate fixture, profile or zone identifiers: error on each duplicate (a zone used twice
+  switches every fixture off, like any zone error). A group used twice: warning, since a group
+  never changes output (FR-009, owner decision of 2026-12-05).
+- Limits that keep a load within memory and time (owner decision of 2026-12-06): a floor or
+  zone outline has at most 1024 points (more: error); `venue.json` lists at most 4096 files and
+  no path twice (else the venue is refused); overlapping fixtures and overlapping ranges give one
+  problem each, not one per pair.
+- An earlier copy that holds a file a load cannot read (owner decisions of 2026-12-06): save and
+  load never remove it; it stays as `<name>.backup-<seconds>` next to the folder, so content broken
+  by hand is never lost, whatever happened to the venue in between. Save and load never remove a
+  backup.
+- An old venue file with safety zones: the zones cannot be read, so the import gives an error and
+  every fixture has no output until zones are drawn again (FR-024, owner decision of
+  2026-12-06).
 - A floor shape with fewer than 3 points or crossing edges: error on the room; aiming and zone
   checks that need the room stay off (no output for every fixture) until it is fixed.
-- A zone shape with zero size: error on the zone; every fixture has no output until it is fixed,
+- A zone shape with zero size (thinner than 1 mm along any axis, or an outline under 1 cm²):
+  error on the zone; every fixture has no output until it is fixed,
   because a broken zone cannot protect anything.
 - A beam angle of 0 or above 180 degrees, or a negative margin: error on the profile.
+- A pan or tilt channel without a pan or tilt range: error on the profile; aiming needs the
+  range. The v1 import lists the missing range (owner decision of 2026-12-06).
 - A file listed in the master file that is missing, or a file in the folder that the master file
   does not list: error for the missing file, with the effect for its kind (FR-024); warning for the
   extra file, which is not read.

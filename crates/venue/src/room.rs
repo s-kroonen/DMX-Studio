@@ -73,10 +73,23 @@ impl Room {
     }
 }
 
+/// The most points a floor or zone outline may have; the crossing check takes time that grows
+/// with the square of the count.
+pub const MAX_OUTLINE_POINTS: usize = 1024;
+
+/// The smallest area an outline may enclose, in square metres (1 cm²).
+const MIN_AREA: f64 = 1e-4;
+
 /// The reason an outline is not a simple polygon, if it is not.
 pub(crate) fn check_outline(points: &[Point2]) -> Option<String> {
     if points.len() < 3 {
         return Some(format!("{} points; 3 or more needed", points.len()));
+    }
+    if points.len() > MAX_OUTLINE_POINTS {
+        return Some(format!(
+            "{} points; at most {MAX_OUTLINE_POINTS} allowed",
+            points.len()
+        ));
     }
     if !points.iter().all(|p| p.x.is_finite() && p.y.is_finite()) {
         return Some("a point is not a finite number".to_owned());
@@ -95,6 +108,14 @@ pub(crate) fn check_outline(points: &[Point2]) -> Option<String> {
                 return Some(format!("edges {} and {} cross", i + 1, j + 1));
             }
         }
+    }
+    // Shoelace area: points on one line enclose no area, and the crossing check above does not
+    // catch three of them (every pair of edges is neighbours).
+    let twice_area: f64 = edges.iter().map(|(a, b)| a.x * b.y - b.x * a.y).sum();
+    if twice_area.is_nan() || twice_area.abs() / 2.0 < MIN_AREA {
+        return Some(format!(
+            "the outline encloses no area (less than {MIN_AREA} m²)"
+        ));
     }
     None
 }
@@ -207,6 +228,44 @@ pub(crate) mod tests {
             y: 0.0,
             z: 1.0
         }));
+    }
+
+    #[test]
+    fn an_outline_above_the_limit_is_an_error_without_the_slow_check() {
+        let n = 200_000;
+        let floor: Vec<Point2> = (0..n)
+            .map(|i| {
+                let a = std::f64::consts::TAU * f64::from(i) / f64::from(n);
+                p(a.cos(), a.sin())
+            })
+            .collect();
+        let start = std::time::Instant::now();
+        let reason = check_outline(&floor).unwrap_or_default();
+        assert!(reason.contains("1024"), "{reason}");
+        assert!(start.elapsed().as_secs() < 60, "{:?}", start.elapsed());
+        let at_limit: Vec<Point2> = (0..MAX_OUTLINE_POINTS)
+            .map(|i| {
+                let a = std::f64::consts::TAU * i as f64 / MAX_OUTLINE_POINTS as f64;
+                p(a.cos(), a.sin())
+            })
+            .collect();
+        assert_eq!(check_outline(&at_limit), None);
+    }
+
+    #[test]
+    fn safety_an_outline_on_one_line_is_an_error() {
+        for floor in [
+            vec![p(0.0, 0.0), p(1.0, 0.0), p(2.0, 0.0)],
+            vec![p(0.0, 0.0), p(2.0, 0.0), p(1.0, 0.0)],
+        ] {
+            let reason = check_outline(&floor).unwrap_or_default();
+            assert!(reason.contains("no area"), "{floor:?}: {reason}");
+        }
+        let four = [p(0.0, 0.0), p(1.0, 1.0), p(2.0, 2.0), p(3.0, 3.0)];
+        assert!(check_outline(&four).is_some(), "four points on one line");
+        let mut room = v1_room();
+        room.floor = vec![p(0.0, 0.0), p(1.0, 0.0), p(2.0, 0.0)];
+        assert!(room.check().iter().any(Problem::is_error));
     }
 
     #[test]

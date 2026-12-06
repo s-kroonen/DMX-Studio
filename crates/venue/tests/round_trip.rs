@@ -62,9 +62,10 @@ fn files_are_lf_indented_json_sorted_by_id() {
         "groups.json",
     ] {
         let text = std::fs::read_to_string(folder.join(name)).unwrap();
+        assert!(!text.contains('\r'), "{name} has no CR");
         assert!(
-            !text.contains('\r') && text.ends_with("}\n") || text.ends_with("]\n"),
-            "{name}"
+            text.ends_with("}\n") || text.ends_with("]\n"),
+            "{name} ends with a newline"
         );
         assert!(text.contains("\n  "), "{name} is indented");
     }

@@ -6,6 +6,7 @@ mod master;
 pub(crate) mod save;
 
 pub use load::load;
+pub use master::MAX_FILES;
 pub use save::save;
 
 use std::path::Path;
@@ -94,7 +95,7 @@ pub enum Refused {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("save failed at step '{step}' on {path}: {message}")]
 pub struct SaveError {
-    /// The step: prepare, write, flush, swap or clean up.
+    /// The step: check, prepare, write, flush, swap or clean up.
     pub step: &'static str,
     /// The file or folder.
     pub path: String,

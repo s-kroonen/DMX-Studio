@@ -12,7 +12,20 @@
       "function": "dimmer",
       "label": "",
       "default": 200,
-      "ranges": []
+      "ranges": [
+        {
+          "label": "dimmer",
+          "function": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        {
+          "label": "strobe",
+          "function": "strobe",
+          "min": 0,
+          "max": 255
+        }
+      ]
     },
     {
       "number": 2,

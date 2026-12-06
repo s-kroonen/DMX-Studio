@@ -15,7 +15,7 @@ mod zone;
 
 pub use address::{Address, AddressError};
 pub use fixture::{Fixture, Orientation, Point3, RawAddress};
-pub use folder::{FORMAT_VERSION, MAX_FILE_BYTES, Refused, SaveError, load, save};
+pub use folder::{FORMAT_VERSION, MAX_FILE_BYTES, MAX_FILES, Refused, SaveError, load, save};
 pub use group::Group;
 pub use id::{Id, IdError};
 pub use import_v1::{ImportReport, import_v1};
@@ -24,7 +24,7 @@ pub use profile::{
     AngleRange, Axis, Beam, BeamShape, Channel, DarkValue, Function, Kind, NamedRange, Part,
     PartKind, Profile, ProgramKind, ProgramRange, Source,
 };
-pub use room::{Point2, Room, Size};
+pub use room::{MAX_OUTLINE_POINTS, Point2, Room, Size};
 pub use venue::{Venue, VenueParts};
 pub use zone::{Rule, Shape, StoredRule, Zone};
 

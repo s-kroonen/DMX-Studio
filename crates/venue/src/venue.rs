@@ -59,8 +59,11 @@ impl Venue {
         if let Some(room) = &parts.room {
             let room_problems = room.check();
             all_off |= !room_problems.is_empty();
+            if room_problems.is_empty() {
+                // Only a valid room has an inside; a broken one already switches all off.
+                check_outside_room(room, &parts.fixtures, &mut problems);
+            }
             problems.extend(room_problems);
-            check_outside_room(room, &parts.fixtures, &mut problems);
         }
         if let Some(zones) = &parts.zones {
             all_off |= check_zones(zones, &mut problems);
@@ -73,7 +76,7 @@ impl Venue {
             groups.push(settled);
         }
         parts.groups = groups;
-        check_duplicates(&parts, &mut problems, &mut off);
+        all_off |= check_duplicates(&parts, &mut problems, &mut off);
         Self {
             parts,
             problems,
@@ -150,7 +153,7 @@ fn check_fixtures(
                 format!("profile {} has errors", fixture.profile),
             )),
             Some(profile) => {
-                let end = u32::from(fixture.address.channel) + u32::from(profile.channel_count) - 1;
+                let end = span(fixture.address.channel, profile.channel_count).map_or(0, |s| s.1);
                 if end > 512 {
                     found.push(Problem::error(
                         item(),
@@ -169,6 +172,13 @@ fn check_fixtures(
     }
 }
 
+/// First and last channel a fixture takes; `None` when its profile has no channels. Never
+/// overflows: both values are at most `u16::MAX`.
+fn span(start: u16, count: u16) -> Option<(u32, u32)> {
+    let last = u32::from(count).checked_sub(1)?;
+    Some((u32::from(start), u32::from(start) + last))
+}
+
 /// Finds fixtures that share channels in one universe; both get no output (FR-007).
 fn check_patch(parts: &VenueParts, problems: &mut Vec<Problem>, off: &mut BTreeSet<Id>) {
     let counts: BTreeMap<&Id, u16> = parts
@@ -176,30 +186,36 @@ fn check_patch(parts: &VenueParts, problems: &mut Vec<Problem>, off: &mut BTreeS
         .iter()
         .map(|p| (&p.id, p.channel_count))
         .collect();
-    let spans: Vec<(&Fixture, u16, u32, u32)> = parts
+    let mut spans: Vec<(u16, u32, u32, &Fixture)> = parts
         .fixtures
         .iter()
         .filter_map(|f| {
-            let count = counts.get(&f.profile)?;
-            let start = u32::from(f.address.channel);
-            Some((f, f.address.universe, start, start + u32::from(*count) - 1))
+            let (start, end) = span(f.address.channel, *counts.get(&f.profile)?)?;
+            Some((f.address.universe, start, end, f))
         })
         .collect();
-    for (i, (a, universe_a, start_a, end_a)) in spans.iter().enumerate() {
-        for (b, universe_b, start_b, end_b) in &spans[i + 1..] {
-            if universe_a == universe_b && start_a <= end_b && start_b <= end_a {
+    spans.sort_by(|a, b| (a.0, a.1, &a.3.id).cmp(&(b.0, b.1, &b.3.id)));
+    // Sweep in channel order: the fixture reaching furthest so far is the one a later fixture
+    // overlaps first. Each overlapping fixture gets one problem; every fixture involved is off.
+    let mut reach: Option<(u16, u32, &Fixture)> = None;
+    for &(universe, start, end, fixture) in &spans {
+        match reach {
+            Some((u, last, holder)) if u == universe && start <= last => {
                 problems.push(Problem::error(
-                    Item::Fixture(a.id.clone()),
+                    Item::Fixture(fixture.id.clone()),
                     format!(
-                        "shares channels {} to {} of universe {universe_a} with fixture {}",
-                        start_a.max(start_b),
-                        end_a.min(end_b),
-                        b.id
+                        "shares channels {start} to {} of universe {universe} with fixture {}",
+                        end.min(last),
+                        holder.id
                     ),
                 ));
-                off.insert(a.id.clone());
-                off.insert(b.id.clone());
+                off.insert(fixture.id.clone());
+                off.insert(holder.id.clone());
+                if end > last {
+                    reach = Some((universe, end, fixture));
+                }
             }
+            _ => reach = Some((universe, end, fixture)),
         }
     }
 }
@@ -226,7 +242,14 @@ fn check_zones(zones: &[Zone], problems: &mut Vec<Problem>) -> bool {
     any_error
 }
 
-fn check_duplicates(parts: &VenueParts, problems: &mut Vec<Problem>, off: &mut BTreeSet<Id>) {
+/// Identifiers used twice. Profiles, fixtures and zones give errors; a zone used twice switches
+/// every fixture off, like any zone error (returns true then). Groups give a warning, since a
+/// group never changes output (FR-009).
+fn check_duplicates(
+    parts: &VenueParts,
+    problems: &mut Vec<Problem>,
+    off: &mut BTreeSet<Id>,
+) -> bool {
     let duplicates = |ids: Vec<&Id>| -> BTreeSet<Id> {
         let mut seen = BTreeSet::new();
         ids.into_iter()
@@ -257,9 +280,14 @@ fn check_duplicates(parts: &VenueParts, problems: &mut Vec<Problem>, off: &mut B
         ));
     }
     let zone_ids = parts.zones.iter().flatten().map(|z| &z.id).collect();
-    for id in duplicates(zone_ids) {
-        problems.push(Problem::warning(Item::Zone(id), "identifier is used twice"));
+    let zones_twice = duplicates(zone_ids);
+    for id in &zones_twice {
+        problems.push(Problem::error(
+            Item::Zone(id.clone()),
+            "identifier is used twice",
+        ));
     }
+    !zones_twice.is_empty()
 }
 
 #[cfg(test)]
@@ -327,9 +355,57 @@ pub(crate) mod tests {
         let mut parts = small_venue();
         parts.fixtures[1].address.channel = 10;
         let venue = Venue::build(parts);
-        let problem = venue.problems().iter().find(|p| p.is_error()).unwrap();
-        assert!(problem.reason.contains("channels 10 to 14") && problem.reason.contains("fx-b"));
+        let errors: Vec<&Problem> = venue.problems().iter().filter(|p| p.is_error()).collect();
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        let text = errors[0].to_string();
+        assert!(
+            text.contains("channels 10 to 14") && text.contains("fx-a") && text.contains("fx-b"),
+            "{text}"
+        );
         assert!(!venue.has_output(&id("fx-a")) && !venue.has_output(&id("fx-b")));
+    }
+
+    #[test]
+    fn safety_every_overlapping_fixture_is_off_and_listed_once() {
+        let mut parts = small_venue();
+        // A at 1-14, C at 2-100 (a wider profile), B at 10-23, D at 200-213: A, B, C overlap.
+        let mut wide = moving_head_14ch();
+        wide.id = id("wide");
+        wide.channel_count = 99;
+        parts.profiles.push(wide);
+        let mut c = fixture("fx-c", "wide", 2);
+        c.address.channel = 2;
+        parts.fixtures.push(c);
+        parts.fixtures[1].address.channel = 10;
+        parts.fixtures.push(fixture("fx-d", MH, 200));
+        let venue = Venue::build(parts);
+        for f in ["fx-a", "fx-b", "fx-c"] {
+            assert!(!venue.has_output(&id(f)), "{f}");
+        }
+        assert!(venue.has_output(&id("fx-d")));
+        let overlaps = venue
+            .problems()
+            .iter()
+            .filter(|p| p.reason.contains("shares channels"))
+            .count();
+        assert_eq!(overlaps, 2, "{:?}", venue.problems());
+    }
+
+    #[test]
+    fn many_fixtures_on_one_channel_give_one_problem_each_quickly() {
+        let mut parts = small_venue();
+        parts.fixtures = (0..20_000)
+            .map(|i| fixture(&format!("fx-{i}"), MH, 1))
+            .collect();
+        parts.groups.clear();
+        let start = std::time::Instant::now();
+        let venue = Venue::build(parts);
+        assert!(
+            venue.problems().len() <= 20_000,
+            "{}",
+            venue.problems().len()
+        );
+        assert!(start.elapsed().as_secs() < 60, "{:?}", start.elapsed());
     }
 
     #[test]
@@ -339,6 +415,16 @@ pub(crate) mod tests {
         let venue = Venue::build(parts);
         assert!(venue.problems().iter().any(|p| p.reason.contains("513")));
         assert!(!venue.has_output(&id("fx-b")) && venue.has_output(&id("fx-a")));
+    }
+
+    #[test]
+    fn safety_zero_channels_at_channel_0_is_an_error_not_a_panic() {
+        let mut parts = small_venue();
+        parts.profiles[0].channel_count = 0;
+        parts.fixtures[0].address.channel = 0;
+        let venue = Venue::build(parts);
+        assert!(errors(&venue) >= 2, "{:?}", venue.problems());
+        assert!(!venue.has_output(&id("fx-a")) && !venue.has_output(&id("fx-b")));
     }
 
     #[test]
@@ -415,6 +501,21 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn safety_zone_on_one_line_switches_all_off() {
+        let mut parts = small_venue();
+        let mut zone = box_zone("z", StoredRule::Known(Rule::Dark));
+        let pt = |x: f64| crate::Point2 { x, y: 0.0 };
+        zone.shape = crate::Shape::Prism {
+            floor: vec![pt(0.0), pt(1.0), pt(2.0)],
+            z_min: 0.0,
+            z_max: 1.0,
+        };
+        parts.zones = Some(vec![zone]);
+        let venue = Venue::build(parts);
+        assert!(!venue.has_output(&id("fx-a")) && !venue.has_output(&id("fx-b")));
+    }
+
+    #[test]
     fn safety_laser_fixture_has_no_output() {
         let mut parts = small_venue();
         let mut laser = moving_head_14ch();
@@ -460,12 +561,61 @@ pub(crate) mod tests {
             zones.push(zone);
         }
         let venue = Venue::build(parts);
-        let twice = venue
+        let twice: Vec<&Problem> = venue
             .problems()
             .iter()
-            .filter(|p| p.reason.contains("used twice"));
-        assert_eq!(twice.count(), 4);
+            .filter(|p| p.reason.contains("used twice"))
+            .collect();
+        assert_eq!(twice.len(), 4);
+        for p in &twice {
+            let is_group = matches!(p.item, Item::Group(_));
+            assert_eq!(p.is_error(), !is_group, "{p}");
+        }
         assert!(!venue.has_output(&id("fx-a")));
+    }
+
+    #[test]
+    fn safety_profile_used_twice_switches_its_fixtures_off() {
+        let mut parts = small_venue();
+        let mut other = moving_head_14ch();
+        other.id = id("other");
+        parts.profiles.push(other.clone());
+        parts.profiles.push(other);
+        parts.fixtures.push(fixture("fx-c", "other", 100));
+        let venue = Venue::build(parts);
+        assert!(!venue.has_output(&id("fx-c")));
+        assert!(venue.has_output(&id("fx-a")) && venue.has_output(&id("fx-b")));
+    }
+
+    #[test]
+    fn safety_fixture_used_twice_switches_it_off() {
+        let mut parts = small_venue();
+        let mut twin = fixture("fx-b", MH, 100);
+        twin.address.universe = 2;
+        parts.fixtures.push(twin);
+        let venue = Venue::build(parts);
+        assert!(!venue.has_output(&id("fx-b")));
+        assert!(venue.has_output(&id("fx-a")));
+    }
+
+    #[test]
+    fn safety_zone_used_twice_switches_all_off() {
+        let mut parts = small_venue();
+        let zone = box_zone("door", StoredRule::Known(Rule::Dark));
+        if let Some(zones) = &mut parts.zones {
+            zones.push(zone);
+        }
+        let venue = Venue::build(parts);
+        assert!(!venue.has_output(&id("fx-a")) && !venue.has_output(&id("fx-b")));
+    }
+
+    #[test]
+    fn group_used_twice_keeps_output() {
+        let mut parts = small_venue();
+        parts.groups.push(parts.groups[0].clone());
+        let venue = Venue::build(parts);
+        assert_eq!(errors(&venue), 0, "{:?}", venue.problems());
+        assert!(venue.has_output(&id("fx-a")) && venue.has_output(&id("fx-b")));
     }
 
     #[test]

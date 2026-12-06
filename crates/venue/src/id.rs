@@ -8,10 +8,17 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 const MAX_LEN: usize = 64;
 
 /// Names Windows refuses as file names, whatever the extension.
-const RESERVED: [&str; 22] = [
-    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
-    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+const RESERVED: [&str; 24] = [
+    "con", "prn", "aux", "nul", "com0", "com1", "com2", "com3", "com4", "com5", "com6", "com7",
+    "com8", "com9", "lpt0", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
 ];
+
+/// True when Windows treats the name as a device: the part before the first `.` is a reserved
+/// name, in any case (`con`, `CON.json`, `com3.x.json`).
+pub(crate) fn is_reserved(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name).to_ascii_lowercase();
+    RESERVED.contains(&stem.as_str())
+}
 
 /// An identifier of a profile, fixture, group, zone or venue: 1 to 64 characters from
 /// `a–z 0–9 - _`, starting with a letter or digit, never a Windows reserved name.
@@ -49,7 +56,7 @@ impl Id {
         if !first_ok || !text.chars().all(allowed) {
             return Err(IdError::Characters(text.to_owned()));
         }
-        if RESERVED.contains(&text) {
+        if is_reserved(text) {
             return Err(IdError::Reserved(text.to_owned()));
         }
         Ok(Self(text.to_owned()))
