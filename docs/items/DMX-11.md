@@ -14,7 +14,9 @@ crashes, hangs or is stopped (QA-2, ASR-4, ASR-11).
 
 - [Output note](../research/stack-output-engine-safety.md): the interface holds its last values after
   a crash; blackout is a device command (`B1`).
-- A hung host still holds the port. Windows opens serial ports exclusively (ASSUMPTION: not tested).
+- [Port ownership](../research/safety-port-ownership.md): Windows refuses a second open of a port
+  that a process holds and frees it only after the holder has exited and its pending I/O has
+  ended; on Linux serial2 opens without an exclusive lock.
 
 ## Choices
 
@@ -23,10 +25,12 @@ crashes, hangs or is stopped (QA-2, ASR-4, ASR-11).
 | 2026-12-01 | 10 runs per failure and system | enough for this test | owner |
 | 2026-12-01 | Build as much as possible without the Mini-USB | it is not at hand | owner |
 | 2026-12-01 | The item stays open for the Mini-USB criteria | no separate hardware item | owner |
+| 2026-12-06 | Option C: an output process owns the port and the safety check; a supervisor watches it | a host hang or crash reaches blackout without ending a process; the slow path remains only for the small output process | owner |
 
 ## Spec
 
-None yet: the ADR is the result.
+[ADR 0003](../decisions/0003-supervisor-and-port-ownership.md) (proposed): options A, B and C, the
+safe state per failure and the `safety` tests by name.
 
 ## Open questions
 
@@ -37,13 +41,22 @@ None yet: the ADR is the result.
 
 ## Next
 
-- Waits for the Mini-USB for the hardware criteria. The design and the spike with a simulated interface can start after DMX-14.
+- Owner: change AGENTS.md sections 7 and 8 for the output process (guardrail file); `ARCH_CMD`
+  is `none` until DMX-13 sets it, and then also checks that `apps/studio` does not depend on
+  `crates/output`.
+- Spike of option C on `spike/DMX-11-port-owner-hang`, code in `spikes/dmx11/`: simulated
+  interface (pseudo terminal) and the Mini-USB, on Fedora first, then Windows; 10 runs per
+  failure, longest time to `B1` recorded.
 
 ## Log
 
 - 2026-12-01: criteria drafted.
 - 2026-12-01: 10 runs instead of 20; criteria split into those with and without the Mini-USB. A simulated
   port cannot show how fast a system frees the real port, or that the lights go dark.
+- 2026-12-05: ADR 0003 drafted with options A, B and C before DMX-14; research note on port
+  ownership. The choice waits for the owner.
+- 2026-12-06: owner chose option C; the hang detection time stays at 250 ms until the spike.
+  ADR 0003 accepted; the scope of DMX-14 fits the output process (owner).
 
 ## Issue
 
