@@ -54,9 +54,8 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 
 ## Next
 
-- Owner, on Fedora: run the "SC-007 save on Linux" configuration again (the import of the
-  shared-channel profile changed), push, then `scripts/check all` passes on Windows too
-  (`tests/saved_folders.rs`). Then the PR to `dev` (body: this record from "Issue" down).
+- Owner: open the PR to `dev` (body: this record from "Issue" down) and add the label `agent`.
+  A person reviews the change; the review above is by quality-reviewer only.
 
 ## Log
 
@@ -147,11 +146,10 @@ Review notes: `quality-reviewer` findings and how each was handled are under "PR
 
 ## How it was verified
 
-- [ ] `scripts/check all` on Windows (2026-12-06): every stage passes except `test` and
-  `coverage`, which fail only in `tests/saved_folders.rs` on the Linux folder, until the owner
-  saves it again on Fedora (the import of the shared-channel profile changed). 145 tests, 53
-  `safety` tests. Coverage of the last full pass (fifth round): 94.9 % total, at or above 80 % of
-  changed lines. `cargo clippy --target x86_64-unknown-linux-gnu` is clean.
+- [x] `scripts/check all` on Windows (2026-12-06, at commit 8a811ba with the Linux folder saved on
+  Fedora): every stage passes; 145 tests, 53 `safety` tests, coverage 95.3 % total and at or above
+  80 % of changed lines. `sast` and `canary` are skipped (open rule sets not vendored).
+  `cargo clippy --target x86_64-unknown-linux-gnu` is clean.
 - [x] Fuzz run of 600 s on the code of the fifth round (2026-12-06, seed 1796567159): 12 536
   cases, no panic (SC-003). On the current code (2026-12-06, seed 1796595062): 7 268 cases in
   600 s, each one loaded, saved and loaded again, no panic and no change to the venue.
