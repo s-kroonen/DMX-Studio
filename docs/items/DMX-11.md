@@ -41,12 +41,12 @@ safe state per failure and the `safety` tests by name.
 
 ## Next
 
-- Owner: change AGENTS.md sections 7 and 8 for the output process (guardrail file); `ARCH_CMD`
-  is `none` until DMX-13 sets it, and then also checks that `apps/studio` does not depend on
-  `crates/output`.
-- Spike of option C on `spike/DMX-11-port-owner-hang`, code in `spikes/dmx11/`: simulated
-  interface (pseudo terminal) and the Mini-USB, on Fedora first, then Windows; 10 runs per
-  failure, longest time to `B1` recorded.
+- Windows: port `spikes/dmx11/` on `spike/DMX-11-port-owner-hang` (`TerminateProcess`, a hang
+  without `SIGSTOP`, no `/proc`) and run it, 10 runs per failure.
+- Mini-USB, on Fedora and Windows: the spike against the real port, the time to a free port with
+  a pending FTDI write, lights dark on a fixture, no overrun at 44 Hz with 64 channels.
+- `ARCH_CMD` is `none` until DMX-13 sets it; it then also checks that `apps/studio` does not depend
+  on `crates/output`.
 
 ## Log
 
@@ -56,7 +56,9 @@ safe state per failure and the `safety` tests by name.
 - 2026-12-05: ADR 0003 drafted with options A, B and C before DMX-14; research note on port
   ownership. The choice waits for the owner.
 - 2026-12-06: owner chose option C; the hang detection time stays at 250 ms until the spike.
-  ADR 0003 accepted; the scope of DMX-14 fits the output process (owner).
+  ADR 0003 accepted; the scope of DMX-14 fits the output process (owner). AGENTS.md sections 7
+  and 8 describe the output process (owner). Spike of option C with a simulated interface on
+  Fedora: every failure reaches `B1` within 1 s, longest 273.5 ms.
 
 ## Issue
 
@@ -77,8 +79,15 @@ Closes: DMX-11
 ## How it was verified
 
 - [ ] `scripts/check all` passes locally
+- [x] ADR 0003 compares options A, B and C, has the safe state per failure and the `safety` tests
+  by name; accepted by the owner (2026-12-06)
+- [x] Spike, simulated interface, Fedora (2026-12-06), 10 runs per failure, longest time to `B1`:
+  host crash 22.7 ms, host hang 273.5 ms, host stopped 23.5 ms, output process crash 6.2 ms,
+  output process hang 255.8 ms, output loop stuck 255.7 ms; 0 frames after `B1`
+- [ ] Spike, simulated interface, Windows
 - [ ] Manual check: spike with the Mini-USB and a fixture, on Fedora and Windows
-- Not verified / known gaps:
+- Not verified / known gaps: Windows; the FTDI driver (time to a free port with a pending write);
+  a hang inside a kernel wait; times under the load of the 3D view and audio.
 
 ## PRs labelled `agent`
 
@@ -86,6 +95,6 @@ Not applicable: no agent label.
 
 ## Risk
 
-- Touches guardrail files (.guardrails)? no
+- Touches guardrail files (.guardrails)? yes: AGENTS.md sections 7 and 8, changed by the owner
 - Database or API contract change? no
 - Rollback: revert; no code depends on the design

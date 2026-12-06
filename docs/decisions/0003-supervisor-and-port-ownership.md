@@ -179,7 +179,10 @@ records the longest time to `B1`, for a host failure and for an output process f
   `TerminateProcess` and pending I/O, serial2 on Linux.
 - [stack-output-engine-safety.md](../research/stack-output-engine-safety.md): last values held,
   `B1`, write and acknowledgement times (DMX-7).
-- Spike with a simulated interface: after DMX-14 (not run).
+- Spike DMX-11 on Fedora, simulated interface, 10 runs per failure: every failure reaches `B1`
+  within 1 s, longest 273.5 ms (host hang); the slow path adds 2 to 6 ms beyond detection; the
+  process hop costs at most 230 µs ([safety-port-ownership.md](../research/safety-port-ownership.md)).
+  Windows and the Mini-USB: not run.
 
 ## Consequences
 
