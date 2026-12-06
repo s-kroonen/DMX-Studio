@@ -1,0 +1,11 @@
+[package]
+name = "dmx11-spike"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Spike DMX-11: option C of ADR 0003 with a simulated interface. Throwaway code, never merged.
+[dependencies]
+serial2 = { version = "=0.2.39", features = ["unix"] }
+
+[workspace]
