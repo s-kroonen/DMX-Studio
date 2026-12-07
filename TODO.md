@@ -10,7 +10,7 @@ From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-
 Every commit updates the "Next" section of its record, even when the next step is only a check,
 so that a new session on another machine continues from the repository alone.
 
-**Next free number: DMX-24** (DMX-19: update of dev-standard to v0.4.1, on its own branch)
+**Next free number: DMX-23** (DMX-19: update of dev-standard to v0.4.1, on its own branch)
 
 | ID | Type | Title | Status | Level | Time-box | Notes |
 |----|------|-------|--------|-------|----------|-------|

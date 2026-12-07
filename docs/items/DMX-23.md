@@ -45,8 +45,9 @@ on `dev` and on every branch, with `serde_json` at a version that has no known a
 
 ## Next
 
-- Owner: review and merge the PR to `dev`; then rebase or merge `dev` into the open branches
-  (DMX-11, DMX-13) so their `security-native` job passes.
+- Owner: review and merge the PR to `dev`, and set "Next free number" in `TODO.md` to DMX-24 on
+  `dev` (CI `todo-ids` keeps agent branches from changing it). Then bring `dev` into the open
+  branches (DMX-11, DMX-13) so their `security-native` job passes.
 
 ## Log
 
@@ -55,6 +56,8 @@ on `dev` and on every branch, with `serde_json` at a version that has no known a
   same way. Assessment: the venue crate does not enable `raw_value`, so the input of
   RUSTSEC-2026-0650 is refused on 1.0.154 too (test `deep_input` passes before and after the
   bump); the failure is the advisory gate itself. Fix: `serde_json` 1.0.157.
+- 2026-12-07: CI `todo-ids` failed on the first push: the branch raised "Next free number" to
+  DMX-24, which counts as a new number from an agent. The line stays at DMX-23 for a person.
 
 ## Issue
 
