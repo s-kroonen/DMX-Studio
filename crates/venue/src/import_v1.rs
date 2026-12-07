@@ -649,19 +649,14 @@ mod tests {
     use super::*;
 
     fn import(json: &str) -> Result<(Venue, ImportReport), Refused> {
-        let dir = std::env::temp_dir().join(format!("venue-import-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).map_err(|e| Refused::Io {
+        let io = |e: std::io::Error| Refused::Io {
             file: String::new(),
             message: e.to_string(),
-        })?;
-        let file = dir.join(format!("{}.json", json.len()));
-        std::fs::write(&file, json).map_err(|e| Refused::Io {
-            file: String::new(),
-            message: e.to_string(),
-        })?;
-        let result = import_v1(&file);
-        let _ = std::fs::remove_file(&file);
-        result
+        };
+        let dir = tempfile::tempdir().map_err(io)?;
+        let file = dir.path().join("v1.json");
+        std::fs::write(&file, json).map_err(io)?;
+        import_v1(&file)
     }
 
     #[test]

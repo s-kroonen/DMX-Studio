@@ -20,6 +20,7 @@ const USAGE: &str =
     "usage: venue_check import <v1 file> | save <v1 file> <folder> | compare <folder> <v1 file>";
 
 fn main() -> ExitCode {
+    // nosemgrep: opengrep.rules.open.rust.lang.security.args -- E-003
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let result = match args.as_slice() {

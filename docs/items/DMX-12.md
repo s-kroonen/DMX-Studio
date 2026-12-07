@@ -54,8 +54,10 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 
 ## Next
 
-- Owner: open the PR to `dev` (body: this record from "Issue" down) and add the label `agent`.
-  A person reviews the change; the review above is by quality-reviewer only.
+- Owner: in RustRover, reload `.run/` and run "scripts/check docs" (folder "Checks") and
+  "cargo build" (folder "Build") once, to confirm both start on Windows. Then commit
+  the run configurations and the exceptions fix, and push; CI on PR #7 is green apart from the
+  owner's review. A person reviews the change; the review above is by quality-reviewer only.
 
 ## Log
 
@@ -105,6 +107,10 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
   1 mm; report paths use the list index; the fuzz cases load, save and load. The real v1 import
   gives one error, on the unused shared-channel profile; the three fixtures keep output.
   Backups that pile up and group content rewritten on save are follow-up items.
+- 2026-12-07: CI on PR #7. SAST (opengrep) flags `temp-dir` in tests and `args` in the example
+  tool. Owner decision: tests use `tempfile` (dev only, random private folders); the `args`
+  finding goes to the exceptions register as a draft for the owner. `scripts/verify-package`
+  checked all six crates. Title, size, guardrail and test-change labels are for the owner.
 
 ## Issue
 
@@ -177,7 +183,7 @@ Review notes: `quality-reviewer` findings and how each was handled are under "PR
   which does not count for SC-005.
 - Not verified / known gaps: `scripts/check all` ran on Windows only; on Fedora the manual checks
   and the timing test ran. `sast` and `canary` were skipped (open rule sets not vendored).
-  `scripts/verify-package` needs `jq`, which is missing; `cargo info` checked the crates instead.
+  `scripts/verify-package` checked the six crates on 2026-12-07 (plan, *New dependencies*).
   The locked-leftover test runs on Windows only. Not watched failing before their fix: the tests
   for the file-count limit on save, the size limit on save, the non-finite value, and the
   shared-channel import (each covers code the branch did not have before).

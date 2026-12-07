@@ -2,7 +2,6 @@
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
 
 use venue::{
     Id, Point2, Point3, Rule, Shape, Source, StoredRule, Venue, VenueParts, Zone, import_v1,
@@ -14,14 +13,15 @@ pub fn v1_file() -> PathBuf {
         .join("../../docs/research/previous-version/venue-config-2026-11-26.json")
 }
 
-/// A fresh, empty folder under the system temp folder; `venue` inside it is the venue folder.
+/// A fresh, empty folder with a random name, created by `tempfile` so no other user or process
+/// can claim the name first; `venue` inside it is the venue folder. The folder stays after the
+/// test, so a failure can be looked at.
 pub fn scratch(name: &str) -> PathBuf {
-    static COUNTER: AtomicU32 = AtomicU32::new(0);
-    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("venue-test-{}-{name}-{n}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
+    tempfile::Builder::new()
+        .prefix(&format!("venue-test-{name}-"))
+        .tempdir()
+        .unwrap()
+        .keep()
 }
 
 /// The v1 venue plus a zone of each rule and a profile with a library source: every kind of data.

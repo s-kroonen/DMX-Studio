@@ -114,19 +114,17 @@ mod tests {
 
     #[test]
     fn missing_file_is_reported_as_missing() {
-        let path = std::env::temp_dir().join("venue-files-test-does-not-exist.json");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("does-not-exist.json");
         assert!(matches!(read_limited(&path), Err(ReadError::Missing)));
     }
 
     #[test]
     fn safety_a_folder_in_place_of_a_file_is_not_read() {
-        let path = std::env::temp_dir().join(format!(
-            "venue-files-test-folder-{}.json",
-            std::process::id()
-        ));
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("folder.json");
         std::fs::create_dir_all(&path).unwrap();
         let result = read_limited(&path);
-        let _ = std::fs::remove_dir(&path);
         assert!(
             matches!(&result, Err(ReadError::Io(m)) if m.contains("not a regular file")),
             "{result:?}"
@@ -136,15 +134,14 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn safety_a_linked_profiles_folder_is_not_followed() {
-        let dir = std::env::temp_dir().join(format!("venue-files-link-{}", std::process::id()));
-        let outside = dir.join("outside");
-        let folder = dir.join("venue");
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside");
+        let folder = dir.path().join("venue");
         std::fs::create_dir_all(&outside).unwrap();
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(outside.join("p.json"), "{}").unwrap();
         std::os::unix::fs::symlink(&outside, folder.join("profiles")).unwrap();
         let result = read_in_folder(&folder, "profiles/p.json");
-        let _ = std::fs::remove_dir_all(&dir);
         assert!(
             matches!(&result, Err(ReadError::Io(m)) if m.contains("link")),
             "{result:?}"
@@ -153,11 +150,9 @@ mod tests {
 
     #[test]
     fn a_file_in_place_of_the_profiles_folder_is_refused() {
-        let dir = std::env::temp_dir().join(format!("venue-files-nodir-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("profiles"), "x").unwrap();
-        let result = read_in_folder(&dir, "profiles/p.json");
-        let _ = std::fs::remove_dir_all(&dir);
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("profiles"), "x").unwrap();
+        let result = read_in_folder(dir.path(), "profiles/p.json");
         assert!(matches!(&result, Err(ReadError::Io(_))), "{result:?}");
     }
 }

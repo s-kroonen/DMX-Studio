@@ -23,7 +23,7 @@ the same folder format.
 **Target Platform**: host on Windows and Linux
 **Performance Goals / Constraints**: SC-005: a large venue saves and loads in under 1 s each; measured estimate under 1 ms to parse
 
-**New dependencies for this feature** (checked with `cargo info`, 2026-12-04; `scripts/verify-package` to run once `jq` is installed):
+**New dependencies for this feature** (checked with `scripts/verify-package crates <name> <version>`, 2026-12-07: each exists at the pinned version, licence as listed):
 
 | Crate | Version | Kind | Why | Licence |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ the same folder format.
 | `thiserror` | 2.0.21 | normal | typed errors in libraries (AGENTS.md section 7) | MIT OR Apache-2.0 |
 | `sha2` | 0.11.3 | normal | file checksums in the master file (FR-019) | MIT OR Apache-2.0 |
 | `proptest` | 1.12.0 | dev | round-trip over generated venues and the fuzz tests (R-5) | MIT OR Apache-2.0 |
+| `tempfile` | 3.27.0 | dev | private, randomly named scratch folders for tests, instead of fixed names in the shared temp folder (SAST finding `temp-dir`); already in `Cargo.lock` through `proptest` | MIT OR Apache-2.0 |
 
 **Needs a new decision record?** No: JSON is one of the two formats ADR 0002 leaves to this spec;
 the folder layout is recorded in the research note and the item record.
@@ -206,7 +207,8 @@ No violations.
   dark value of each profile and lists it in `ImportReport.guessed`; the imported venue gives no
   warning for it, and its fixtures keep output. The import UI shows the report.
 - **Example and run configurations for the manual checks (T045).** `examples/venue_check.rs`
-  imports, saves and compares venues for SC-001 and SC-007; `.run/` holds RustRover run
-  configurations for these and for SC-005 (owner request). No new dependency.
-- **`scripts/verify-package` not run (T001).** It needs `jq`, which is missing on the build
-  machine; `cargo info` gave the version, licence and repository of each crate instead.
+  imports, saves and compares venues for SC-001 and SC-007; `tests/saved_folders.rs` does the
+  compare on every test run. `.run/` holds RustRover run configurations for the `scripts/check`
+  stages and the builds only (owner request). No new dependency.
+- **`scripts/verify-package` (T001)** ran on 2026-12-07, once `jq` was installed; before that,
+  `cargo info` gave the version, licence and repository of each crate.
