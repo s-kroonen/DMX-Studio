@@ -293,6 +293,63 @@ fn safety_save_after_a_broken_file_keeps_the_earlier_save_as_a_backup() {
 }
 
 #[test]
+fn safety_save_after_a_hand_edited_zone_rule_keeps_a_backup() {
+    for (edit, expected) in [(r#""rule": "dar""#, "unknown rule 'dar'"), ("", "no rule")] {
+        let folder = common::scratch("zone-rule-edit").join("venue");
+        save(&common::full_venue(), &folder).unwrap();
+        let path = folder.join("zones.json");
+        let text = fs::read_to_string(&path).unwrap();
+        let rule = r#""rule": "dark""#;
+        assert!(text.contains(rule), "{text}");
+        let edited = if edit.is_empty() {
+            // Remove the rule field with the comma before it.
+            let at = text.find(rule).unwrap();
+            let comma = text[..at].rfind(',').unwrap();
+            format!("{}{}", &text[..comma], &text[at + rule.len()..])
+        } else {
+            text.replace(rule, edit)
+        };
+        fs::write(&path, &edited).unwrap();
+        let loaded = load(&folder).unwrap();
+        assert!(
+            loaded
+                .problems()
+                .iter()
+                .any(|p| p.reason.contains(expected)),
+            "{:?}",
+            loaded.problems()
+        );
+        let zone = |venue: &Venue| {
+            venue
+                .parts()
+                .zones
+                .as_ref()
+                .unwrap()
+                .iter()
+                .find(|z| z.id.as_str() == "dark")
+                .unwrap()
+                .rule()
+        };
+        assert_eq!(zone(&loaded), venue::Rule::Both);
+        save(&loaded, &folder).unwrap();
+        // The save writes the safe fallback; the hand edit stays in the backup.
+        let kept = backups(&folder);
+        assert_eq!(kept.len(), 1, "{expected}: {kept:?}");
+        assert_eq!(
+            fs::read_to_string(kept[0].join("zones.json")).unwrap(),
+            edited
+        );
+        let again = load(&folder).unwrap();
+        assert_eq!(zone(&again), venue::Rule::Both);
+        assert!(
+            fs::read_to_string(&path)
+                .unwrap()
+                .contains(r#""rule": "both""#)
+        );
+    }
+}
+
+#[test]
 fn a_clean_save_keeps_no_backup() {
     let (earlier, later) = earlier_and_later();
     let folder = common::scratch("no-backup").join("venue");
