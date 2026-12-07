@@ -28,7 +28,7 @@ the same folder format.
 | Crate | Version | Kind | Why | Licence |
 |---|---|---|---|---|
 | `serde` (feature `derive`) | 1.0.229 | normal | typed file types, unknown fields refused (ADR 0002 C-9) | MIT OR Apache-2.0 |
-| `serde_json` | 1.0.154 | normal | the JSON file format (R-1) | MIT OR Apache-2.0 |
+| `serde_json` | 1.0.157 | normal | the JSON file format (R-1) | MIT OR Apache-2.0 |
 | `thiserror` | 2.0.21 | normal | typed errors in libraries (AGENTS.md section 7) | MIT OR Apache-2.0 |
 | `sha2` | 0.11.3 | normal | file checksums in the master file (FR-019) | MIT OR Apache-2.0 |
 | `proptest` | 1.12.0 | dev | round-trip over generated venues and the fuzz tests (R-5) | MIT OR Apache-2.0 |
