@@ -10,7 +10,7 @@ From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-
 Every commit updates the "Next" section of its record, even when the next step is only a check,
 so that a new session on another machine continues from the repository alone.
 
-**Next free number: DMX-23** (DMX-19: update of dev-standard to v0.4.1, on its own branch)
+**Next free number: DMX-24** (DMX-19: update of dev-standard to v0.4.1, on its own branch)
 
 | ID | Type | Title | Status | Level | Time-box | Notes |
 |----|------|-------|--------|-------|----------|-------|
@@ -35,6 +35,7 @@ so that a new session on another machine continues from the repository alone.
 | DMX-20 | feature | Fixture library: shared profiles, update a venue from the library | todo | ai-assist | | `docs/items/DMX-20.md`; spec not yet; after DMX-12 |
 | DMX-21 | feature | Export and import: packages, choose what to take, move to another PC | todo | ai-assist | | `docs/items/DMX-21.md`; spec not yet; after DMX-20 and the desktop UI |
 | DMX-22 | feature | Show files in the venue folder | todo | ai-assist | | `docs/items/DMX-22.md`; spec not yet; with the engine (DMX-15) |
+| DMX-23 | fix | `serde_json` 1.0.154 fails the advisory gate (RUSTSEC-2026-0649, RUSTSEC-2026-0650) | doing | agentic | | `docs/items/DMX-23.md`; `fix/DMX-23-serde-json-advisories`; blocks CI on every branch |
 | DMX-? | chore | Report the dev-standard gaps found in DMX-5 | todo | ai-assist | | `docs/items/draft-standard-gaps.md` |
 | DMX-? | chore | CI checks the Windows code paths: clippy for `x86_64-pc-windows-msvc`, and the tests on `windows-latest` | todo | ai-assist | | every CI job runs on `ubuntu-latest`, so code behind `cfg(windows)` or `cfg(not(unix))` is never built in CI (found in DMX-12). Criteria: a planted clippy fault behind `cfg(windows)` fails CI; `scripts/check test` passes on a Windows runner. Workflows are guardrail files: owner change |
 | DMX-? | feature | Limits for venue files from outside: total size, item counts, problem counts | todo | ai-assist | | DMX-12 quality review: a venue folder may hold 4096 files of 16 MiB, a v1 file has no count limit (`import_v1` and `Venue::build` search profiles once per fixture), a repeated group member gives one warning each, and an unknown zone rule is saved as `both`. Criteria: a total byte limit per folder and count limits per item kind, with tests on large generated files; problems per item capped; the unknown-rule behaviour decided and written in `data-model.md` |
