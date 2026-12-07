@@ -40,11 +40,8 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
 
 ## Next
 
-- Owner: bring `origin/dev` into `feat/DMX-13-aim-maths` (fetch first: the venue crate of DMX-12
-  is on `origin/dev`, not on the local `dev`).
-- Owner: review `specs/002-DMX-13-aim-maths/plan.md` and set `ARCH_CMD` in `project.config` as the
-  plan proposes (guardrail file).
-- Then `/speckit-tasks`.
+- `/speckit-analyze` on `specs/002-DMX-13-aim-maths/tasks.md` (26 tasks), then
+  `/speckit-implement` from T001.
 
 ## Log
 
