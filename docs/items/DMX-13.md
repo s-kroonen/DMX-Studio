@@ -40,10 +40,8 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
 
 ## Next
 
-- Owner review of the change; the PR gets the label `test-change` (one line list in
-  `crates/venue/tests/import_v1.rs` grows by three calibration notes).
-- `scripts/check all` outside the sandbox: coverage, markdownlint, the advisory and Trivy scans,
-  the canaries and the hooks test need network access or write access the sandbox refuses.
+- None: merged (PR #9). The Beamz calibration on the real head and `aim_timing` on Windows are
+  the `TODO.md` item "Hardware checks of DMX-11 and DMX-13".
 
 ## Log
 

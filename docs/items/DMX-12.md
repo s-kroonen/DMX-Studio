@@ -54,10 +54,7 @@ folder of JSON files without loss, on Windows and Linux. Every other part builds
 
 ## Next
 
-- Owner: in RustRover, reload `.run/` and run "scripts/check docs" (folder "Checks") and
-  "cargo build" (folder "Build") once, to confirm both start on Windows. Then commit
-  the run configurations and the exceptions fix, and push; CI on PR #7 is green apart from the
-  owner's review. A person reviews the change; the review above is by quality-reviewer only.
+- None: merged (PR #7).
 
 ## Log
 

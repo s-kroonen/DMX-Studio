@@ -8,6 +8,8 @@ output code. A simulated output makes the app usable without an interface.
 ## Scope
 
 - In: `crates/safety` (limits, no-go zones), the output trait and simulator in `crates/output`, blackout.
+  `ARCH_CMD` narrowed to the layout of ADR 0003: only `crates/output` depends on `serial2`, only
+  `apps/output` and `apps/supervisor` link `crates/output`, and `apps/studio` does not.
 - Out: the route around a keep-out zone (DMX-18; until it exists the head stops before the zone), DMX4ALL driver, latency timer (DMX-10), supervisor and port ownership (DMX-11).
 
 ## Research
