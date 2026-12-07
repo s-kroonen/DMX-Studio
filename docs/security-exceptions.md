@@ -6,8 +6,9 @@ here, so the reason lives in one place. Review on the end date, or when the depe
 | ID | Finding | Tool entries | Why it does not apply | Owner | Until |
 |---|---|---|---|---|---|
 | E-000 | Secret-like examples inside vendored rules (`.opengrep/rules/open/`) | `.gitleaks.toml` (path) | Rule files describe secret formats; they are not credentials | maintainer | — |
-| E-001 | *(example)* `@grpc/grpc-js` CVE-2026-101916 / GHSA-m9gg-hp2v-232j | `.trivyignore.yaml`, `osv-scanner.toml` | Pulled in by firebase/firestore; the site never imports Firestore and grpc is absent from the bundle | <name> | 2027-02-01 |
-| E-002 | *(example)* Firebase web API key in `lib/firebase_options.dart` | `.gitleaks.toml` (path + rule), `.semgrepignore` | Public client config by design; access is controlled by Firebase rules | <name> | — |
+| E-001 | *(example)* `@grpc/grpc-js` CVE-2026-101916 / GHSA-m9gg-hp2v-232j | `.trivyignore.yaml`, `osv-scanner.toml` | Pulled in by firebase/firestore; the site never imports Firestore and grpc is absent from the bundle | s-kroonen | 2027-02-01 |
+| E-002 | *(example)* Firebase web API key in `lib/firebase_options.dart` | `.gitleaks.toml` (path + rule), `.semgrepignore` | Public client config by design; access is controlled by Firebase rules | s-kroonen| — |
+| E-003 | opengrep `rust.lang.security.args` in `crates/venue/examples/venue_check.rs` | inline `nosemgrep` on line 23 | A developer tool run by hand: the arguments only name the files the person running it picked; nothing security-related depends on them | s-kroonen | 2027-06-30 |
 
 Rules:
 

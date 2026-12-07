@@ -1,0 +1,71 @@
+[
+  {
+    "id": "fx-0dbdb872",
+    "name": "Moving Head 1",
+    "profile": "generic-rgbw-moving-head-14ch",
+    "address": {
+      "universe": 1,
+      "channel": 1
+    },
+    "position": {
+      "x": 0.981,
+      "y": 0.239,
+      "z": 0.334
+    },
+    "orientation": {
+      "yaw_deg": 0.0,
+      "pitch_deg": 180.0,
+      "roll_deg": 0.0
+    },
+    "invert_pan": false,
+    "invert_tilt": false,
+    "pan_offset_deg": 0.0,
+    "tilt_offset_deg": 0.0
+  },
+  {
+    "id": "fx-7bfa7442",
+    "name": "Beamz",
+    "profile": "beamz-mhl108-mkii-11ch",
+    "address": {
+      "universe": 1,
+      "channel": 29
+    },
+    "position": {
+      "x": -0.96,
+      "y": 1.122,
+      "z": 0.464
+    },
+    "orientation": {
+      "yaw_deg": 0.0,
+      "pitch_deg": 180.0,
+      "roll_deg": 0.0
+    },
+    "invert_pan": false,
+    "invert_tilt": false,
+    "pan_offset_deg": 0.0,
+    "tilt_offset_deg": 0.0
+  },
+  {
+    "id": "fx-8a77b837",
+    "name": "Moving Head 2",
+    "profile": "generic-rgbw-moving-head-14ch",
+    "address": {
+      "universe": 1,
+      "channel": 15
+    },
+    "position": {
+      "x": -0.922,
+      "y": 0.514,
+      "z": 0.161
+    },
+    "orientation": {
+      "yaw_deg": 0.0,
+      "pitch_deg": 180.0,
+      "roll_deg": 0.0
+    },
+    "invert_pan": false,
+    "invert_tilt": false,
+    "pan_offset_deg": 0.0,
+    "tilt_offset_deg": 0.0
+  }
+]

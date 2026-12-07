@@ -1,0 +1,16 @@
+[package]
+name = "aim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror = "2.0.21"
+venue = { path = "../venue", version = "0.0.0" }
+
+[dev-dependencies]
+proptest = "1.12.0"
