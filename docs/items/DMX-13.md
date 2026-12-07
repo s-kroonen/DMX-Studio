@@ -40,8 +40,7 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
 
 ## Next
 
-- `/speckit-analyze` on `specs/002-DMX-13-aim-maths/tasks.md` (26 tasks), then
-  `/speckit-implement` from T001.
+- `/speckit-implement` from T001 (`specs/002-DMX-13-aim-maths/tasks.md`, 27 tasks).
 
 ## Log
 
@@ -52,6 +51,9 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
   orientation as yaw `z`, pitch `y`, roll `x`, aiming written from scratch.
 - 2026-12-07: plan written: `crates/aim` with own vectors, no new package; calibration as an
   optional block in the venue profile; zone test by subdivision, undecided counts as a hit.
+- 2026-12-07: `/speckit-analyze` found 8 points, all fixed. Owner: the default reference is 127
+  (32767 with a fine channel); `Head::new` refuses a fixture or profile with errors. Calibration
+  errors get `safety` tests; a no-panic property test is added (T004).
 
 ## Issue
 

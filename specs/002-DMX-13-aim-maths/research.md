@@ -35,7 +35,8 @@ Every question of the Technical Context has an answer from the spec, the owner's
 
 - **Decision**: `deg = (v − ref) / v_max · range_deg`, with `v_max` 255 (coarse only) or 65535
   (coarse and fine as one 16-bit value), `ref` the reference DMX value of the calibration (default
-  `v_max / 2`, the middle). The inverse rounds to the nearest whole value; the angle error of that
+  `v_max / 2` rounded down: 127 or 32767, half a step below the exact middle; an operator who
+  needs the exact middle enters the calibration). The inverse rounds to the nearest whole value; the angle error of that
   rounding is part of the result.
 - **Rationale**: linear is what the fixtures in use do; half a step is the best a DMX value can
   reach (owner: two precision bounds).

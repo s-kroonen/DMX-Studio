@@ -66,7 +66,7 @@ the point.
 **Acceptance Scenarios**:
 
 1. **Given** a hanging head and a point on the floor below it, **When** the head is aimed,
-   **Then** tilt is 0 and the beam of the result passes through the point within 0.1 degree.
+   **Then**, with the default calibration, tilt is 0 and the beam of the result passes through the point within 0.1 degree.
 2. **Given** a head with 540 degrees of pan and a current pan of +200 degrees, **When** it is
    aimed at a point reachable at −100 and +260 degrees, **Then** +260 is returned.
 3. **Given** a point outside the tilt range of the head, **When** the head is aimed, **Then** an
@@ -110,8 +110,9 @@ sample of rays through the cone.
 - A beam that starts inside a zone: a hit.
 - A zoom profile: the widest angle of the zoom range is used for the zone test.
 - Not-a-number, infinite values, and ranges of 0 or less: refused with an error.
-- A lens or beam angle that makes the cone wider than a half sphere: refused (the venue model
-  allows at most 180 degrees).
+- A beam angle over 180 degrees: refused (the venue model allows at most 180). The margin may
+  widen the cone of the zone test beyond a half sphere, up to 135 degrees on each side of the
+  centre line.
 
 ## Requirements *(mandatory)*
 
@@ -140,8 +141,9 @@ sample of rays through the cone.
   or a prism. A result that is not certain MUST count as a hit.
 - **FR-009**: A light without pan and tilt MUST have a beam along its orientation, for FR-001 and
   FR-008.
-- **FR-010**: The studio MUST refuse not-a-number and infinite values, ranges of 0 or less, and a
-  cone wider than 180 degrees, with an error that names the value.
+- **FR-010**: The studio MUST refuse not-a-number and infinite values, ranges of 0 or less, a beam
+  angle over 180 degrees, and a fixture or profile with errors, with an error that names the
+  value or the problem.
 - **FR-011**: The safety check and the 3D view MUST use these functions; no second implementation
   of aiming or of the beam exists.
 - **FR-012**: The orientation of a fixture MUST rotate its housing into the room as yaw about `z`,
@@ -198,8 +200,8 @@ sample of rays through the cone.
   rule applies.
 - The cone of the zone test has no end: it reaches as far as the zone. The room walls do not
   stop it, so a zone behind a wall still counts.
-- The current pan and tilt is a required input of the aim; at start-up the caller passes the
-  middle of each range.
+- The current pan and tilt is a required input of the aim; at start-up the caller passes the pan
+  and tilt of the middle DMX values.
 - Calibration of mounting from marks, movement over time and the route around zones (DMX-18) are
   out of scope.
 - The venue types (DMX-12) are on `dev`; the profile of the venue model gains the calibration
@@ -221,7 +223,7 @@ sample of rays through the cone.
 | FR-007 | unit tests: floor, ceiling and wall heads against hand-computed angles | test |
 | FR-008 | property tests tagged `safety`: cone with margin against box and prism; uncertain counts as a hit | test |
 | FR-009 | unit test: PAR beam follows its orientation, also in the zone test | test |
-| FR-010 | unit tests: not-a-number, infinite, zero range and a cone over 180 degrees refused | test |
+| FR-010 | unit tests: not-a-number, infinite, zero range, a beam angle over 180 degrees and a profile with errors refused; property test with arbitrary numbers: an error, never a panic | test |
 | FR-011 | review: the safety check (DMX-14) and the 3D view (DMX-17) call `crates/aim`; no other aiming code | review |
 | FR-012 | unit tests: yaw, pitch and roll each alone and combined against hand-computed directions; `pitch_deg` 180 hangs the head | test |
 | FR-013 | unit tests: the Beamz calibration (front at pan 0, tilt down) and a head pointing left differ by 90 degrees; mirrored pan and tilt; 180 degree offset; default calibration; venue round trip with and without the fields | test |

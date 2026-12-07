@@ -5,8 +5,8 @@ Callers: the safety check (DMX-14), the engine (DMX-15) and the 3D view (DMX-17)
 
 ```rust
 impl Head {
-    /// From a placed fixture and its profile. Fails on non-finite values, bad ranges, or a beam
-    /// over 180 degrees.
+    /// From a placed fixture and its profile. Fails when `Profile::check` or `Fixture::check`
+    /// reports an error, on non-finite values, bad ranges, or a beam angle over 180 degrees.
     pub fn new(fixture: &venue::Fixture, profile: &venue::Profile) -> Result<Head, AimError>;
 
     /// FR-001, FR-009: the beam for a pan and tilt in degrees (ignored on axes the head lacks).

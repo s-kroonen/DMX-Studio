@@ -9,8 +9,8 @@ Optional in the file; missing means the default. Written on every save.
 
 | Field | Type | Rules | Default |
 |---|---|---|---|
-| `pan_reference` | integer | 0 ..= `v_max` of the pan axis | middle of the axis (`v_max / 2`, rounded down) |
-| `tilt_reference` | integer | 0 ..= `v_max` of the tilt axis | middle of the axis |
+| `pan_reference` | integer | 0 ..= `v_max` of the pan axis | middle of the axis: 127 (8 bit) or 32767 (16 bit), `v_max / 2` rounded down |
+| `tilt_reference` | integer | 0 ..= `v_max` of the tilt axis | middle of the axis: 127 or 32767 |
 | `front_deg` | number | finite, −360 ..= 360; angle of the beam around the base from the housing front, counterclockwise seen from above the base | 0 |
 | `up_deg` | number | finite, −360 ..= 360; angle of the beam up from the base plane | 90 (straight out of the base) |
 | `pan_direction` | `normal` or `mirrored` | | `normal` |
@@ -47,12 +47,13 @@ largest angle difference between the DMX values and the exact angles).
 
 **AimError**: `Unreachable { reason }` with reason `OutsideTiltRange`, `OutsidePanRange`,
 `AtHead`; `Invalid { what, value }` for a non-finite number, a range of 0 or less, a beam over 180
-degrees, or a DMX value beyond the axis; `NoPanTilt` when a head without the needed axis is aimed.
+degrees, a DMX value beyond the axis, or a fixture or profile with errors; `NoPanTilt` when a head without the needed axis is aimed.
 
 **ZoneHit**: `Hit`, `Miss`. Undecided cases return `Hit`.
 
 ## Rules
 
 - Every function checks its inputs and returns `AimError::Invalid` naming the value (FR-010).
-- A `Head` is never built from a profile or fixture with errors (the venue switches those off).
+- `Head::new` runs `Profile::check` and `Fixture::check` and refuses with `AimError::Invalid` when
+  either reports an error, so a `Head` never exists for a fixture without output.
 - No function allocates; `Head`, `Beam`, `Aim` and the vector types are `Copy`.
