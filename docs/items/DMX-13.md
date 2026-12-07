@@ -40,8 +40,11 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
 
 ## Next
 
-- Owner: merge `dev` into `feat/DMX-13-aim-maths` (venue crate), review the spec, then
-  `/speckit-plan`.
+- Owner: bring `origin/dev` into `feat/DMX-13-aim-maths` (fetch first: the venue crate of DMX-12
+  is on `origin/dev`, not on the local `dev`).
+- Owner: review `specs/002-DMX-13-aim-maths/plan.md` and set `ARCH_CMD` in `project.config` as the
+  plan proposes (guardrail file).
+- Then `/speckit-tasks`.
 
 ## Log
 
@@ -50,6 +53,8 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
   zero, venue types.
 - 2026-12-07: spec written; owner: profile calibration for the pan and tilt behaviour of each make,
   orientation as yaw `z`, pitch `y`, roll `x`, aiming written from scratch.
+- 2026-12-07: plan written: `crates/aim` with own vectors, no new package; calibration as an
+  optional block in the venue profile; zone test by subdivision, undecided counts as a hit.
 
 ## Issue
 
@@ -80,6 +85,6 @@ Not applicable: no agent label.
 
 ## Risk
 
-- Touches guardrail files (.guardrails)? no
+- Touches guardrail files (.guardrails)? yes: `project.config` `ARCH_CMD`, set by the owner
 - Database or API contract change? yes: the profile of the venue format gains optional calibration fields; format version stays 1
 - Rollback: revert
