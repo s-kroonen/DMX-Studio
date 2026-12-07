@@ -5,7 +5,9 @@ floor, `z` up. Frames and formulas: [research.md](research.md) R-1 to R-5.
 
 ## Venue: profile calibration (`profiles/<id>.json`, field `calibration`)
 
-Optional in the file; missing means the default. Written on every save.
+Optional in the file; missing means the default. Written when it differs from the default, so a
+venue without calibrations saves the same bytes as before (the saved folders of DMX-12 stay
+valid). A reference left out of the file means the middle of the axis; in memory it is `None`.
 
 | Field | Type | Rules | Default |
 |---|---|---|---|
@@ -56,4 +58,7 @@ degrees, a DMX value beyond the axis, or a fixture or profile with errors; `NoPa
 - Every function checks its inputs and returns `AimError::Invalid` naming the value (FR-010).
 - `Head::new` runs `Profile::check` and `Fixture::check` and refuses with `AimError::Invalid` when
   either reports an error, so a `Head` never exists for a fixture without output.
-- No function allocates; `Head`, `Beam`, `Aim` and the vector types are `Copy`.
+- No function allocates after `Head::new` (which runs the venue checks once); `Head`, `Beam`,
+  `Aim` and the vector types are `Copy`.
+- For a fixture or profile with errors, `AimError::Invalid` carries the number of errors as its
+  value.

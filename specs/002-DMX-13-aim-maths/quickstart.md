@@ -8,7 +8,7 @@ venue crate of DMX-12).
 | Unit and property tests | `cargo test -p aim --locked` | all pass: mounting, calibration, round trip (10,000 cases), DMX half step |
 | Venue round trip with calibration | `cargo test -p venue --locked` | all pass, including a profile with and without `calibration` |
 | Safety tests | `scripts/check safety` | the zone tests (names contain `safety`) are listed and pass |
-| Timing (SC-005) | `cargo test -p aim --release --locked -- --ignored aim_timing --nocapture` on the venue laptop | 50 heads against 50 zones under 1 ms; time printed |
+| Timing (SC-005) | `cargo test -p aim --release --locked -- --ignored aim_timing --nocapture` on the venue laptop | 50 heads against 50 zones under 1 ms as the median of 11 passes after a warm-up; times printed |
 | Everything CI runs | `scripts/check all` | pass |
 
 Manual check, without a head connected: open the v1 venue, enter the Beamz calibration of

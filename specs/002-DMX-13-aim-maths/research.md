@@ -67,8 +67,11 @@ Every question of the Technical Context has an answer from the spec, the owner's
   for a box is a hit and for a prism cell is a hit when the cell also lies inside the floor
   outline; otherwise the cell splits into eight, down to a depth of 8. A wide beam (`h ≥ 90`, up to
   135 with the widest beam and margin) never takes the inside shortcut, so its cells end as out or
-  as hits. A prism cell whose square does not touch the floor outline is out. A cell still
-  undecided at the last depth counts as a hit.
+  as hits. A prism cell whose square does not touch the floor outline is out. A cell whose centre
+  is a zone point inside the cone is a certain hit, for a cone of any width. A cell still
+  undecided at the last depth counts as a hit. The angle tests compare cosines (the half-angle
+  plus the angular radius of the sphere through the sum formulas), so a cell needs no inverse
+  trigonometry, and the child nearest the centre line is walked first; both keep SC-005.
 - **Rationale**: every step can only report "out" when the cell is certainly out, so a miss is
   never wrong (spec: undecided is a hit); the depth bounds the work. A `safety` property test
   compares the result with a dense sample of rays through the cone (SC-003).
@@ -79,7 +82,7 @@ Every question of the Technical Context has an answer from the spec, the owner's
 ## R-6: The calibration in the venue format
 
 - **Decision**: `Profile` gains `calibration`, optional in the file (`#[serde(default)]`), written
-  on every save. The default: reference values in the middle, `front_deg` 0, `up_deg` 90 (straight
+  when it differs from the default, so the folders saved by DMX-12 stay byte for byte the same. The default: reference values in the middle, `front_deg` 0, `up_deg` 90 (straight
   out of the base), both axes normal. `Profile::check` refuses non-finite angles, angles outside
   −360..=360 and a reference value beyond the axis, with an error that switches the profile's
   fixtures off. The v1 import gives every profile the default; the import report lists it as a

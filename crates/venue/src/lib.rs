@@ -21,8 +21,8 @@ pub use id::{Id, IdError};
 pub use import_v1::{ImportReport, import_v1};
 pub use problem::{Item, Level, Problem};
 pub use profile::{
-    AngleRange, Axis, Beam, BeamShape, Channel, DarkValue, Function, Kind, NamedRange, Part,
-    PartKind, Profile, ProgramKind, ProgramRange, Source,
+    AngleRange, Axis, AxisDirection, Beam, BeamShape, Calibration, Channel, DarkValue, Function,
+    Kind, NamedRange, Part, PartKind, Profile, ProgramKind, ProgramRange, Source,
 };
 pub use room::{MAX_OUTLINE_POINTS, Point2, Room, Size};
 pub use venue::{Venue, VenueParts};

@@ -10,8 +10,8 @@ use serde_json::{Map, Value};
 
 use crate::folder::Refused;
 use crate::profile::{
-    Axis, Beam, Channel, DarkValue, Function, Kind, NamedRange, Part, PartKind, Profile,
-    ProgramKind, ProgramRange,
+    Axis, Beam, Calibration, Channel, DarkValue, Function, Kind, NamedRange, Part, PartKind,
+    Profile, ProgramKind, ProgramRange,
 };
 use crate::{
     Fixture, Group, Id, Item, Orientation, Point2, Point3, Problem, RawAddress, Room, Size, Venue,
@@ -358,6 +358,12 @@ impl Import {
                 self.report.skip(format!("{path}.{key}"), "unknown field");
             }
         }
+        if kind == Kind::MovingHead {
+            self.report.guess(
+                format!("{path}.calibration"),
+                "calibration: default, enter the real values",
+            );
+        }
         Some(Profile {
             id,
             name: text(v.get("name")),
@@ -373,6 +379,7 @@ impl Import {
             dark,
             program_ranges,
             parts,
+            calibration: Calibration::default(),
         })
     }
 
