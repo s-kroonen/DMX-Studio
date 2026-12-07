@@ -157,16 +157,22 @@ Stack: Rust only, one Cargo workspace ([ADR 0002](docs/decisions/0002-choose-the
 Desktop and browser UI in egui/eframe with glow; control surface in axum.
 
 - **Hardware path.** Only `crates/output` opens the serial port, and it accepts only frames that
-  passed `crates/safety`. No other crate depends on `serialport`, `serial2` or the output crate's
-  internals; the crate graph and `ARCH_CMD` check this (constitution VII, ASR-3).
-- **Supervisor.** `apps/supervisor` stays small and depends only on `crates/output`: it sends
-  blackout when the host stops answering (ASR-11).
+  passed `crates/safety`. Two binaries link `crates/output`: `apps/output` and `apps/supervisor`.
+  No other crate or app depends on `serialport`, `serial2` or the output crate's internals; the
+  crate graph and `ARCH_CMD` check this (constitution VII, ASR-3, ADR 0003).
+- **Output process.** `apps/output` owns the port, runs the output loop and checks every frame the
+  host requests against the limits and zones it holds. It sends blackout when the host stops, its
+  heartbeat is silent for the detection time, or it asks for it. The host (`apps/studio`) reaches
+  the hardware only through the output process and never links `crates/output` or
+  `crates/safety` for writing (ADR 0003).
+- **Supervisor.** `apps/supervisor` stays small and depends only on `crates/output`. It watches
+  the heartbeat of the output process. On a crash or a hang it ends the output process, waits
+  until it has exited, opens the port and sends blackout (ASR-11, ADR 0003).
 - **Errors.** Libraries return typed errors (`thiserror`); binaries add context (`anyhow`). No
   `unwrap` or `expect` outside tests and start-up.
 - **Timing.** The output loop runs on its own thread, without an async runtime or allocation per
   frame.
-- **UI.** egui is pinned to an exact version and upgraded on purpose, one release at a time. The
-  UI never talks to the output crate directly; it goes through the engine.
+- **UI.** egui is pinned to an exact version and upgraded on purpose, one release at a time. The UI never talks to the output process directly; it goes through the engine.
 - **Run it.** `cargo run -p studio` (desktop host), `cargo test`, `scripts/check all`.
 - **Item records.** Work on an item starts with `docs/items/DMX-<n>.md`: goal, scope and acceptance
   criteria come before the change. Its part from "Issue" down is the PR body.
@@ -185,7 +191,9 @@ Cargo.toml        workspace
 crates/           output (DMX4ALL, rate control), safety (limits, zones), engine (show, cues,
                   effects), audio (capture, analysis), venue (model, storage), aim (maths),
                   api (axum, OpenAPI, WebSocket, MCP), ui (egui, desktop and web)
-apps/             studio (desktop host), supervisor (blackout watchdog), web (browser client)
+apps/             studio (desktop host: engine, UI, API), output (port owner: output loop and
+                  safety check), supervisor (blackout watchdog of the output process),
+                  web (browser client)
 docs/             decisions (ADRs), product, research, process, handovers, security exceptions
 scripts/          check, setup, next-version, sync-constitution, tool installers
 .specify/         Spec Kit (templates, extensions, preset); specs/ appears with the first feature
