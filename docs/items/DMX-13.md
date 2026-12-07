@@ -61,6 +61,9 @@ the beam of any pan and tilt is known. The safety check and the 3D view use the 
   when it differs from the default, so the saved folders of DMX-12 stay byte for byte the same.
   The zone test adds a certain-hit test (a zone point at a cell centre inside the cone) and
   compares cosines, which keeps SC-005 under 1 ms.
+- 2026-12-07: CI `security-native` failed: `cargo deny` refuses the path dependency on `venue`
+  without a version as a wildcard. The dependency names version 0.0.0; `deny.toml` stays as it
+  is.
 
 ## Issue
 
