@@ -42,6 +42,82 @@ pub struct Profile {
     pub program_ranges: Vec<ProgramRange>,
     /// Separate cells of one fixture (FR-004).
     pub parts: Vec<Part>,
+    /// How this make points at its reference pan and tilt (DMX-13 FR-013). Left out of the file
+    /// when it is the default, so a venue without calibrations saves the same bytes as before.
+    #[serde(default, skip_serializing_if = "Calibration::is_default")]
+    pub calibration: Calibration,
+}
+
+/// Where the beam of a make points at a reference pan and tilt, relative to the housing: the
+/// front of the housing is the side of the display, `z` points out of the base (DMX-13 FR-013).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Calibration {
+    /// Pan DMX value of the reference, 8 or 16 bit after the axis; missing means the middle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pan_reference: Option<u16>,
+    /// Tilt DMX value of the reference; missing means the middle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tilt_reference: Option<u16>,
+    /// Angle of the beam around the base from the housing front, counterclockwise seen from above
+    /// the base, at the reference.
+    #[serde(default)]
+    pub front_deg: f64,
+    /// Angle of the beam up from the base plane at the reference; 90 is straight out of the base.
+    #[serde(default = "straight_out")]
+    pub up_deg: f64,
+    /// Which way pan turns as its DMX value rises.
+    #[serde(default)]
+    pub pan_direction: AxisDirection,
+    /// Which way tilt turns as its DMX value rises.
+    #[serde(default)]
+    pub tilt_direction: AxisDirection,
+}
+
+/// Whether an axis turns the normal way or mirrored.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AxisDirection {
+    /// Pan counterclockwise seen from above the base, tilt up from the base plane.
+    #[default]
+    Normal,
+    /// The other way.
+    Mirrored,
+}
+
+fn straight_out() -> f64 {
+    90.0
+}
+
+impl Default for Calibration {
+    fn default() -> Self {
+        Self {
+            pan_reference: None,
+            tilt_reference: None,
+            front_deg: 0.0,
+            up_deg: straight_out(),
+            pan_direction: AxisDirection::Normal,
+            tilt_direction: AxisDirection::Normal,
+        }
+    }
+}
+
+impl Calibration {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl Axis {
+    /// The highest DMX value of the axis: 65535 with a fine channel, 255 without.
+    pub fn max_value(&self) -> u16 {
+        if self.fine.is_some() { u16::MAX } else { 255 }
+    }
+
+    /// The middle DMX value, rounded down: 32767 or 127.
+    pub fn middle(&self) -> u16 {
+        self.max_value() / 2
+    }
 }
 
 /// Where a venue's copy of a profile came from.
@@ -262,6 +338,7 @@ impl Profile {
         self.check_channels(&mut reasons);
         self.check_axes(&mut reasons);
         self.check_beam(&mut reasons);
+        self.check_calibration(&mut reasons);
         self.check_dark_and_programs(&mut reasons);
         self.check_parts(&mut reasons);
         reasons
@@ -349,6 +426,31 @@ impl Profile {
         let margin = self.beam.margin_deg;
         if !(0.0..=45.0).contains(&margin) {
             reasons.push(format!("beam margin {margin} degrees is outside 0 to 45"));
+        }
+    }
+
+    fn check_calibration(&self, reasons: &mut Vec<String>) {
+        let c = &self.calibration;
+        for (name, value) in [("front", c.front_deg), ("up", c.up_deg)] {
+            if !(value.is_finite() && (-360.0..=360.0).contains(&value)) {
+                reasons.push(format!(
+                    "calibration {name} {value} degrees is outside -360 to 360"
+                ));
+            }
+        }
+        for (name, reference, axis) in [
+            ("pan", c.pan_reference, &self.pan),
+            ("tilt", c.tilt_reference, &self.tilt),
+        ] {
+            // A profile without the axis ignores its reference (data-model.md).
+            if let (Some(value), Some(axis)) = (reference, axis)
+                && value > axis.max_value()
+            {
+                reasons.push(format!(
+                    "calibration {name} reference {value} is above {}",
+                    axis.max_value()
+                ));
+            }
         }
     }
 
@@ -522,6 +624,7 @@ pub(crate) mod tests {
                 },
             ],
             parts: Vec::new(),
+            calibration: Calibration::default(),
         }
     }
 

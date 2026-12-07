@@ -101,6 +101,7 @@ fn report_lists_skipped_parts_and_guesses() {
     assert_eq!(
         guessed,
         [
+            "fixture_profiles[0].calibration",
             "fixture_profiles[0].channels[11]",
             "fixture_profiles[0].channels[9]",
             "fixture_profiles[0].dark",
@@ -110,9 +111,11 @@ fn report_lists_skipped_parts_and_guesses() {
             "fixture_profiles[2].dark",
             "fixture_profiles[3].channels[1]",
             "fixture_profiles[3].dark",
+            "fixture_profiles[4].calibration",
             "fixture_profiles[4].channels[16]",
             "fixture_profiles[4].dark",
             "fixture_profiles[5].dark",
+            "fixture_profiles[6].calibration",
             "fixture_profiles[6].channels[11]",
             "fixture_profiles[6].channels[12]",
             "fixture_profiles[6].channels[13]",
