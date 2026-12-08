@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
 use proptest::test_runner::TestRunner;
-use venue::{import_v1, load, save};
+use venue::{StoredRule, import_v1, load, save};
 
 const FILES: [&str; 6] = [
     "venue.json",
@@ -150,19 +150,49 @@ fn fuzz_load() {
 }
 
 /// Loads a damaged folder, saves what loaded and loads again: the second load reads the same
-/// parts (FR-012), and the save never loses what it could not read (a backup keeps it).
+/// parts (FR-012), with a missing or unknown zone rule saved as its safe fallback `both`; a save
+/// after a file changed outside the studio keeps the earlier copy as a backup (owner decision of
+/// 2026-12-07).
 fn load_save_load(folder: &Path) {
     let Ok(first) = load(folder) else { return };
+    let edited = first
+        .problems()
+        .iter()
+        .any(|p| p.reason.contains("changed outside the studio"));
+    let backups_before = backups(folder);
     if save(&first, folder).is_err() {
         return;
     }
+    if edited {
+        assert_eq!(
+            backups(folder),
+            backups_before + 1,
+            "a save after a hand edit keeps the earlier copy"
+        );
+    }
     let second =
         load(folder).unwrap_or_else(|e| panic!("a save of a loaded venue does not load: {e}"));
+    let mut expected = first.parts().clone();
+    for zone in expected.zones.iter_mut().flatten() {
+        zone.rule = StoredRule::Known(zone.rule());
+    }
     assert_eq!(
         second.parts(),
-        first.parts(),
+        &expected,
         "a save and a load change the venue"
     );
+}
+
+/// The number of backups next to `folder`.
+fn backups(folder: &Path) -> usize {
+    let prefix = format!("{}.backup-", folder.file_name().unwrap().to_string_lossy());
+    fs::read_dir(folder.parent().unwrap())
+        .unwrap()
+        .filter(|e| {
+            e.as_ref()
+                .is_ok_and(|e| e.file_name().to_string_lossy().starts_with(&prefix))
+        })
+        .count()
 }
 
 /// Arbitrary numbers in the fields that the checks compute with, set across several files at

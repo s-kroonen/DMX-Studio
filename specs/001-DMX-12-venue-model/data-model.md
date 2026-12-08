@@ -112,7 +112,7 @@ edges, no zero-length edge).
 |---|---|---|
 | `id`, `name` | text | |
 | `shape` | `box` `{min, max}` or `prism` `{floor, z_min, z_max}` | non-zero volume |
-| `rule` | `dark`, `keep_out`, `both` | missing or unknown: `both` with a warning (FR-005) |
+| `rule` | `dark`, `keep_out`, `both` | missing or unknown: `both` with a warning (FR-005); a save writes `both`, and the earlier copy stays as a backup (DMX-24) |
 
 ## Import report (v1)
 

@@ -45,9 +45,7 @@ on `dev` and on every branch, with `serde_json` at a version that has no known a
 
 ## Next
 
-- Owner: review and merge the PR to `dev`, and set "Next free number" in `TODO.md` to DMX-24 on
-  `dev` (CI `todo-ids` keeps agent branches from changing it). Then bring `dev` into the open
-  branches (DMX-11, DMX-13) so their `security-native` job passes.
+- None: merged (PR #10). "Next free number" in `TODO.md` stays a person's step (DMX-24).
 
 ## Log
 

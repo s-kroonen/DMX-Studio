@@ -41,12 +41,9 @@ safe state per failure and the `safety` tests by name.
 
 ## Next
 
-- Windows: port `spikes/dmx11/` on `spike/DMX-11-port-owner-hang` (`TerminateProcess`, a hang
-  without `SIGSTOP`, no `/proc`) and run it, 10 runs per failure.
-- Mini-USB, on Fedora and Windows: the spike against the real port, the time to a free port with
-  a pending FTDI write, lights dark on a fixture, no overrun at 44 Hz with 64 channels.
-- `ARCH_CMD` is `none` until DMX-13 sets it; it then also checks that `apps/studio` does not depend
-  on `crates/output`.
+- None: merged (PR #8). The Windows run and the Mini-USB checks of the spike are the `TODO.md`
+  item "Hardware checks of DMX-11 and DMX-13". The `ARCH_CMD` rule that `apps/studio` does not
+  link `crates/output` is part of DMX-14.
 
 ## Log
 

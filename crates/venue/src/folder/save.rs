@@ -8,7 +8,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::files::{read_limited, sha256, to_json, write_synced};
-use super::load::{extra_files, holds_unreadable_files};
+use super::load::{extra_files, needs_backup};
 use super::master::{Entry, FileKind, MASTER, MAX_FILES, Master, parse};
 use super::{FORMAT_VERSION, MAX_FILE_BYTES, SaveError};
 use crate::Venue;
@@ -110,9 +110,10 @@ const VENUE_FILES: [&str; 5] = [
 ];
 
 /// Removes an earlier venue copy, or keeps it as `<name>.backup-<seconds>` when it holds a file
-/// that does not read; gives the backup's path when it keeps one.
+/// that does not read or that changed outside the studio; gives the backup's path when it keeps
+/// one.
 pub(crate) fn retire_copy(copy: &Path, folder: &Path) -> std::io::Result<Option<PathBuf>> {
-    if holds_unreadable_files(copy) {
+    if needs_backup(copy) {
         let backup = backup_name(folder);
         fs::rename(copy, &backup)?;
         sync_parent(folder);

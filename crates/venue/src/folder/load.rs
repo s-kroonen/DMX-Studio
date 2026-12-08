@@ -98,10 +98,12 @@ pub fn load(folder: &Path) -> Result<Venue, Refused> {
     Ok(Venue::build_with(parts, problems))
 }
 
-/// True when a venue copy holds content a load cannot read: `venue.json` itself, or a listed
-/// file that exists but does not read. Such a copy is kept as a backup, never removed, so a
-/// file broken by hand keeps its content (owner decision of 2026-12-06).
-pub(crate) fn holds_unreadable_files(copy: &Path) -> bool {
+/// True when a venue copy holds content a save could change or lose: `venue.json` that does not
+/// read, or a listed file that does not read or that changed outside the studio (its checksum
+/// differs from `venue.json`). Such a copy is kept as a backup, never removed, so a file broken
+/// or edited by hand keeps its content, such as a zone rule the save replaces with `both`
+/// (owner decisions of 2026-12-06 and 2026-12-07).
+pub(crate) fn needs_backup(copy: &Path) -> bool {
     let Ok(bytes) = read_limited(&copy.join(MASTER)) else {
         return true;
     };
@@ -121,7 +123,10 @@ pub(crate) fn holds_unreadable_files(copy: &Path) -> bool {
         .files
         .iter()
         .any(|entry| match read_in_folder(copy, &entry.path) {
-            Ok(bytes) => read_into(&mut scratch, entry.kind, &bytes).is_err(),
+            Ok(bytes) => {
+                sha256(&bytes) != entry.sha256
+                    || read_into(&mut scratch, entry.kind, &bytes).is_err()
+            }
             Err(ReadError::Missing) => false,
             Err(_) => true,
         })
