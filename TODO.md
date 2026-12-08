@@ -29,7 +29,7 @@ so that a new session on another machine continues from the repository alone.
 | DMX-13 | feature | Aim maths: from a point in the room to pan and tilt | done | ai-assist | | `docs/items/DMX-13.md`; spec `specs/002-DMX-13-aim-maths/`; PR 9 |
 | DMX-14 | feature | Safety check and simulated output | todo | ai-assist | | `docs/items/DMX-14.md`; after the aim maths |
 | DMX-15 | feature | Engine: live control of fixtures and groups | todo | ai-assist | | `docs/items/DMX-15.md`; after the safety check |
-| DMX-16 | feature | Desktop UI: windows, fixtures and live control | todo | ai-assist | | `docs/items/DMX-16.md`; docking test after DMX-5, the rest after the engine |
+| DMX-16 | feature | Desktop UI shell: windows, docking and the venue | todo | ai-assist | | `docs/items/DMX-16.md`; `feat/DMX-16-ui-shell`; layout kept between starts |
 | DMX-17 | feature | 3D room view with aiming and zones | todo | ai-assist | | `docs/items/DMX-17.md`; after the desktop UI |
 | DMX-18 | feature | Route around keep-out zones | todo | ai-assist | | `docs/items/DMX-18.md`; after DMX-15 |
 | DMX-19 | chore | Update dev-standard to v0.4.1 | done | ai-assist | | PR 6 |
@@ -50,6 +50,7 @@ so that a new session on another machine continues from the repository alone.
 | DMX-? | chore | Profile check links a zoom channel to an angle range | todo | ai-assist | | DMX-12 quality review: `zoom_gives_an_angle_range` reads back a range the test set; a profile with a zoom channel and one beam angle passes every check (spec US1 scenario 4). Criteria: the rule written in the spec, a check with a test that fails without it |
 | DMX-? | chore | Venue backups: list, keep a limited number, remove on request | todo | ai-assist | | DMX-12 keeps every earlier copy with an unreadable file as `<name>.backup-<seconds>` and never removes one, so they pile up; load removes a complete `.saving` when no earlier save exists. Criteria: a complete `.saving` without an earlier save is kept or restored; the studio lists backups and their reason; a person removes one; a retention rule decided by the owner |
 | DMX-? | chore | Group content a load changes is kept or confirmed before a save | todo | ai-assist | | DMX-12 drops group members that name missing fixtures and replaces a colour that is not `#rrggbb` (warnings, FR-009); the next save writes the changed group. Criteria: the owner decides keep or confirm; a test shows hand-edited group content survives a save |
+| DMX-? | feature | Desktop UI: live control on the simulator | todo | ai-assist | | split from DMX-16 (owner, 2026-12-08); after DMX-15. Criteria: select fixtures and groups and change every role, the output view shows it; a blocked value shows its reason; show mode disables setup; the UI depends on the engine, never on the output crate |
 
 - **Type**: feature, bug, release, chore, docs. **Status**: todo, doing, review, done, dropped.
 - **Time-box**: for research and spike items, how long they may take (`4h`, `2 days`); at the box the

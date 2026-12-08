@@ -1,13 +1,19 @@
-# DMX-16: Desktop UI: windows, fixtures and live control
+# DMX-16: Desktop UI shell: windows, docking and the venue
 
 ## Goal
 
-The operator starts the app, opens a venue, selects lights and controls them on the simulator.
+The operator starts the app, finds the panels where they were last time, opens a venue, edits its
+fixtures and saves it. Live control on the simulator follows in its own item after the engine
+(DMX-15).
 
 ## Scope
 
-- In: `crates/ui`, `apps/studio`: own window frame, docking, patch list, live controls, blackout, output view.
-- Out: 3D view, browser client, UI levels.
+- In: `crates/ui`, `apps/studio`: own window frame, docking and floating windows, the layout kept
+  between starts, the patch list, the fixture properties, a live controls panel without output,
+  a blackout key and button, open, edit and save a venue through `crates/venue`.
+- Out: live control on the simulator, the output view, blocked-value reasons and show mode (the
+  `TODO.md` item "Desktop UI: live control on the simulator", after DMX-15); 3D view (DMX-17);
+  browser client; UI levels.
 
 ## Research
 
@@ -17,23 +23,31 @@ The operator starts the app, opens a venue, selects lights and controls them on 
 
 | Date | Choice | Reason | Decided by |
 |---|---|---|---|
+| 2026-12-08 | This round builds the shell and venue editing as real code, without a docking spike first | docking and windows are tested as the first task of the shell | owner |
+| 2026-12-08 | At the first start the patch list, the fixture properties and the live controls are open | the panels for setting up and trying a venue | owner |
+| 2026-12-08 | The app restores the open windows, their docking and their positions from the last run, as a code editor does | the operator arranges the screen once | owner |
+| 2026-12-08 | The item is split: live control, the output view, blocked-value reasons and show mode move to their own item after DMX-15 | the shell and venue editing can merge before the engine exists | owner |
 
 ## Spec
 
-`specs/<nnn>-ui-shell/`, written with `/speckit-specify` before the code. The criteria below are its input.
+`specs/<nnn>-ui-shell/`, written with `/speckit-specify` before the code. The criteria below are its
+input.
 
 ## Open questions
 
-- Layout: which panels are open at first start?
-- Docking and many windows are untested with egui; this item tests them first and reports before the rest.
+- None.
 
 ## Next
 
-- The docking, windows and forms test can start after DMX-5, on Windows and Fedora. The rest waits for DMX-15.
+- Owner: create `feat/DMX-16-ui-shell` from `dev`; then `/speckit-specify` from this record. The
+  plan names egui, eframe and egui_dock as new dependencies, at exact versions, verified with
+  `scripts/verify-package`.
 
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.
+- 2026-12-08: criteria reviewed by the owner: shell and venue first, first-start panels, layout
+  kept between starts; live control and the output view split off to their own item.
 
 ## Issue
 
@@ -43,15 +57,17 @@ Closes: DMX-16
 
 ## Acceptance criteria
 
-- [ ] Docking, floating windows and forms work on Fedora (Wayland) and Windows — verified by: by hand, first task of the item
-- [ ] Open, edit and save a venue — verified by: UI test
-- [ ] Select fixtures and groups and change every role; the output view shows it — verified by: UI test
+- [ ] Docking, floating windows and forms work on Fedora (Wayland) and Windows — verified by: by
+  hand, first task of the item
+- [ ] At the first start the patch list, the fixture properties and the live controls are open —
+  verified by: UI test
+- [ ] Open windows, their docking and their positions come back after a restart; a missing or
+  broken layout file gives the first-start layout — verified by: UI test
+- [ ] Open, edit and save a venue; load problems are shown — verified by: UI test
 - [ ] Zone protection off is visible at all times and asks for confirmation — verified by: UI test
 - [ ] Blackout is one key and one always visible button — verified by: UI test
-- [ ] A blocked value shows its reason — verified by: UI test
-- [ ] Show mode disables setup — verified by: UI test
 - [ ] The app starts and runs without a network (ASR-8) — verified by: by hand with the network off
-- [ ] The UI depends on the engine, never on the output crate — verified by: `ARCH_CMD`
+- [ ] The UI never depends on the output crate — verified by: `ARCH_CMD`
 
 ## How it was verified
 
