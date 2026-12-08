@@ -26,12 +26,14 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 | 2026-12-08 | This round builds the shell and venue editing as real code, without a docking spike first | docking and windows are tested as the first task of the shell | owner |
 | 2026-12-08 | At the first start the patch list, the fixture properties and the live controls are open | the panels for setting up and trying a venue | owner |
 | 2026-12-08 | The app restores the open windows, their docking and their positions from the last run, as a code editor does | the operator arranges the screen once | owner |
+| 2026-12-08 | Floating panels also open as separate system windows, for a second monitor | the venue laptop can drive a second screen | owner |
+| 2026-12-08 | A second start brings the running app to the front; one app runs at a time | never a second engine or output process | owner |
 | 2026-12-08 | The item is split: live control, the output view, blocked-value reasons and show mode move to their own item after DMX-15 | the shell and venue editing can merge before the engine exists | owner |
 
 ## Spec
 
-`specs/<nnn>-ui-shell/`, written with `/speckit-specify` before the code. The criteria below are its
-input.
+[`specs/003-DMX-16-ui-shell/`](../../specs/003-DMX-16-ui-shell/spec.md), written with
+`/speckit-specify` before the code. The criteria below are its input.
 
 ## Open questions
 
@@ -39,8 +41,7 @@ input.
 
 ## Next
 
-- Owner: create `feat/DMX-16-ui-shell` from `dev`; then `/speckit-specify` from this record. The
-  plan names egui, eframe and egui_dock as new dependencies, at exact versions, verified with
+- Owner reviews the spec; then `/speckit-plan`. The plan names egui, eframe and egui_dock as new dependencies, at exact versions, verified with
   `scripts/verify-package`.
 
 ## Log
@@ -48,6 +49,7 @@ input.
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.
 - 2026-12-08: criteria reviewed by the owner: shell and venue first, first-start panels, layout
   kept between starts; live control and the output view split off to their own item.
+- 2026-12-08: spec written; owner: separate system windows in this item, one app at a time.
 
 ## Issue
 
