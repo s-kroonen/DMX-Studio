@@ -41,9 +41,11 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- `/speckit-implement` from T001; T007 is the owner's window and docking
-  check on Fedora and Windows before the panels. Owner, open: the Rust licence check in
-  `deny.toml` and `SECURITY_NATIVE_CMD` (draft in `specs/003-DMX-16-ui-shell/research.md` R-10).
+- T007, owner: the window and docking check with `cargo run -p studio`, on Fedora (Wayland)
+  and Windows (`specs/003-DMX-16-ui-shell/quickstart.md`, rows FR-001 to FR-003). A pass:
+  `/speckit-implement` continues with T011 (US1); a failure stops the item and reopens C-4.
+- Owner, open: the Rust licence check in `deny.toml` and `SECURITY_NATIVE_CMD` (draft in
+  `specs/003-DMX-16-ui-shell/research.md` R-10).
 
 ## Log
 
@@ -60,6 +62,9 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 - 2026-12-09: `/speckit-analyze`: 10 findings fixed in spec, plan, data model, contract and tasks
   (problems list on every open, new venue asks to save, last venue opened by `StudioUi`, test
   access to the dock, single-instance tests inside the program crate).
+- 2026-12-09: T001 to T006 and T008 to T010 built: `crates/ui` and `apps/studio`, own title bar,
+  dock with placeholder panels, own windows, settings folder, test harness; serde 1.0.230 in the
+  lock file (1.0.229 is yanked). Waits for the owner's window check (T007).
 
 ## Issue
 

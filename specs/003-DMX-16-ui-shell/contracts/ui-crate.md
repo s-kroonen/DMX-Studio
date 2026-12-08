@@ -10,8 +10,9 @@ impl StudioUi {
     /// defaults (first-start layout, Escape) with a notice. Opens the last venue of the layout;
     /// a missing or refused folder gives no venue and a notice naming it (FR-008).
     pub fn new(stored: Stored<'_>, dialogs: Box<dyn Dialogs>) -> StudioUi;
-    /// Draws one frame of every viewport; takes the blackout key first (R-7).
-    pub fn show(&mut self, ctx: &egui::Context);
+    /// Draws one frame of every viewport into the root `Ui` eframe gives; takes the blackout
+    /// key first (R-7).
+    pub fn show(&mut self, ui: &mut egui::Ui);
     /// The layout file to write (`layout.json`, data-model.md).
     pub fn layout_bytes(&self) -> Vec<u8>;
     /// `settings.json` to write after the operator changed a setting, once (FR-020).

@@ -165,4 +165,20 @@ No violations.
 
 ## Departures during build *(dev-standard preset)*
 
-- [none yet]
+- **`StudioUi::show` takes the root `egui::Ui`.** eframe 0.38's `App::ui` hands the app a `Ui`,
+  and panels show inside a `Ui`; the contract's `&egui::Context` is replaced.
+- **egui feature `default_fonts` in `crates/ui`.** The headless tests have no fonts otherwise;
+  eframe enables the same feature in the app.
+- **Window buttons drawn with lines.** egui 0.38's bundled fonts (Ubuntu-Light and a small icon
+  font) have no window symbols; the emoji fonts are an extra feature and a larger binary. Each
+  button carries its accessible name and hover text.
+- **Accessible names checked by `tests/common` instead of the harness.** egui_dock's dividers
+  between docked panels have no name, and egui_kittest's own check has no way to leave a widget
+  out. `common::settle` runs the same check (`unnamed_widgets`) without the dividers, so every
+  widget of this app stays checked.
+- **serde 1.0.229 → 1.0.230 in `Cargo.lock`.** 1.0.229 is yanked (2026-12-08), and
+  `cargo deny check advisories` fails on it, on `dev` as well; the manifests allow 1.0.230.
+- **`tempfile` is not yet a dev dependency of `apps/studio`.** It returns with the
+  single-instance tests (T034); unused, cargo warns about it.
+- **`StudioUi::move_to_own_window` and `own_windows` are public.** The tab menu and the tests
+  move panels through them.

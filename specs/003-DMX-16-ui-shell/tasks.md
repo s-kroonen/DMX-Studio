@@ -31,9 +31,9 @@ folder.
 
 **Purpose**: the two new workspace members and their dependencies
 
-- [ ] T001 Add `"apps/*"` to `members` in `Cargo.toml`; create `crates/ui/Cargo.toml` (workspace package fields and lints; `egui =0.38.0`, `egui_dock =0.23.0` with feature `serde`, `venue` by path, `serde`, `serde_json`, `thiserror` at the DMX-12 versions; dev: `egui_kittest =0.38.0`, `tempfile`) and `apps/studio/Cargo.toml` (`ui` by path, `eframe =0.38.0` with `default-features = false` and the features of research R-2, `rfd =0.18.0`, `anyhow 1.0.105`); run `scripts/verify-package crates <name> <version>` for each new crate (and `anyhow`, new to the workspace) and record the output in the handover
-- [ ] T002 Declare the modules of the plan's structure in `crates/ui/src/lib.rs` (`controls`, `session`, `layout`, `settings`, `dock`, `own_windows`, `shell`, `panels`) and `apps/studio/src/main.rs` (`settings_dir`, `single_instance`, `dialogs`), each an empty file, so `cargo build --locked` passes; commit the updated `Cargo.lock`
-- [ ] T003 Run `scripts/check fast` (formats, clippy, `ARCH_CMD` now that `ui` and `studio` exist) and `cargo deny check advisories bans sources`; list any duplicate-version warnings from `bans` in the handover
+- [X] T001 Add `"apps/*"` to `members` in `Cargo.toml`; create `crates/ui/Cargo.toml` (workspace package fields and lints; `egui =0.38.0`, `egui_dock =0.23.0` with feature `serde`, `venue` by path, `serde`, `serde_json`, `thiserror` at the DMX-12 versions; dev: `egui_kittest =0.38.0`, `tempfile`) and `apps/studio/Cargo.toml` (`ui` by path, `eframe =0.38.0` with `default-features = false` and the features of research R-2, `rfd =0.18.0`, `anyhow 1.0.105`); run `scripts/verify-package crates <name> <version>` for each new crate (and `anyhow`, new to the workspace) and record the output in the handover
+- [X] T002 Declare the modules of the plan's structure in `crates/ui/src/lib.rs` (`controls`, `session`, `layout`, `settings`, `dock`, `own_windows`, `shell`, `panels`) and `apps/studio/src/main.rs` (`settings_dir`, `single_instance`, `dialogs`), each an empty file, so `cargo build --locked` passes; commit the updated `Cargo.lock`
+- [X] T003 Run `scripts/check fast` (formats, clippy, `ARCH_CMD` now that `ui` and `studio` exist) and `cargo deny check advisories bans sources`; list any duplicate-version warnings from `bans` in the handover
 
 ---
 
@@ -44,13 +44,13 @@ folder.
 **⚠️ CRITICAL**: no user story work starts before this phase is done; a failure of T007 stops the
 item and reopens C-4
 
-- [ ] T004 [P] Implement `Panel` (names and first-start places of data-model.md "Panel") and an empty `TabViewer` that shows each panel's name in `crates/ui/src/dock.rs`
-- [ ] T005 [P] Implement the own title bar in `crates/ui/src/shell/title_bar.rs`: drag to move (`ViewportCommand::StartDrag`), double click to maximise and restore, minimise, maximise and restore, close (routed through `StudioUi::may_close`), resize at every edge and corner (`ViewportCommand::BeginResize`); every button with an accessible name (FR-001)
-- [ ] T006 Implement `StudioUi::new` and `StudioUi::show` in `crates/ui/src/lib.rs` with the title bar, an empty top bar and an egui_dock `DockArea` over the four placeholder panels; "Move to own window" in the tab menu and the own-window loop of research R-3 in `crates/ui/src/own_windows.rs`; `apps/studio/src/main.rs` starts eframe with glow, `with_decorations(false)` and minimum inner size 640 × 400 (contracts/ui-crate.md "apps/studio")
+- [X] T004 [P] Implement `Panel` (names and first-start places of data-model.md "Panel") and an empty `TabViewer` that shows each panel's name in `crates/ui/src/dock.rs`
+- [X] T005 [P] Implement the own title bar in `crates/ui/src/shell/title_bar.rs`: drag to move (`ViewportCommand::StartDrag`), double click to maximise and restore, minimise, maximise and restore, close (routed through `StudioUi::may_close`), resize at every edge and corner (`ViewportCommand::BeginResize`); every button with an accessible name (FR-001)
+- [X] T006 Implement `StudioUi::new` and `StudioUi::show` in `crates/ui/src/lib.rs` with the title bar, an empty top bar and an egui_dock `DockArea` over the four placeholder panels; "Move to own window" in the tab menu and the own-window loop of research R-3 in `crates/ui/src/own_windows.rs`; `apps/studio/src/main.rs` starts eframe with glow, `with_decorations(false)` and minimum inner size 640 × 400 (contracts/ui-crate.md "apps/studio")
 - [ ] T007 Window and docking check, by the owner on Fedora (Wayland) and Windows, with `cargo run -p studio`: the quickstart rows FR-001 and FR-002, FR-003 (dock, tab, float, own window on the second monitor, title bar actions, edge resize, Windows snapping). Record the result per system in the handover and `docs/items/DMX-16.md`
-- [ ] T008 [P] Implement `Controls` (data-model.md "Controls": `blackout` false, `zone_protection` true at every start) in `crates/ui/src/controls.rs`
-- [ ] T009 [P] Implement the settings folder per system (contracts/ui-crate.md "Settings folder"; `APPDATA`, `XDG_CONFIG_HOME`, `HOME`) with unit tests over each environment case in `apps/studio/src/settings_dir.rs`
-- [ ] T010 Create the shared test harness in `crates/ui/tests/common/mod.rs`: a `StudioUi` inside an `egui_kittest::Harness`, a fake `Dialogs` that returns queued folders, and a copy of `crates/venue/tests/data/saved-on-linux/papa-kamer` in a `tempfile` folder
+- [X] T008 [P] Implement `Controls` (data-model.md "Controls": `blackout` false, `zone_protection` true at every start) in `crates/ui/src/controls.rs`
+- [X] T009 [P] Implement the settings folder per system (contracts/ui-crate.md "Settings folder"; `APPDATA`, `XDG_CONFIG_HOME`, `HOME`) with unit tests over each environment case in `apps/studio/src/settings_dir.rs`
+- [X] T010 Create the shared test harness in `crates/ui/tests/common/mod.rs`: a `StudioUi` inside an `egui_kittest::Harness`, a fake `Dialogs` that returns queued folders, and a copy of `crates/venue/tests/data/saved-on-linux/papa-kamer` in a `tempfile` folder
 
 **Checkpoint**: the shell runs on both systems; stories can start
 
