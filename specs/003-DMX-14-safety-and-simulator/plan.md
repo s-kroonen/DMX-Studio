@@ -12,7 +12,7 @@ switched-off and unsafe fixtures, and keeps every beam out of zones. Per head it
 and tilt that holds every position the head can have while it moves, tests that box against the
 zones with the aim crate's beam and zone functions, darkens the light before a move that can reach
 a dark zone, and cuts a move short at the edge of a keep-out zone. It latches blackout in two
-stages and refuses built-in programs while zone protection is on. `crates/output` holds the
+stages and refuses built-in programs while zone protection is on for the venue and the fixture. `crates/output` holds the
 `Output` trait, a simulator that records frames and can be slow, fail and disconnect, and an
 `OutputLoop` that reaches blackout at the venue's fault stage within 1 s of a fault. `crates/venue`
 gains the optional fields the check reads: channel limits, head speed, dimmer response time, the
@@ -96,7 +96,8 @@ specs/003-DMX-14-safety-and-simulator/
 crates/venue/src/
 ├── venue.rs             # + VenueParts.safety: SafetySettings
 ├── profile.rs           # + Channel.limit, Profile.motion, Profile.dimmer_response_ms; checks (off value, warning on a dark value other than 0)
-├── fixture.rs           # + Fixture.limits, Fixture.default_wait_ms; check against the profile limit
+├── fixture.rs           # + Fixture.limits, Fixture.default_wait_ms, Fixture.zone_protection; check against the profile limit
+├── import_v1.rs         # v1 imports get the defaults of the new fields
 └── folder/master.rs     # + optional `safety` in venue.json
 
 crates/safety/

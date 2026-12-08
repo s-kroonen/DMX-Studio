@@ -35,7 +35,7 @@ Paths as in plan.md. "data-model.md" below is `specs/003-DMX-14-safety-and-simul
 **Purpose**: The two new crates in the workspace.
 
 - [ ] T001 Create `crates/safety/Cargo.toml` (package `safety`, workspace version, edition, lints; dependencies `venue = { path = "../venue", version = "0.0.0" }`, `aim = { path = "../aim", version = "0.0.0" }`, `thiserror = "2.0.21"`; dev-dependency `proptest = "1.12.0"`) and `crates/safety/src/lib.rs` with the module list of plan.md
-- [ ] T002 [P] Create `crates/output/Cargo.toml` (package `output`; dependencies `safety = { path = "../safety", version = "0.0.0" }`, `thiserror = "2.0.21"`) and `crates/output/src/lib.rs` with the module list of plan.md; confirm `cargo build --workspace --locked` adds only the two workspace packages to `Cargo.lock`
+- [ ] T002 Create `crates/output/Cargo.toml` (package `output`; dependencies `safety = { path = "../safety", version = "0.0.0" }`, `thiserror = "2.0.21"`) and `crates/output/src/lib.rs` with the module list of plan.md; confirm `cargo build --workspace --locked` adds only the two workspace packages to `Cargo.lock`
 - [ ] T003 [P] Add `crates/safety/tests/common/mod.rs`: venue builders (a moving head with pan 540 and tilt 270 and fine channels, a PAR, a head without dimmer or shutter whose dark values are RGB 0, a head with a dimmer dark at 255, a laser), box and prism zone builders with each rule, a fake clock, a simulated head with lag that follows pan and tilt at its own speed per axis and reports the beam at each time (aim `Head::beam`), and `proptest` strategies for requests, zones and mountings
 
 ---
@@ -47,17 +47,17 @@ Paths as in plan.md. "data-model.md" below is `specs/003-DMX-14-safety-and-simul
 
 ### Tests first
 
-- [ ] T004 [P] Add `crates/venue/tests/safety_fields.rs`: round trip of every new field; folders saved by DMX-12 and DMX-13 load and save byte for byte the same; an older file without the fields loads with the defaults; tests `safety_profile_limit_min_above_max_is_an_error`, `safety_fixture_limit_wider_than_profile_switches_fixture_off`, `safety_fixture_limit_on_unknown_channel_switches_fixture_off`, `safety_program_channel_without_off_value_is_an_error`, `safety_motion_speed_zero_or_not_finite_is_an_error`, and a warning test for a dimmer dark value other than 0 (FR-002, FR-025)
+- [ ] T004 [P] Add `crates/venue/tests/safety_fields.rs`: round trip of every new field; folders saved by DMX-12 and DMX-13 load and save byte for byte the same; an older file without the fields loads with the defaults; tests `safety_profile_limit_min_above_max_is_an_error`, `safety_fixture_limit_wider_than_profile_switches_fixture_off`, `safety_fixture_limit_on_unknown_channel_switches_fixture_off`, `safety_program_channel_without_off_value_is_an_error`, `safety_motion_speed_zero_or_not_finite_is_an_error`, `safety_dimmer_response_out_of_range_is_an_error`, `safety_default_wait_out_of_range_is_an_error`, `safety_fixture_limit_channel_twice_is_an_error`, a warning test for a dimmer dark value other than 0, and `safety_protection_off_warns_for_venue_and_fixture` (FR-002, FR-017, FR-025)
 - [ ] T005 [P] Add `crates/output/tests/simulator.rs`: frames and device commands come back in order with their times; `Slow` stamps records later; `Fail` and `Disconnected` return `OutputError` and record nothing (FR-024)
 
 ### Implementation
 
-- [ ] T006 Add `SafetySettings` to `crates/venue/src/venue.rs` (`VenueParts.safety`) and the optional `safety` object to `crates/venue/src/folder/master.rs`, written only when it differs from the default (data-model.md `venue.json safety.zone_protection`, `safety.fault_blackout`; research R-11)
+- [ ] T006 Add `SafetySettings` to `crates/venue/src/venue.rs` (`VenueParts.safety`) and the optional `safety` object to `crates/venue/src/folder/master.rs`, written only when it differs from the default, with a venue warning when `zone_protection` is off (data-model.md `venue.json safety.zone_protection`, `safety.fault_blackout`; research R-11)
 - [ ] T007 [P] Add `Channel.limit`, `Profile.motion` and `Profile.dimmer_response_ms` with `Profile::check` rules, the off value of a program channel and the warning for a dimmer or shutter dark value other than 0, in `crates/venue/src/profile.rs` (data-model.md `Profile channel.limit.min`, `.limit.max`, `Profile.motion.pan_deg_per_s`, `.motion.tilt_deg_per_s`, `Profile.dimmer_response_ms`; research R-9, R-10); add a public `Profile::program_off_value(channel)` for the check
-- [ ] T008 Add `Fixture.limits` and `Fixture.default_wait_ms` with the check against the profile limit in `crates/venue/src/fixture.rs` and `crates/venue/src/venue.rs`, so a bad limit puts the fixture in `off` (data-model.md `Fixture.limits`, `Fixture.default_wait_ms`); give v1 imports the defaults in `crates/venue/src/import_v1.rs`; T004 passes
+- [ ] T008 Add `Fixture.limits`, `Fixture.default_wait_ms` and `Fixture.zone_protection` with the check against the profile limit in `crates/venue/src/fixture.rs` and `crates/venue/src/venue.rs`, so a bad limit puts the fixture in `off`, and a fixture warning when `zone_protection` is off (data-model.md `Fixture.limits`, `Fixture.default_wait_ms`, `Fixture.zone_protection`); give v1 imports the defaults in `crates/venue/src/import_v1.rs`; T004 passes
 - [ ] T009 [P] Add `Millis`, `Request` and `CheckedFrame` (private field, `slots()`, constructors visible only inside the crate) in `crates/safety/src/frame.rs` (data-model.md `CheckedFrame`, `Request`, `Millis`; research R-1, R-2)
-- [ ] T010 [P] Add `Report`, `Entry`, `Reason` and `Cause` in `crates/safety/src/report.rs`, the report with capacity 512 and cleared each frame (data-model.md `Report`, `Entry`, `Reason`, `Cause`)
-- [ ] T011 Add the per-venue tables in `crates/safety/src/tables.rs`: per fixture its slots, `aim::Head` (or the cause when `Head::new` fails), dark values, program ranges and off values, limits per slot (fixture limit, else profile limit, else 0 to 255), and whether it has output (`Venue::has_output`) (research R-8, R-12)
+- [ ] T010 [P] Add `Report`, `Entry`, `Reason` and `Cause` in `crates/safety/src/report.rs`, the report with capacity 512 and cleared each frame, `Entry.fixture` empty for a slot without a fixture (data-model.md `Report`, `Entry.fixture`, `Reason`, `Cause`)
+- [ ] T011 Add the per-venue tables in `crates/safety/src/tables.rs`: per slot its fixture or none; per fixture its slots, `aim::Head` (or the cause when `Head::new` fails), dark values, program ranges and off values, limits per slot (fixture limit, else profile limit, else 0 to 255), and whether it has output (`Venue::has_output`) (research R-8, R-12)
 - [ ] T012 Add the `SafetyCheck` skeleton in `crates/safety/src/check.rs` and `crates/safety/src/lib.rs`: `new`, `update_venue`, `check` returning the request unchanged except for fixtures without output, and a time that steps back counting as the last time (contract)
 - [ ] T013 Add the `Output` trait and `OutputError` in `crates/output/src/lib.rs`, and `Simulator`, `Mode` and `Record` in `crates/output/src/simulator.rs` (data-model.md `Output`, `OutputError`, `Simulator`, `Record`, `Mode`); T005 passes
 
@@ -76,11 +76,11 @@ compile.
 ### Tests for User Story 1
 
 - [ ] T014 [P] [US1] Add two `compile_fail` doc tests to `crates/output/src/lib.rs`: a `CheckedFrame` struct literal, and a frame made from bytes with no constructor that exists; each with a passing twin that differs only in the forbidden line (FR-001)
-- [ ] T015 [P] [US1] Add `crates/safety/tests/limits_safety.rs`: `safety_values_stay_within_profile_and_fixture_limits` (property, 10,000 cases, SC-002), `safety_switched_off_fixture_gets_dark_values`, `safety_unknown_fixture_or_missing_profile_is_dark`, `safety_pan_beyond_axis_is_unsafe_and_dark`, `safety_head_that_aim_refuses_is_dark`; each checks the report entry (FR-002, FR-003, FR-004)
+- [ ] T015 [P] [US1] Add `crates/safety/tests/limits_safety.rs`: `safety_values_stay_within_profile_and_fixture_limits` (property, 10,000 cases, SC-002), `safety_switched_off_fixture_gets_dark_values`, `safety_missing_profile_is_dark`, `safety_pan_beyond_axis_is_unsafe_and_dark`, `safety_mounting_value_not_finite_is_dark` (a mounting that `aim::Head::new` refuses), `safety_slot_without_fixture_stays_zero` (property, any value on unpatched slots), `safety_unknown_zone_rule_sends_only_dark_values`; each checks the report entry (FR-002, FR-003, FR-004)
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] In `crates/safety/src/check.rs`, apply in order: fixtures without output to their dark values (`Reason::FixtureOff`), unsafe causes to dark (`Reason::Unsafe`), then clamping to the slot limits (`Reason::Limit`), with a report entry for each change (data-model.md `Entry.requested`, `Entry.sent`, `Entry.reason`); T014 and T015 pass
+- [ ] T016 [US1] In `crates/safety/src/check.rs`, apply in order: slots without a fixture to 0 (`Reason::Unpatched`), fixtures without output to their dark values (`Reason::FixtureOff`), unsafe causes to dark (`Reason::Unsafe`), then clamping to the slot limits (`Reason::Limit`), with a report entry for each change (data-model.md `Entry.requested`, `Entry.sent`, `Entry.reason`); T014 and T015 pass
 
 **Checkpoint**: US1 complete; the frame type and the limits hold.
 
@@ -104,7 +104,7 @@ positions in keep-out zones.
 
 - [ ] T021 [US2] Add `PanTiltBox`, the union of boxes and the travel time in `crates/safety/src/region.rs` (data-model.md `PanTiltBox`; research R-3: slowest speed, default wait scaled by the fraction of the range, plus one update)
 - [ ] T022 [US2] Add the region-against-zone test in `crates/safety/src/region.rs`: subdivision with the widened beam, fixed stack, hit on small cell, half-angle of 90 degrees or more, or depth limit (research R-4); only `aim::beam_hits_zone` decides a cell (FR-026); T020 passes
-- [ ] T023 [US2] Add the effective rule per fixture and zone in `crates/safety/src/tables.rs`: `both` keeps out and darkens, no dark value on a dimmer or shutter turns `dark` into `both` (data-model.md `Rule.keep_out`, `Rule.dark`; research R-5)
+- [ ] T023 [US2] Add the effective rule per fixture and zone in `crates/safety/src/tables.rs`: `both` keeps out and darkens, no dark value on a dimmer or shutter turns `dark` into `both`, and zone protection off for the venue or the fixture gives no rule (data-model.md `Rule.keep_out`, `Rule.dark`; research R-5)
 - [ ] T024 [US2] Add `HeadState` and its transitions in `crates/safety/src/head.rs`: unknown, moving, settled; dark before moving until `dark_since + dimmer_response`, pan and tilt held meanwhile; light back only when settled and clear of dark zones; no way out; a head without pan and tilt as a one-point region (data-model.md `HeadState.region`, `.target`, `.settled_at`, `.dark_since`, `.held`; research R-7)
 - [ ] T025 [US2] Add the keep-out cut in `crates/safety/src/keep_out.rs`: binary search of 16 steps along the direct pan and tilt line for the furthest point whose box from the current region misses every keep-out zone (research R-6)
 - [ ] T026 [US2] Wire zones into `crates/safety/src/check.rs` after the limits: per fixture with pan and tilt, convert slots to degrees (`Head::to_degrees`), cut keep-out moves, update the head state, write the held or cut pan and tilt back as DMX values (`Head::to_dmx`), darken as the state requires, and report `DarkZone`, `KeepOut`, `Moving`, `PositionUnknown` or `NoWayOut`; zone tests only for heads whose region changed (research R-12); T017, T018 and T019 pass
@@ -122,13 +122,13 @@ back.
 
 ### Tests for User Story 3
 
-- [ ] T027 [P] [US3] Add `crates/safety/tests/blackout_safety.rs`: `safety_normal_blackout_sets_dark_and_program_off_values`, `safety_hard_blackout_is_zero_except_non_zero_dark_values` (a dimmer dark at 255 stays 255), `safety_no_lit_value_during_blackout`, `safety_hard_blackout_release_makes_positions_unknown` (FR-020, FR-021, FR-023)
+- [ ] T027 [P] [US3] Add `crates/safety/tests/blackout_safety.rs`: `safety_normal_blackout_sets_dark_and_program_off_values`, `safety_hard_blackout_is_zero_except_non_zero_dark_values` (a dimmer dark at 255 stays 255), `safety_no_lit_value_during_blackout`, `safety_hard_blackout_release_makes_positions_unknown`, `safety_source_returned_lifts_only_normal_blackout_from_stopped_source` (FR-020, FR-021, FR-023)
 - [ ] T028 [P] [US3] Add `crates/output/tests/faults_safety.rs`: `safety_new_venue_output_failure_reaches_hard_blackout_within_1s`, `safety_disconnect_reaches_blackout_after_reconnect_first`, `safety_stopped_source_reaches_venue_stage_within_1s`, `safety_hard_blackout_sends_device_command_after_frame`, `safety_normal_blackout_from_stopped_source_lifts_when_requests_return`, `safety_hard_or_output_fault_blackout_waits_for_operator`; times on the fake clock (FR-021, FR-022, FR-023, SC-003)
 
 ### Implementation for User Story 3
 
-- [ ] T029 [US3] Add the blackout latch in `crates/safety/src/blackout.rs` and `SafetyCheck::blackout`, `release`, `blackout_stage`, `fault_stage`: normal and hard frames, the cause of the latch, release rules, positions unknown after a hard release (data-model.md `Stage`, blackout latch; research R-10); `check` returns the blackout frame while latched (`Reason::Blackout`); T027 passes
-- [ ] T030 [US3] Add `OutputLoop` in `crates/output/src/output_loop.rs`: `request`, `tick`, the source timeout of 250 ms, blackout at the venue's fault stage on a send error, a disconnect or a stopped source, a retry every tick, `device_blackout` after a hard frame, and the lift of a normal blackout from a stopped source at the next request (data-model.md `OutputLoop.last_request`, `OutputLoop.source_timeout`); T028 passes
+- [ ] T029 [US3] Add the blackout latch in `crates/safety/src/blackout.rs` and `SafetyCheck::blackout`, `release`, `source_returned`, `blackout_stage`, `fault_stage`: normal and hard frames, the trigger of the latch (data-model.md `Trigger`), release rules, positions unknown after a hard release (data-model.md `Stage`, blackout latch; research R-10); `check` returns the blackout frame while latched (`Reason::Blackout`); T027 passes
+- [ ] T030 [US3] Add `OutputLoop` in `crates/output/src/output_loop.rs`: `request` (the latest request before a tick wins, with a unit test), `tick`, the source timeout of 250 ms, blackout at the venue's fault stage on a send error or a disconnect (`Trigger::OutputFault`) or a stopped source (`Trigger::SourceStopped`), a retry every tick, `device_blackout` after a hard frame, and `source_returned` at the next request after a stopped source (data-model.md `OutputLoop.last_request`, `OutputLoop.source_timeout`); T028 passes
 
 **Checkpoint**: US3 complete; every fault ends in blackout within 1 s on the simulator.
 
@@ -143,11 +143,11 @@ program runs.
 
 ### Tests for User Story 4
 
-- [ ] T031 [P] [US4] Add `crates/safety/tests/programs_safety.rs`: `safety_program_runs_without_zones`, `safety_program_refused_with_zones_and_protection_on`, `safety_program_runs_with_protection_off`, `safety_remote_cannot_switch_protection_off`, `safety_protection_on_by_default`, `safety_limits_and_blackout_stay_active_with_protection_off`, `safety_protection_on_stops_programs_and_darkens_until_certain`, `safety_added_zone_stops_programs_and_darkens_until_certain` (FR-017, FR-018, FR-019)
+- [ ] T031 [P] [US4] Add `crates/safety/tests/programs_safety.rs`: `safety_program_runs_without_zones`, `safety_program_refused_with_zones_and_protection_on`, `safety_program_runs_with_protection_off`, `safety_remote_cannot_switch_protection_off`, `safety_protection_on_by_default`, `safety_limits_and_blackout_stay_active_with_protection_off`, `safety_protection_on_stops_programs_and_darkens_until_certain`, `safety_added_zone_stops_programs_and_darkens_until_certain`, `safety_fixture_protection_off_ignores_zones_for_that_fixture_only`, `safety_program_runs_on_fixture_with_protection_off`, `safety_remote_cannot_switch_fixture_protection_off`, `safety_venue_protection_off_lifts_keep_out_of_fixture_without_dimmer`, `safety_fixture_protection_on_stops_its_program` (FR-013, FR-017, FR-018, FR-019)
 
 ### Implementation for User Story 4
 
-- [ ] T032 [US4] Add program handling and zone protection in `crates/safety/src/programs.rs` and `SafetyCheck::set_zone_protection`: a `program` or `movement` value refused with zones and protection on (off value, `Reason::ProgramRefused`); zone rules skipped with protection off while limits and blackout stay; switching on, or `update_venue` with a new zone, sets program channels to their off values and every position to unknown (data-model.md `Origin`; venue.json `safety.zone_protection`; research R-9); T031 passes
+- [ ] T032 [US4] Add program handling and zone protection in `crates/safety/src/programs.rs` and `SafetyCheck::set_zone_protection(scope, on, origin)`: a `program` or `movement` value refused with zones and protection on for the venue and the fixture (off value, `Reason::ProgramRefused`); zone rules skipped for the venue or the fixture with protection off while limits and blackout stay; switching on, or `update_venue` with a new zone, sets the program channels it concerns to their off values and those positions to unknown (data-model.md `Origin`, `Scope`; venue.json `safety.zone_protection`, `Fixture.zone_protection`; research R-9); T031 passes
 
 **Checkpoint**: every story complete.
 
@@ -168,7 +168,7 @@ program runs.
 
 ## Dependencies & Execution Order
 
-- **Setup (T001–T003)** first; T002 needs T001.
+- **Setup (T001–T003)** first; T002 needs T001; T003 can run beside T002.
 - **Foundational (T004–T013)** blocks every story: T006 and T007 before T008; T009 and T010 before
   T011; T011 before T012; T009 before T013.
 - **US1 (T014–T016)** after the foundation.

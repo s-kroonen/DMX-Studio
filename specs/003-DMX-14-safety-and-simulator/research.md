@@ -66,9 +66,11 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
 - **Decision**: for each fixture the check computes the effective rule of each zone: `keep_out`
   and `both` keep out; `dark` keeps the light off; `both` adds dark. A fixture whose profile has
   no dark value on a `dimmer` or `shutter` channel turns every `dark` zone into `both` (FR-013);
-  the venue cannot switch that off, because it follows from the profile. Overlapping zones apply
-  every rule that touches the region (FR-007).
-- **Rationale**: the owner's choices of 2026-12-01 and 2026-12-08 in `docs/items/DMX-14.md`.
+  no fixture or zone setting changes that, because it follows from the profile. Zone protection off
+  for the venue or for a fixture sets every rule of that fixture to none, keep out included
+  (FR-017). Overlapping zones apply every rule that touches the region (FR-007).
+- **Rationale**: the owner's choices of 2026-12-01, 2026-12-08 and 2026-12-09 in
+  `docs/items/DMX-14.md`: the operator decides, the studio sets the safest default and warns.
 
 ## R-6: A target in or across a keep-out zone
 
@@ -110,20 +112,23 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
 ## R-9: Built-in programs and zone protection
 
 - **Decision**: a requested value inside a `program_ranges` entry of kind `program` or `movement`
-  starts a program; with zones in the venue and zone protection on, the check replaces it with the
-  channel's off value and reports the refusal (FR-018). A value in a `reset` range marks the
-  position unknown (R-3). Switching protection on, or a venue update that adds a zone, sets every
-  program channel to its off value and every head's region to unknown (FR-019).
+  starts a program; with zones in the venue and zone protection on for the venue and the fixture,
+  the check replaces it with the channel's off value and reports the refusal (FR-018). A value in
+  a `reset` range marks the position unknown (R-3). Switching protection on, or a venue update
+  that adds a zone, sets the program channels it concerns to their off values and those heads'
+  regions to unknown (FR-019).
 - **Off value of a program channel**: the channel default when it lies outside every program
   range; otherwise the lowest value outside every range of that channel; when none exists the
   profile check reports an error and the fixture has no output.
-- **Who switches protection**: `set_zone_protection(on, origin)` with `Origin::Host` or
-  `Origin::Remote`; switching off from `Remote` is refused. The API (later item) passes `Remote`
+- **Who switches protection**: `set_zone_protection(scope, on, origin)` with `Scope::Venue` or
+  `Scope::Fixture(id)`, and `Origin::Host` or `Origin::Remote`; switching off from `Remote` is
+  refused. The venue check warns about the venue and every fixture with protection off. The API (later item) passes `Remote`
   for every network client (FR-017).
 
 ## R-10: Blackout stages and faults
 
-- **Decision**: `SafetyCheck::blackout(stage)` latches a blackout until `release()`. Normal: dark
+- **Decision**: `SafetyCheck::blackout(stage, trigger)` latches a blackout until `release()`; the
+  trigger (`Operator`, `OutputFault`, `SourceStopped`) stays with the latch. Normal: dark
   values and program off values on every patched fixture, positions held. Hard: all 512 slots 0,
   except patched dimmer and shutter channels whose dark value is not 0, which get that value; the
   output loop sends the device blackout command after the frame (FR-020, FR-021). The supervisor
@@ -133,7 +138,7 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
   venue's fault stage, and each later update retries until a frame goes out (FR-022). Blackout wins
   over every request (FR-023).
 - **Release** (owner, 2026-12-08): a normal blackout caused by a stopped source lifts by itself
-  once requests come back; a hard blackout, and a blackout after a send error or a disconnect, wait
+  once requests come back (`source_returned()`, called by the output loop); a hard blackout, and a blackout after a send error or a disconnect, wait
   for the operator. After a hard blackout every head's position is unknown, because 0 on pan and
   tilt moved it.
 - **Profile warning**: a dimmer or shutter channel whose dark value is not 0 gets a warning, because
@@ -144,7 +149,8 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
 - **Decision**: `venue.json` gains an optional `safety` object, `{zone_protection: bool,
   fault_blackout: "hard" | "normal"}`, written only when it differs from the default (protection on,
   hard). Profiles gain the optional `limit` per channel, `motion: {pan_deg_per_s,
-  tilt_deg_per_s}` and `dimmer_response_ms`; fixtures gain `limits` and `default_wait_ms`. All are
+  tilt_deg_per_s}` and `dimmer_response_ms`; fixtures gain `limits`, `default_wait_ms` and
+  `zone_protection`. All are
   `#[serde(default)]` and skipped when default, so the folders saved by DMX-12 and DMX-13 stay byte
   for byte the same and the format version stays 1 (as DMX-13 R-6). An older build refuses a file
   with the new fields (`deny_unknown_fields`), which is the safe failure.

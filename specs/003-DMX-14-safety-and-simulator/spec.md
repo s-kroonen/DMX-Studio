@@ -36,9 +36,12 @@ code that tries to build a frame without the check does not compile.
 2. **Given** a fixture that the venue has switched off (a faulty profile, a patch overlap),
    **When** a request sets its dimmer to full, **Then** the frame holds the dark values of that
    fixture.
-3. **Given** a request with a not-a-number pan or a fixture without a profile, **When** it passes
-   the check, **Then** that fixture is dark in the frame and the report names the reason.
-4. **Given** code outside the safety check that builds a frame for an output, **When** the
+3. **Given** a mounting or profile value that is not a finite number, or a fixture without a
+   profile, **When** a request passes the check, **Then** that fixture is dark in the frame and the
+   report names the reason.
+4. **Given** a request with a value on a slot that belongs to no fixture, **When** it passes the
+   check, **Then** that slot is 0 in the frame and the report names the slot.
+5. **Given** code outside the safety check that builds a frame for an output, **When** the
    workspace builds, **Then** the build fails.
 
 ---
@@ -69,7 +72,8 @@ be inside a dark zone, and no frame sends a position that brings the beam inside
 4. **Given** overlapping dark and keep-out zones, **When** a beam can reach both, **Then** the
    keep-out rule and the dark rule both apply.
 5. **Given** a fixture whose profile has no dimmer or shutter, **When** any zone exists, **Then**
-   every zone acts as keep out for that fixture and the operator cannot switch that off.
+   every zone acts as keep out for that fixture; no fixture setting turns it into dark, and only
+   zone protection off for the venue or for that fixture lifts it (story 4).
 6. **Given** a head whose current beam is inside a keep-out zone and no lit position is safe,
    **When** the check runs, **Then** the light goes dark first and moves only after that.
 7. **Given** a fixture with a slow dimmer, **When** a move reaches a dark zone, **Then** the dark
@@ -99,14 +103,16 @@ commands the simulator received, with their times.
 
 1. **Given** a light running a built-in program, **When** normal blackout runs, **Then** its
    dimmer, shutter and program channels hold their off values.
-2. **Given** any frame, **When** hard blackout runs, **Then** every channel of the universe is 0
-   and the device blackout command follows.
+2. **Given** any frame, **When** hard blackout runs, **Then** every channel of the universe is 0,
+   except a dimmer or shutter channel whose dark value is not 0 (scenario 8), and the device
+   blackout command follows.
 3. **Given** a new venue, **When** the simulated output fails, **Then** hard blackout reaches the
    simulator within 1 s.
 4. **Given** a venue set to normal blackout on a fault, **When** the request source stops,
    **Then** normal blackout reaches the simulator within 1 s.
 5. **Given** blackout is active, **When** any source asks for a lit value, **Then** the frame
-   stays dark until the operator releases blackout.
+   stays dark until blackout is released: by the operator, or, for a normal blackout after a
+   stopped source, by the requests coming back (scenario 6).
 6. **Given** normal blackout after the request source stopped, **When** requests come back,
    **Then** blackout lifts by itself and the requests go through the check.
 7. **Given** hard blackout after the request source stopped, **When** requests come back,
@@ -119,14 +125,18 @@ commands the simulator received, with their times.
 ### User Story 4 - Zone protection and built-in programs (Priority: P2)
 
 Built-in programs run on the light itself, outside the control of the studio, so the check cannot
-keep their beams out of zones. With zones in the venue they run only when a person on the host
-switches zone protection off for the venue. Channel limits and blackout stay active either way.
+keep their beams out of zones. Zone protection is on for the venue and for every fixture by
+default. A person on the host can switch it off for the venue, which ignores every zone for every
+fixture, or for one fixture, which ignores every zone for that fixture. The choice belongs to the
+operator; the studio sets the safest default and warns about every deviation. With zones in the
+venue, a program runs on a fixture only when protection is off for the venue or for that fixture.
+Channel limits and blackout stay active either way.
 
 **Why this priority**: Built-in programs are common on cheap fixtures; the rule makes the trade-off
 explicit and keeps the default safe.
 
-**Independent Test**: Start programs with and without zones and with protection on and off; switch
-protection on or add a zone while programs run.
+**Independent Test**: Start programs with and without zones and with protection on and off, for
+the venue and per fixture; switch protection on or add a zone while programs run.
 
 **Acceptance Scenarios**:
 
@@ -135,8 +145,15 @@ protection on or add a zone while programs run.
    refused and the reason names zone protection.
 3. **Given** a running program, **When** protection is switched on or a zone is added, **Then** the
    program stops and the light stays dark until its position is certain.
-4. **Given** a new venue, **When** it is created, **Then** zone protection is on; only a request
-   from the host switches it off.
+4. **Given** a new venue or a new fixture, **When** it is created, **Then** zone protection is on;
+   only a request from the host switches it off.
+5. **Given** zones in the venue and zone protection off for one fixture, **When** that fixture
+   aims into a zone, **Then** no zone rule acts on it, a program may run on it, and every other
+   fixture keeps its zone rules.
+6. **Given** zone protection off for the venue, **When** a fixture without a dimmer or shutter aims
+   into a zone, **Then** no zone rule acts on it, keep out included.
+7. **Given** zone protection off for the venue or for a fixture, **When** the venue is checked,
+   **Then** a warning names the venue or the fixture.
 
 ---
 
@@ -165,8 +182,8 @@ output report each one.
   the check sends only dark values.
 - A head whose possible path touches a dark zone at the very start of a move: dark before the
   first pan or tilt change.
-- A request for a fixture that is not in the venue: refused with the reason; nothing goes out for
-  it.
+- A request value on a slot that belongs to no fixture: the slot is 0 and the report names it;
+  a light patched there without a fixture in the venue gets nothing.
 - A beam test that cannot decide hit or miss: a hit (DMX-13, FR-008).
 - A program channel value inside a program range on a light with zones and protection on: refused
   like starting a program.
@@ -188,9 +205,10 @@ output report each one.
   NOT widen them. Without limits a channel has its full range. A fixture limit outside the profile
   limit is an error in the fixture, and the fixture has no output.
 - **FR-003**: A fixture the venue has switched off MUST get its dark values in every frame.
-- **FR-004**: An unknown position, a value that is not a finite number in range, a missing profile
-  or a fixture not in the venue MUST count as unsafe: the fixture is dark and the report names the
-  reason.
+- **FR-004**: An unknown position, a mounting or profile value that is not a finite number in
+  range, or a missing profile MUST count as unsafe: the fixture is dark and the report names the
+  reason. A slot that belongs to no fixture MUST be 0 in every frame, and a request value on it
+  MUST appear in the report.
 - **FR-005**: For a dark zone, every frame in which the beam can be inside MUST have the light off;
   the light returns only when the beam is surely out.
 - **FR-006**: For a keep-out zone, no frame MUST send a position that brings the beam inside, lit
@@ -209,18 +227,22 @@ output report each one.
   reached the commanded position: the travel time from the head speed of the profile, or the
   default wait of the fixture when the profile has no head speed.
 - **FR-013**: A fixture whose profile has no dimmer or shutter MUST treat every zone as keep out;
-  the setting MUST NOT be switchable off.
+  no fixture or zone setting MUST turn that into dark. Only zone protection off for the venue or
+  for that fixture lifts it (FR-017).
 - **FR-014**: When no lit position is safe, the light MUST go dark first and move only after that.
 - **FR-015**: The check MUST NOT trust a route from a route planner: a route that brings the beam
   into a keep-out zone is stopped or dark.
 - **FR-016**: Each frame MUST carry a report of every value the check changed, with the fixture,
   the zone or limit, and the reason.
-- **FR-017**: Zone protection MUST be on for a new venue; only a request from the host switches it
-  off; channel limits and blackout MUST stay active with protection off.
-- **FR-018**: A built-in program MUST start only when the venue has no zones or zone protection is
-  off; otherwise it is refused with the reason.
-- **FR-019**: Switching protection on, or adding a zone, MUST stop running programs and keep those
-  lights dark until their position is certain.
+- **FR-017**: Zone protection exists for the venue and for each fixture, and MUST be on for a new
+  venue and a new fixture; only a request from the host switches it off. Off for the venue, no
+  zone rule acts on any fixture; off for a fixture, no zone rule acts on that fixture. Channel
+  limits and blackout MUST stay active with protection off. The venue check MUST warn about the
+  venue and every fixture with protection off.
+- **FR-018**: A built-in program MUST start on a fixture only when the venue has no zones, or zone
+  protection is off for the venue or for that fixture; otherwise it is refused with the reason.
+- **FR-019**: Switching protection on, for the venue or a fixture, or adding a zone, MUST stop the
+  running programs it concerns and keep those lights dark until their position is certain.
 - **FR-020**: Normal blackout MUST set the dimmer, the shutter and the program channels of every
   fixture to their off values.
 - **FR-021**: Hard blackout MUST set every channel of the universe to 0, except a dimmer or
@@ -234,9 +256,9 @@ output report each one.
   itself when requests come back; every other fault waits for the operator.
 - **FR-024**: The simulator MUST record every frame and device command in order with its time, and
   MUST be able to be slow, fail and disconnect on request.
-- **FR-025**: The channel limits of profiles and fixtures, the zone protection setting, the blackout stage for faults, the head speed of a
-  profile, the dimmer response time of a profile and the default wait of a fixture MUST be saved
-  and loaded with the venue.
+- **FR-025**: The channel limits of profiles and fixtures, the zone protection of the venue and
+  of each fixture, the blackout stage for faults, the head speed of a profile, the dimmer response
+  time of a profile and the default wait of a fixture MUST be saved and loaded with the venue.
 - **FR-026**: The check MUST use the beam and zone functions of the aim maths (DMX-13); no second
   zone test exists.
 
@@ -250,7 +272,8 @@ output report each one.
 - **Head state**: last commanded position, whether it is certain, and the time it is surely
   reached.
 - **Blackout stage**: normal or hard; the venue setting for faults, hard by default.
-- **Zone protection**: on or off per venue, on by default.
+- **Zone protection**: on or off for the venue and per fixture, on by default; off means no zone
+  rule acts.
 - **Channel limits**: minimum and maximum per channel; defaults in the profile, narrowed per
   fixture, never widened.
 - **Head speed and dimmer response time**: per profile, optional.
@@ -280,8 +303,8 @@ output report each one.
   process; that process, the supervisor and the DMX4ALL driver are later items. The device
   blackout command is tested on the simulator only.
 - The new stored values (FR-025) extend the venue format of DMX-12; an older venue file without
-  them loads with the defaults: protection on, hard blackout on a fault, no head speed, no dimmer
-  response time.
+  them loads with the defaults: protection on for the venue and every fixture, hard blackout on a
+  fault, no head speed, no dimmer response time.
 - Default wait of a fixture without a head speed: 3 s; the operator changes it per fixture once
   measured on the real head.
 - Without a dimmer response time in the profile, the dark value goes out one update before the
@@ -295,6 +318,8 @@ output report each one.
 - The route around a keep-out zone is DMX-18; until it exists, the head stops before the zone.
 - The two DMX-12 profile bugs (unknown v1 `fixture_type`, contradictory profile values) are
   separate items after this one (owner, 2026-12-08).
+- The supervisor's blackout (0 on every slot and the device command, FR-021) is built with the
+  supervisor, a later item; this item tests the output process side on the simulator.
 
 ## Proof *(mandatory, dev-standard preset)*
 
@@ -303,7 +328,7 @@ output report each one.
 | FR-001 | compile-fail test: a frame built outside the check does not compile; `ARCH_CMD` | test |
 | FR-002 | property test tagged `safety`: random values stay within the profile and fixture limits; a fixture limit wider than the profile limit is an error and the fixture has no output | test |
 | FR-003 | test tagged `safety`: a switched-off fixture gets its dark values for any request | test |
-| FR-004 | tests tagged `safety`: unknown position, not-a-number, missing profile and unknown fixture give a dark fixture and the reason | test |
+| FR-004 | tests tagged `safety`: unknown position, a mounting value that is not a finite number and a missing profile give a dark fixture and the reason; a slot without a fixture stays 0 and is reported | test |
 | FR-005 | property test tagged `safety`: dark zones on simulated heads with lag | test |
 | FR-006 | property test tagged `safety`: keep-out zones, lit and dark | test |
 | FR-007 | property test tagged `safety`: "both" and overlapping zones give the strictest result | test |
@@ -312,12 +337,12 @@ output report each one.
 | FR-010 | test tagged `safety`: a target in a keep-out zone stops at the closest edge, with the zone named | test |
 | FR-011 | test tagged `safety`: a slow dimmer on a simulated head is off before the beam reaches a dark zone | test |
 | FR-012 | test tagged `safety`: start-up and reset stay dark for the travel time, and for the default wait without a head speed | test |
-| FR-013 | test tagged `safety`: a fixture without a dimmer or shutter treats every zone as keep out; the setting cannot be switched off | test |
+| FR-013 | tests tagged `safety`: a fixture without a dimmer or shutter treats every zone as keep out; only protection off for the venue or the fixture lifts it | test |
 | FR-014 | test tagged `safety`: no lit safe position, dark before any move | test |
 | FR-015 | test tagged `safety`: a planted wrong route is stopped or dark | test |
 | FR-016 | unit test: the report names the fixture, the zone or limit and the reason | test |
-| FR-017 | test tagged `safety`: protection on by default, off only from the host, limits and blackout active with it off | test |
-| FR-018 | test tagged `safety`: a program starts without zones or with protection off, and is refused otherwise | test |
+| FR-017 | tests tagged `safety`: protection on by default for the venue and each fixture, off only from the host, no zone rule with it off, limits and blackout active with it off; warning test for each one switched off | test |
+| FR-018 | test tagged `safety`: a program starts without zones or with protection off for the venue or the fixture, and is refused otherwise | test |
 | FR-019 | test tagged `safety`: protection on or a new zone stops programs; lights stay dark until the position is certain | test |
 | FR-020 | test tagged `safety`: normal blackout sets dimmer, shutter and program channels to their off values | test |
 | FR-021 | test tagged `safety`: hard blackout gives 0 on every slot except non-zero dark values of dimmer and shutter channels, then the device blackout command | test |

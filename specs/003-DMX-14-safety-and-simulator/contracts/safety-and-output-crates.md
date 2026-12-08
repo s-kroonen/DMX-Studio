@@ -20,13 +20,19 @@ impl SafetyCheck {
     /// FR-002 to FR-016, FR-018, FR-023: the frame for a request at `now`, and its report.
     pub fn check(&mut self, request: &Request, now: Millis) -> (&CheckedFrame, &Report);
 
-    /// FR-020, FR-021: latch blackout at a stage until `release`.
-    pub fn blackout(&mut self, stage: Stage, now: Millis) -> &CheckedFrame;
+    /// FR-020, FR-021: latch blackout at a stage until `release`; the trigger decides the
+    /// release (FR-023).
+    pub fn blackout(&mut self, stage: Stage, trigger: Trigger, now: Millis) -> &CheckedFrame;
+    /// The operator releases any blackout.
     pub fn release(&mut self);
+    /// Requests are back: lifts a normal blackout with `Trigger::SourceStopped`, nothing else.
+    pub fn source_returned(&mut self);
     pub fn blackout_stage(&self) -> Option<Stage>;
 
-    /// FR-017: `false` from `Origin::Remote` is refused.
-    pub fn set_zone_protection(&mut self, on: bool, origin: Origin) -> Result<(), Refused>;
+    /// FR-017: protection of the venue or one fixture; `false` from `Origin::Remote` is
+    /// refused. Switching on stops the programs it concerns (FR-019).
+    pub fn set_zone_protection(&mut self, scope: Scope, on: bool, origin: Origin)
+        -> Result<(), Refused>;
 
     /// The venue's stage for faults (FR-022).
     pub fn fault_stage(&self) -> Stage;
@@ -66,7 +72,7 @@ impl<O: Output> OutputLoop<O> {
     pub fn new(check: safety::SafetyCheck, output: O) -> OutputLoop<O>;
     /// The latest request of a source; the next tick checks and sends it.
     pub fn request(&mut self, request: &safety::Request, now: Millis);
-    /// One update: check, send, and the fault rules of FR-022.
+    /// One update: check the latest request, send, and the fault rules of FR-022.
     pub fn tick(&mut self, now: Millis) -> Result<(), OutputError>;
     pub fn check(&mut self) -> &mut safety::SafetyCheck;
     pub fn output(&self) -> &O;
@@ -78,6 +84,6 @@ Guarantees:
 - `OutputLoop` reaches blackout at the venue's fault stage within 1 s of a send error, a
   disconnect, or 250 ms without a request; it retries every tick until a frame goes out (FR-022).
 - In `Hard`, `device_blackout` follows the hard blackout frame.
-- A normal blackout from a stopped source lifts at the first request after it; every other
-  blackout waits for `release` (FR-023).
+- A normal blackout from a stopped source lifts at the first request after it
+  (`source_returned`); every other blackout waits for `release` (FR-023).
 - `crates/output` has no serial code in this item; the DMX4ALL driver implements `Output` later.

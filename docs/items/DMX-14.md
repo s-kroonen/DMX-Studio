@@ -44,6 +44,7 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-08 | The supervisor always sends hard blackout | it holds no venue profiles to find dimmer or program channels | owner |
 | 2026-12-08 | Channel limits: minimum and maximum per channel in the profile; a fixture narrows them, never widens | shared defaults per fixture type, a tighter limit for one head | owner |
 | 2026-12-08 | Check time for 50 heads and 50 zones: under 5 ms, target 2 to 3 ms | room for the engine within one 44 Hz update | owner |
+| 2026-12-09 | Zone protection exists for the venue and per fixture, on by default; off for the venue ignores every zone for every fixture, off for a fixture ignores every zone for that fixture, keep out of a fixture without a dimmer or shutter included; channel limits and blackout stay; every deviation gives a warning | the choice belongs to the operator; the studio sets the safest default and warns | owner |
 | 2026-12-08 | The two DMX-12 profile bugs (unknown v1 `fixture_type`, contradictory profile values) stay separate items, after DMX-14 | small change (constitution VI) | owner |
 
 ## Spec
@@ -57,9 +58,9 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- `/speckit-analyze`, then `/speckit-implement` from T001 (`tasks.md`, 40 tasks).
-- Owner: `ARCH_CMD` into `project.config` after T037, once both crates exist.
-- Owner: the `ARCH_CMD` line in `project.config` (guardrail file), written in the plan.
+- `/speckit-implement` from T001 (`tasks.md`, 40 tasks).
+- Owner: the `ARCH_CMD` line of research R-13 into `project.config` (guardrail file) after T037,
+  once both crates exist.
 
 ## Log
 
@@ -69,6 +70,8 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 - 2026-12-08: plan, research, data model, contract and quickstart written; owner answered the three
   plan questions, FR-021 and FR-023 changed to match.
 - 2026-12-08: tasks written (T001 to T040).
+- 2026-12-09: analysis: 12 findings fixed in spec, plan, research, data model, contract and tasks;
+  owner chose zone protection per venue and per fixture.
 
 ## Issue
 
@@ -86,14 +89,14 @@ Closes: DMX-14
 - [ ] The path between two positions is checked, with pan and tilt at different speeds — verified by: property test tagged `safety` on simulated heads with lag
 - [ ] The light is dark before the beam can reach a dark zone, for a fixture with a slow dimmer as well — verified by: test tagged `safety` on a simulated head
 - [ ] The safety check does not trust the route planner: a wrong route is stopped or dark — verified by: test tagged `safety` with a planted wrong route
-- [ ] A built-in program starts when the venue has no zones, or has zone protection off; otherwise it is refused with the reason — verified by: test tagged `safety` with the fixtures in use
-- [ ] Zone protection is on by default, only a person on the host switches it off for the venue, and channel limits and blackout stay active — verified by: test tagged `safety`
+- [ ] A built-in program starts when the venue has no zones, or zone protection is off for the venue or the fixture; otherwise it is refused with the reason — verified by: test tagged `safety` with the fixtures in use
+- [ ] Zone protection is on by default for the venue and each fixture, only a person on the host switches it off, no zone rule acts where it is off, channel limits and blackout stay active, and each one switched off gives a warning — verified by: test tagged `safety`
 - [ ] Switching protection on, or adding a zone, stops running programs and keeps those lights dark until their position is certain — verified by: test tagged `safety`
 - [ ] QA-2 and ASR-3 say what holds with zone protection off — verified by: owner review of the quality attributes
-- [ ] A fixture without a dimmer or shutter treats every zone as keep out, and the setting cannot be switched off — verified by: test tagged `safety`
+- [ ] A fixture without a dimmer or shutter treats every zone as keep out; no setting turns that into dark, and only zone protection off for the venue or the fixture lifts it — verified by: test tagged `safety`
 - [ ] No way out: the light goes dark first, and moves only after that — verified by: test tagged `safety`
 - [ ] The operator sees which zone acts on which light and why — verified by: unit test on the reported reason
-- [ ] An unknown position, an invalid number or a missing profile counts as unsafe — verified by: tests tagged `safety`
+- [ ] An unknown position, an invalid number or a missing profile counts as unsafe, and a slot without a fixture stays 0 — verified by: tests tagged `safety`
 - [ ] A failed output or a stopped source leads to blackout within 1 s on the simulator (ASR-4) — verified by: test tagged `safety`
 - [ ] Normal blackout sets dimmer, shutter and program channels to their off value; hard blackout sets every channel to 0, the dark value on dimmer and shutter channels whose dark value is not 0, and sends the device blackout command — verified by: tests tagged `safety` on the simulator
 - [ ] A fault uses the venue's blackout stage, hard by default — verified by: test tagged `safety`
