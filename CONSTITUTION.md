@@ -70,7 +70,13 @@ requirements and their tests are listed in `docs/security/control-surface.md`.
 
 ## Project Constraints
 
-Not decided yet: see `docs/decisions/0002-choose-the-stack.md`. Filled in once that decision is accepted.
+- **Language and stack**: Rust only, one Cargo workspace; egui/eframe with glow for the desktop and
+  browser UI; axum for the control surface; serial2 for the DMX4ALL interface; cpal for audio
+  ([ADR 0002](docs/decisions/0002-choose-the-stack.md)). A second language needs a new decision
+  record; JavaScript is allowed only as a supporting language inside a web UI.
+- **Platforms**: host on Windows and Linux; browser client served by the host; Android later.
+- **Hardware**: DMX4ALL command protocol over USB serial; one process holds the port; a supervisor
+  process blacks out the output when the host stops.
 
 ## Development Workflow
 
@@ -91,4 +97,4 @@ passes the Constitution Check before implementation. An amendment is a reviewed 
 `CONSTITUTION.md` with a version bump (MAJOR: a principle removed or redefined; MINOR: a principle
 or section added; PATCH: wording), followed by `scripts/sync-constitution`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-25
+**Version**: 1.0.1 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-30

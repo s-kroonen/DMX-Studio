@@ -52,3 +52,6 @@
 # ^(.*/)?tsconfig.*\.json$
 # ^pyproject\.toml$
 # ^(.*/)?(jest|vitest)\.config\.(m?js|ts)$
+^rust-toolchain\.toml$
+^(.*/)?clippy\.toml$
+^(.*/)?deny\.toml$

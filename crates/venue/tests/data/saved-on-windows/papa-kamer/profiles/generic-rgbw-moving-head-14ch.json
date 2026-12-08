@@ -1,0 +1,173 @@
+{
+  "id": "generic-rgbw-moving-head-14ch",
+  "name": "Generic RGBW Moving Head (14ch)",
+  "manufacturer": "Generic",
+  "mode": "14ch",
+  "source": null,
+  "kind": "moving_head",
+  "channel_count": 14,
+  "channels": [
+    {
+      "number": 1,
+      "function": "pan",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 2,
+      "function": "pan_fine",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 3,
+      "function": "tilt",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 4,
+      "function": "tilt_fine",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 5,
+      "function": "custom",
+      "label": "Pan/Tilt Speed",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 6,
+      "function": "dimmer",
+      "label": "",
+      "default": 255,
+      "ranges": [
+        {
+          "label": "dimmer",
+          "function": "dimmer",
+          "min": 10,
+          "max": 134
+        },
+        {
+          "label": "strobe",
+          "function": "strobe",
+          "min": 135,
+          "max": 239
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "function": "red",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 8,
+      "function": "green",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 9,
+      "function": "blue",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 10,
+      "function": "white",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 11,
+      "function": "macro",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 12,
+      "function": "custom",
+      "label": "Color Macro Speed",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 13,
+      "function": "custom",
+      "label": "Function/Macro (0-7 off, 8-127 Auto1-8, 128-255 Sound1-8)",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 14,
+      "function": "custom",
+      "label": "RESET (150+ resets the fixture - keep at 0)",
+      "default": 0,
+      "ranges": []
+    }
+  ],
+  "pan": {
+    "coarse": 1,
+    "fine": 2,
+    "range_deg": 540.0
+  },
+  "tilt": {
+    "coarse": 3,
+    "fine": 4,
+    "range_deg": 270.0
+  },
+  "beam": {
+    "shape": "cone",
+    "angle_deg": {
+      "min": 25.0,
+      "max": 25.0
+    },
+    "margin_deg": 5.0
+  },
+  "dark": [
+    {
+      "channel": 6,
+      "value": 0
+    }
+  ],
+  "program_ranges": [
+    {
+      "channel": 11,
+      "min": 1,
+      "max": 255,
+      "kind": "program"
+    },
+    {
+      "channel": 12,
+      "min": 1,
+      "max": 255,
+      "kind": "program"
+    },
+    {
+      "channel": 13,
+      "min": 1,
+      "max": 255,
+      "kind": "program"
+    },
+    {
+      "channel": 14,
+      "min": 1,
+      "max": 255,
+      "kind": "reset"
+    }
+  ],
+  "parts": []
+}

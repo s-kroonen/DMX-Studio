@@ -1,4 +1,4 @@
-# Toolchain and dependencies for scripts/check, for the stack in .copier-answers.yml (none).
+# Toolchain and dependencies for scripts/check, for the stack in .copier-answers.yml (rust).
 # Actions are pinned to a commit SHA (version in the comment); Dependabot proposes updates.
 name: setup
 description: Toolchain and dependencies for scripts/check
@@ -6,4 +6,8 @@ runs:
   using: composite
   steps:
     - shell: bash
-      run: echo "Day 0 - no stack yet; nothing to install."
+      run: |
+        rustup show active-toolchain || rustup default stable
+        rustup component add clippy rustfmt llvm-tools-preview
+        command -v cargo-llvm-cov >/dev/null || cargo install cargo-llvm-cov --locked
+        cargo fetch --locked

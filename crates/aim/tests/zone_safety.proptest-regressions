@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 3a9480a3afd95682daeceea850a18964247b372f92d4d0a48ff00cee1e8b595b # shrinks to beam = Beam { start: Vec3 { x: -8.491503880590997, y: 0.0, z: 8.422390567582767 }, direction: Vec3 { x: 0.5210935052259443, y: -0.7146933650213725, z: -0.46655648404642935 }, half_angle_deg: 48.72137075178235 }, zone = Prism { floor: [Point2 { x: 0.14142135623730953, y: -1.5471703489238882 }, Point2 { x: -0.1414213562373095, y: -1.5471703489238882 }, Point2 { x: -1.1011812398894136, y: -2.789772945050611 }, Point2 { x: 0.14142135623730948, y: -1.830013061398507 }], z_min: 9.077411279511969, z_max: 12.484315140500378 }

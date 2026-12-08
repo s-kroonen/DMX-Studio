@@ -1,0 +1,127 @@
+{
+  "id": "beamz-mhl108-mkii-11ch",
+  "name": "Beamz MHL108 MKII",
+  "manufacturer": "Beamz",
+  "mode": "11ch",
+  "source": null,
+  "kind": "moving_head",
+  "channel_count": 11,
+  "channels": [
+    {
+      "number": 1,
+      "function": "pan",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 2,
+      "function": "pan_fine",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 3,
+      "function": "tilt",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 4,
+      "function": "tilt_fine",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 5,
+      "function": "dimmer",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 6,
+      "function": "red",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 7,
+      "function": "green",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 8,
+      "function": "blue",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 9,
+      "function": "macro",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 10,
+      "function": "strobe",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    },
+    {
+      "number": 11,
+      "function": "mode",
+      "label": "",
+      "default": 0,
+      "ranges": []
+    }
+  ],
+  "pan": {
+    "coarse": 1,
+    "fine": 2,
+    "range_deg": 540.0
+  },
+  "tilt": {
+    "coarse": 3,
+    "fine": 4,
+    "range_deg": 180.0
+  },
+  "beam": {
+    "shape": "cone",
+    "angle_deg": {
+      "min": 25.0,
+      "max": 25.0
+    },
+    "margin_deg": 5.0
+  },
+  "dark": [
+    {
+      "channel": 5,
+      "value": 0
+    }
+  ],
+  "program_ranges": [
+    {
+      "channel": 9,
+      "min": 1,
+      "max": 255,
+      "kind": "program"
+    },
+    {
+      "channel": 11,
+      "min": 1,
+      "max": 255,
+      "kind": "program"
+    }
+  ],
+  "parts": []
+}

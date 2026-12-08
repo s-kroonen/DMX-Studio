@@ -5,7 +5,12 @@ The issue tracker for this project. Every change belongs to one item. Agents may
 can't take the same one; CI `todo-ids` checks it). Only a person changes an item to `done` or
 removes it.
 
-**Next free number: DMX-7**
+From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-<n>.md` (from
+`docs/items/template.md`): research, choices, spec, acceptance criteria and the PR text.
+Every commit updates the "Next" section of its record, even when the next step is only a check,
+so that a new session on another machine continues from the repository alone.
+
+**Next free number: DMX-23** (DMX-19: update of dev-standard to v0.4.1, on its own branch)
 
 | ID | Type | Title | Status | Level | Time-box | Notes |
 |----|------|-------|--------|-------|----------|-------|
@@ -15,6 +20,33 @@ removes it.
 | DMX-4 | chore | Decide the stack (`docs/decisions/0002-choose-the-stack.md`) | todo | ai-assist | | then add the stack layer |
 | DMX-5 | chore | Add the stack layer (`docs/process/stack-layer.md`, skill `/stack-layer`) | todo | ai-assist | | after DMX-4 is accepted; again when the code grows |
 | DMX-6 | chore | Review the research after the first working build (playbook step 14) | todo | ai-assist | | update the ASRs, retrospective for a remake, concerns that came up, stale notes |
+| DMX-7 | chore | Spike: measure throughput and latency of the DMX4ALL Mini-USB at show load, and update-loop jitter of .NET and Rust on Windows | done | agentic | 1 day | `spike/DMX-7-dongle-throughput`; findings in `docs/research/stack-output-engine-safety.md` |
+| DMX-9 | chore | Spike: 3D room view with picking in Avalonia and in egui, side by side | done | agentic | 2 days | `spike/DMX-9-3d-view`; findings in `docs/research/stack-ui.md` |
+| DMX-8 | chore | Spike: audio loopback capture on Windows and Linux with cpal (Rust) and NAudio plus a Linux library (.NET) | done | agentic | 1 day | `spike/DMX-8-audio-loopback`; findings in `docs/research/stack-audio.md` |
+| DMX-10 | feature | Set or check the FTDI latency timer (1 ms) when the output opens the port, on Windows and Linux | todo | ai-assist | | dongle code; at the 16 ms default half the 44 Hz updates are late (DMX-7) |
+| DMX-11 | chore | Safety design: supervisor and port ownership when the host hangs (ASR-11) | todo | ai-assist | | before output code; test on Windows and Linux |
+| DMX-12 | feature | Venue model: fixtures, patch, groups, room, save and load | doing | ai-assist | | `docs/items/DMX-12.md`; spec `specs/001-DMX-12-venue-model/`; first, after DMX-5 |
+| DMX-13 | feature | Aim maths: from a point in the room to pan and tilt | todo | ai-assist | | `docs/items/DMX-13.md`; after the venue model |
+| DMX-14 | feature | Safety check and simulated output | todo | ai-assist | | `docs/items/DMX-14.md`; after the aim maths |
+| DMX-15 | feature | Engine: live control of fixtures and groups | todo | ai-assist | | `docs/items/DMX-15.md`; after the safety check |
+| DMX-16 | feature | Desktop UI: windows, fixtures and live control | todo | ai-assist | | `docs/items/DMX-16.md`; docking test after DMX-5, the rest after the engine |
+| DMX-17 | feature | 3D room view with aiming and zones | todo | ai-assist | | `docs/items/DMX-17.md`; after the desktop UI |
+| DMX-18 | feature | Route around keep-out zones | todo | ai-assist | | `docs/items/DMX-18.md`; after DMX-15 |
+| DMX-20 | feature | Fixture library: shared profiles, update a venue from the library | todo | ai-assist | | `docs/items/DMX-20.md`; spec not yet; after DMX-12 |
+| DMX-21 | feature | Export and import: packages, choose what to take, move to another PC | todo | ai-assist | | `docs/items/DMX-21.md`; spec not yet; after DMX-20 and the desktop UI |
+| DMX-22 | feature | Show files in the venue folder | todo | ai-assist | | `docs/items/DMX-22.md`; spec not yet; with the engine (DMX-15) |
+| DMX-23 | fix | `serde_json` 1.0.154 fails the advisory gate (RUSTSEC-2026-0649, RUSTSEC-2026-0650) | doing | agentic | | `docs/items/DMX-23.md`; `fix/DMX-23-serde-json-advisories`; blocks CI on every branch |
+| DMX-? | chore | Report the dev-standard gaps found in DMX-5 | todo | ai-assist | | `docs/items/draft-standard-gaps.md` |
+| DMX-? | chore | CI checks the Windows code paths: clippy for `x86_64-pc-windows-msvc`, and the tests on `windows-latest` | todo | ai-assist | | every CI job runs on `ubuntu-latest`, so code behind `cfg(windows)` or `cfg(not(unix))` is never built in CI (found in DMX-12). Criteria: a planted clippy fault behind `cfg(windows)` fails CI; `scripts/check test` passes on a Windows runner. Workflows are guardrail files: owner change |
+| DMX-? | feature | Limits for venue files from outside: total size, item counts, problem counts | todo | ai-assist | | DMX-12 quality review: a venue folder may hold 4096 files of 16 MiB, a v1 file has no count limit (`import_v1` and `Venue::build` search profiles once per fixture), and a repeated group member gives one warning each (the unknown zone rule has its own bug fix, `fix/` branch of 2026-12-07). Criteria: a total byte limit per folder and count limits per item kind, with tests on large generated files; problems per item capped |
+| DMX-? | chore | Hardware checks of DMX-11 and DMX-13 | todo | ai-assist | | open checks of merged items. DMX-11: port `spikes/dmx11/` (`spike/DMX-11-port-owner-hang`) to Windows and run it, 10 runs per failure; with the Mini-USB on Fedora and Windows: time to a free port with a pending FTDI write, lights dark on a fixture, no overrun at 44 Hz with 64 channels. DMX-13: the Beamz calibration of `specs/002-DMX-13-aim-maths/data-model.md` on the real head; `aim_timing` on Windows. Criteria: each result in `docs/research/safety-port-ownership.md` or `docs/items/DMX-13.md`; ADR 0003 still holds or goes back to the owner |
+| DMX-? | chore | Run the skipped scans locally | todo | ai-assist | | `sast` and `canary` are skipped locally because the open rule sets are not vendored (`scripts/setup`). Criteria: `scripts/check all` with sast and canary passes on the build machine |
+| DMX-? | bug | Profile check accepts contradictory values: two dark values for one channel, pan and tilt on one channel | todo | ai-assist | | DMX-12 quality review: `profile.rs` accepts two `dark` entries with different values for one channel, and does not check that pan and tilt coarse and fine channels are distinct. Safety code: a person decides the rule (constitution VII). Criteria: each case is an error and the fixtures of the profile have no output, with `safety` tests |
+| DMX-? | chore | Round-trip test generates profiles, named ranges, prism zones and floor outlines | todo | ai-assist | | DMX-12 quality review: `generated_venues_come_back_equal` varies fixtures, box zones and room height; profiles and outlines come from fixed data. Criteria: the generator covers every model type, the test still passes |
+| DMX-? | bug | An unknown v1 `fixture_type` imports with output on | todo | ai-assist | | DMX-12 quality review: `import_v1` maps a missing, misspelled or capitalised `fixture_type` (for example a laser as `"Laser"`) to `Kind::Other`, which has output; the laser rule (FR-017) needs `laser`. Safety code: a person decides the rule (constitution VII). Criteria: an unknown type imports with no output and a report note, with a `safety` test |
+| DMX-? | chore | Profile check links a zoom channel to an angle range | todo | ai-assist | | DMX-12 quality review: `zoom_gives_an_angle_range` reads back a range the test set; a profile with a zoom channel and one beam angle passes every check (spec US1 scenario 4). Criteria: the rule written in the spec, a check with a test that fails without it |
+| DMX-? | chore | Venue backups: list, keep a limited number, remove on request | todo | ai-assist | | DMX-12 keeps every earlier copy with an unreadable file as `<name>.backup-<seconds>` and never removes one, so they pile up; load removes a complete `.saving` when no earlier save exists. Criteria: a complete `.saving` without an earlier save is kept or restored; the studio lists backups and their reason; a person removes one; a retention rule decided by the owner |
+| DMX-? | chore | Group content a load changes is kept or confirmed before a save | todo | ai-assist | | DMX-12 drops group members that name missing fixtures and replaces a colour that is not `#rrggbb` (warnings, FR-009); the next save writes the changed group. Criteria: the owner decides keep or confirm; a test shows hand-edited group content survives a save |
 
 - **Type**: feature, bug, release, chore, docs. **Status**: todo, doing, review, done, dropped.
 - **Time-box**: for research and spike items, how long they may take (`4h`, `2 days`); at the box the
