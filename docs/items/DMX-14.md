@@ -57,7 +57,8 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- `/speckit-tasks` for `specs/003-DMX-14-safety-and-simulator/`.
+- `/speckit-analyze`, then `/speckit-implement` from T001 (`tasks.md`, 40 tasks).
+- Owner: `ARCH_CMD` into `project.config` after T037, once both crates exist.
 - Owner: the `ARCH_CMD` line in `project.config` (guardrail file), written in the plan.
 
 ## Log
@@ -67,6 +68,7 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 - 2026-12-08: spec written; channel limits and the check time decided by the owner.
 - 2026-12-08: plan, research, data model, contract and quickstart written; owner answered the three
   plan questions, FR-021 and FR-023 changed to match.
+- 2026-12-08: tasks written (T001 to T040).
 
 ## Issue
 
