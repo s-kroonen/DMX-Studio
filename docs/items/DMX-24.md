@@ -12,8 +12,9 @@ gate (`scripts/check fuzz`) passes on every run.
 ## Scope
 
 - In: the backup rule of `crates/venue/src/folder/load.rs` and `save.rs`; the round-trip check of
-  `crates/venue/tests/fuzz_load.rs`; the rule in the DMX-12 spec and data model.
-- Out: the problem caps, size limits and other parts of the follow-up item of DMX-12; how the
+  `crates/venue/tests/fuzz_load.rs`; the rule in the DMX-12 data model.
+- Out: the wording of the DMX-12 spec (CI `proof` accepts a spec change only for the item of the
+  branch); the problem caps, size limits and other parts of the follow-up item of DMX-12; how the
   studio shows or removes backups (its own item).
 
 ## Research
@@ -51,7 +52,12 @@ gate (`scripts/check fuzz`) passes on every run.
 
 - Owner: add DMX-24 to `TODO.md` on `dev` and set "Next free number" to DMX-25 (CI `todo-ids`
   keeps a `fix/` branch from numbering an item); then review the PR. The PR needs the label
-  `test-change` (`fuzz_load.rs` accepts the fallback `both` after a save).
+  `test-change` (`fuzz_load.rs` accepts the fallback `both` after a save). The PR title needs the
+  colon: `fix(DMX-24): keep a backup when a save replaces a hand-edited file`.
+- Owner, after the merge: the DMX-12 spec states the rule in a `docs` change. Edge case: an earlier
+  copy that holds a file changed outside the studio stays as a backup (owner decision of
+  2026-12-07). FR-012: a zone with a missing or unknown rule comes back with its fallback `both`
+  written (FR-005), and the earlier copy stays as a backup.
 
 ## Log
 
@@ -60,6 +66,9 @@ gate (`scripts/check fuzz`) passes on every run.
 - 2026-12-07: fixed: `needs_backup` in `load.rs` also counts a file whose checksum differs from
   `venue.json`. On the owner's request, the Next sections of DMX-11, DMX-12, DMX-13 and DMX-23 are
   cleaned up. Open work moves to new `TODO.md` items; finished steps are dropped.
+- 2026-12-08: CI `proof` refuses a change to the DMX-12 spec from a DMX-24 branch; the spec change
+  moves to the owner's Next step, and the data model keeps the rule. CI `pr-rules` refuses the PR
+  title without the colon.
 
 ## Issue
 

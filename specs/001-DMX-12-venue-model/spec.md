@@ -184,9 +184,8 @@ no output.
   zone outline has at most 1024 points (more: error); `venue.json` lists at most 4096 files and
   no path twice (else the venue is refused); overlapping fixtures and overlapping ranges give one
   problem each, not one per pair.
-- An earlier copy that holds a file a load cannot read (owner decisions of 2026-12-06), or a file
-  changed outside the studio (owner decision of 2026-12-07, DMX-24): save and load never remove
-  it; it stays as `<name>.backup-<seconds>` next to the folder, so content broken
+- An earlier copy that holds a file a load cannot read (owner decisions of 2026-12-06): save and
+  load never remove it; it stays as `<name>.backup-<seconds>` next to the folder, so content broken
   by hand is never lost, whatever happened to the venue in between. Save and load never remove a
   backup.
 - An old venue file with safety zones: the zones cannot be read, so the import gives an error and
@@ -241,9 +240,7 @@ no output.
 - **FR-011**: Building or loading a venue MUST check every reference and value and list every
   problem found, each with a level: **error** (the item cannot be used safely: it has no output),
   or **warning** (the item works; the operator should look). A venue with problems still loads.
-- **FR-012**: Saving and then loading a venue MUST give an equal venue. A zone with a missing or
-  unknown rule comes back with its fallback `both` written (FR-005); the earlier copy stays as a
-  backup (DMX-24).
+- **FR-012**: Saving and then loading a venue MUST give an equal venue.
 - **FR-013**: A venue MUST be a folder with a master file that holds the format version and lists
   every venue file with its kind and checksum. A format version above the one the app knows MUST
   refuse the venue with both versions named.
