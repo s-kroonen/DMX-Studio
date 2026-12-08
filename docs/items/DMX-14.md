@@ -31,28 +31,33 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-01 | Built-in programs run freely without zones; with zones they need zone protection switched off for the venue | a program on the light is outside the control of the app | owner |
 | 2026-12-01 | No dimmer or shutter, or none configured: keep out, forced in the fixture setting | the light cannot go dark | owner |
 | 2026-12-01 | No way out: dark, then move to the edge or reset where possible | no safe lit position | owner |
+| 2026-12-08 | "Both": keep out, and dark whenever the beam can be inside | the strictest of the two rules | owner |
+| 2026-12-08 | A target inside a keep-out zone: the head stops at the closest allowed edge and the operator sees the zone and the reason | the operator gets the nearest safe result | owner |
+| 2026-12-08 | A move without steps whose possible path touches a dark zone is dark for the whole move, from the start until the head has surely arrived | pan and tilt run at different, unknown speeds | owner |
+| 2026-12-08 | Unknown position (start-up, reset): dark until the head has surely reached the commanded position, from the profile speed | a lit beam at an unknown position can reach a zone | owner |
+| 2026-12-08 | A profile without a head speed uses a fixed default wait, set per fixture | heads differ; measured values replace the default | owner |
+| 2026-12-08 | Two blackout stages: normal sets dimmer, shutter and program channels to their off value; hard sets every channel to 0 and sends the device blackout command | a built-in program may ignore the dimmer | owner |
+| 2026-12-08 | The stage used on a fault is a venue setting; hard is the default | the safest default, relaxed on purpose | owner |
+| 2026-12-08 | The supervisor always sends hard blackout | it holds no venue profiles to find dimmer or program channels | owner |
+| 2026-12-08 | The two DMX-12 profile bugs (unknown v1 `fixture_type`, contradictory profile values) stay separate items, after DMX-14 | small change (constitution VI) | owner |
 
 ## Spec
 
-`specs/<nnn>-safety-and-simulator/`, written with `/speckit-specify` before the code. The criteria below are its input.
+`specs/003-DMX-14-safety-and-simulator/`, written with `/speckit-specify` before the code. The criteria below are its input.
 
 ## Open questions
 
-- "Both", proposed: keep out, and dark whenever the beam can be inside. To confirm.
-- A target inside a keep-out zone, proposed: stop at the closest allowed edge and show the reason.
-- A move without steps whose possible path touches a zone, proposed until it is discussed at build time:
-  dark for the whole move. The possible path covers pan and tilt at different speeds.
-- Unknown head speed and start-up, proposed: dark until the position is certain.
-- While a built-in program runs, a light may ignore the dimmer and so blackout. Proposed: blackout also
-  sets the program channels to their off value; measure on the fixtures in use.
+- None open. The safety rules were answered on 2026-12-08 (Choices).
 
 ## Next
 
-- Owner answers the open questions (safety rules, constitution VII). Waits for DMX-13.
+- `/speckit-specify` for `specs/003-DMX-14-safety-and-simulator/` from the criteria and choices.
+- Owner: the `ARCH_CMD` line in `project.config` (guardrail file), written in the plan.
 
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.
+- 2026-12-08: owner answered the safety questions; blackout split into two stages.
 
 ## Issue
 
@@ -79,6 +84,10 @@ Closes: DMX-14
 - [ ] The operator sees which zone acts on which light and why — verified by: unit test on the reported reason
 - [ ] An unknown position, an invalid number or a missing profile counts as unsafe — verified by: tests tagged `safety`
 - [ ] A failed output or a stopped source leads to blackout within 1 s on the simulator (ASR-4) — verified by: test tagged `safety`
+- [ ] Normal blackout sets dimmer, shutter and program channels to their off value; hard blackout sets every channel to 0 and sends the device blackout command — verified by: tests tagged `safety` on the simulator
+- [ ] A fault uses the venue's blackout stage, hard by default — verified by: test tagged `safety`
+- [ ] A target inside a keep-out zone stops at the closest allowed edge, with the reason — verified by: test tagged `safety`
+- [ ] A head with an unknown position stays dark until it has surely arrived; without a profile speed the fixture's default wait applies — verified by: test tagged `safety`
 - [ ] The simulator shows sent frames and can be slow, fail and disconnect — verified by: unit tests
 - [ ] The owner reviews the safety code line by line — verified by: owner review on the PR
 
@@ -94,6 +103,6 @@ Not applicable: no agent label.
 
 ## Risk
 
-- Touches guardrail files (.guardrails)? no
+- Touches guardrail files (.guardrails)? yes: `ARCH_CMD` in `project.config`, an owner change
 - Database or API contract change? no
 - Rollback: revert
