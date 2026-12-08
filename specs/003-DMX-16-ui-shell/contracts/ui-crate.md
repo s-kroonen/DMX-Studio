@@ -7,7 +7,8 @@ pub struct StudioUi { /* session, dock state, own windows, notices */ }
 
 impl StudioUi {
     /// Builds the workspace from the stored files; a missing or broken file gives its
-    /// defaults (first-start layout, Escape) with a notice.
+    /// defaults (first-start layout, Escape) with a notice. Opens the last venue of the layout;
+    /// a missing or refused folder gives no venue and a notice naming it (FR-008).
     pub fn new(stored: Stored<'_>, dialogs: Box<dyn Dialogs>) -> StudioUi;
     /// Draws one frame of every viewport; takes the blackout key first (R-7).
     pub fn show(&mut self, ctx: &egui::Context);
@@ -19,6 +20,9 @@ impl StudioUi {
     pub fn may_close(&mut self) -> bool;
     /// Read access for the engine (DMX-15).
     pub fn controls(&self) -> &Controls;
+    /// For tests only (`#[doc(hidden)]`): the dock, to dock, stack and float panels the way a
+    /// drag does.
+    pub fn dock_mut(&mut self) -> &mut egui_dock::DockState<Panel>;
 }
 
 pub trait Dialogs {
@@ -43,7 +47,8 @@ pub struct Controls { pub blackout: bool, pub zone_protection: bool }
 - `cargo run -p studio` starts the desktop host.
 - Start order: settings folder (created if missing) → single-instance claim (R-5) → read
   `layout.json` and `settings.json` → eframe with glow, `with_decorations(false)`, minimum inner size 640 × 400,
-  `persist_window`, `persistence_path` = the settings folder → reopen the last venue.
+  `persist_window`, `persistence_path` = the settings folder; `StudioUi::new` reopens the last
+  venue.
 - A second start while the first runs: writes `studio.wake`, prints one line ("DMX Studio is
   already running"), exits with code 0.
 - The app opens no network connection and listens on no port (FR-017).

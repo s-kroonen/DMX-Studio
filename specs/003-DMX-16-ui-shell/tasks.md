@@ -66,12 +66,12 @@ panels, restart, and compare
 ### Tests for User Story 1
 
 - [ ] T011 [P] [US1] Unit tests in `crates/ui/src/layout.rs` (FR-006): a missing file, a file that is not JSON, a file over 1 MiB, `format_version` 2, and an unknown field each give the first-start layout and one notice; an unknown panel name is dropped and the rest comes back; an own window whose monitor is unknown moves onto the main window
-- [ ] T012 [P] [US1] UI tests in `crates/ui/tests/layout.rs`: `first_start_opens_patch_list_properties_and_live_controls` (FR-004, and the problems panel only for a venue with problems); `layout_round_trip` with docked, stacked, floating and own-window panels, through `layout_bytes` and a new `StudioUi` (FR-005); `closed_panel_comes_back_from_the_view_menu` for each panel (FR-007); `dock_stack_float_and_dock_again` through `DockState` commands (FR-002)
+- [ ] T012 [P] [US1] UI tests in `crates/ui/tests/layout.rs`: `first_start_opens_patch_list_properties_and_live_controls` (FR-004, and the problems panel for a venue with problems); `opening_a_venue_with_problems_opens_the_problems_list` with that panel closed first (FR-004, US2 scenario 6); `layout_round_trip` with docked, stacked, floating and own-window panels, through `layout_bytes` and a new `StudioUi` (FR-005); `closed_panel_comes_back_from_the_view_menu` for each panel (FR-007); `dock_stack_float_and_dock_again` through `StudioUi::dock_mut` (contracts/ui-crate.md; FR-002); `panels_keep_their_minimum_size` at 640 × 400
 
 ### Implementation for User Story 1
 
 - [ ] T013 [US1] Implement `layout.json` (data-model.md "Layout", "OwnWindow"): read with the 1 MiB limit and strict parsing, panels by name, unknown names dropped, any failure the first-start layout with a notice; `layout_bytes` in `crates/ui/src/layout.rs`
-- [ ] T014 [US1] Implement the first-start layout (data-model.md "Panel" places) and the View menu that opens a closed panel in its first-start place in `crates/ui/src/dock.rs` and `crates/ui/src/shell/menu.rs`
+- [ ] T014 [US1] Implement the first-start layout (data-model.md "Panel" places), the 240 × 160 minimum size of every panel, and the View menu that opens a closed panel in its first-start place in `crates/ui/src/dock.rs` and `crates/ui/src/shell/menu.rs`
 - [ ] T015 [US1] Store own windows with size and position, restore them, and apply the placement rule of research R-4 in `crates/ui/src/own_windows.rs`; closing an own window docks its panel back
 - [ ] T016 [US1] In `apps/studio/src/main.rs`: read `layout.json` from the settings folder, set `persist_window` and `persistence_path` (research R-2), and write `layout.json` on close and after a panel moves into or out of an own window, through a temporary file and a rename
 - [ ] T017 [US1] Show notices (layout reset, last venue missing, backup made) once, in a line under the top bar, in `crates/ui/src/lib.rs`
@@ -90,7 +90,7 @@ compare; open a venue with a broken file and read the problems
 ### Tests for User Story 2
 
 - [ ] T018 [P] [US2] Unit tests in `crates/ui/src/session.rs` (data-model.md "Session" state changes): open sets `parts` and clears `changed`; a `Refused` open keeps the earlier venue; every edit rebuilds the venue and sets `changed`; `load_problems` keeps file problems after an edit; save reloads and clears `changed`; a failed save keeps `changed` and names the step and folder; a new `<name>.backup-<seconds>` sibling after a save gives a notice; a new venue has the 8 m × 6 m × 3 m room and no zones
-- [ ] T019 [P] [US2] UI tests in `crates/ui/tests/venue_editing.rs`: `open_create_save_and_save_as` through the fake `Dialogs`, and the last venue reopens in a new `StudioUi` (FR-008); `patch_list_shows_every_fixture_and_marks_no_output` (FR-009); `edit_each_field_then_save_and_reload` over every field of data-model.md "Fixture edits", plus add and remove a fixture and change a group (FR-010); `letters_in_an_address_show_a_field_error`; `problems_list_and_selecting_a_problem_selects_its_fixture` with a venue whose `fixtures.json` is damaged (FR-011); `close_and_open_another_ask_save_discard_or_cancel` (FR-012); `read_only_folder_save_keeps_changes`
+- [ ] T019 [P] [US2] UI tests in `crates/ui/tests/venue_editing.rs`: `open_create_save_and_save_as` through the fake `Dialogs`, and the last venue reopens in a new `StudioUi` (FR-008); `patch_list_shows_every_fixture_and_marks_no_output` (FR-009); `edit_each_field_then_save_and_reload` over every field of data-model.md "Fixture edits", plus add and remove a fixture and change a group (FR-010); `letters_in_an_address_show_a_field_error`; `problems_list_and_selecting_a_problem_selects_its_fixture` with a venue whose `fixtures.json` is damaged (FR-011); `close_open_another_and_new_ask_save_discard_or_cancel` (FR-012); `failed_save_keeps_changes`, saving as into a folder whose parent is a regular file (fails for every user; a read-only folder still writes when the tests run as root)
 
 ### Implementation for User Story 2
 
@@ -99,7 +99,7 @@ compare; open a venue with a broken file and read the problems
 - [ ] T022 [P] [US2] Implement the fixture properties (every field of data-model.md "Fixture edits", group check boxes, add and remove fixture; problems next to their field) in `crates/ui/src/panels/fixture_properties.rs`
 - [ ] T023 [P] [US2] Implement the problems list (level, reason, item; selecting a fixture problem selects the fixture) in `crates/ui/src/panels/problems.rs`
 - [ ] T024 [US2] Implement the File menu (new, open, save, save as) and the save, discard or cancel question for close and open in `crates/ui/src/shell/menu.rs` and `crates/ui/src/shell/ask.rs`; `may_close` in `crates/ui/src/lib.rs`; the changed mark in the title bar
-- [ ] T025 [US2] Implement `Dialogs` with `rfd::FileDialog::pick_folder` in `apps/studio/src/dialogs.rs`; reopen the last venue at start, with a notice naming the folder when it is missing (FR-008, edge case)
+- [ ] T025 [US2] Reopen the last venue of the layout in `StudioUi::new`, with a notice naming the folder when it is missing or refused (FR-008, edge case), in `crates/ui/src/lib.rs`; implement `Dialogs` with `rfd::FileDialog::pick_folder` in `apps/studio/src/dialogs.rs`
 
 **Checkpoint**: US1 and US2 work; a venue is edited without touching JSON by hand
 
@@ -135,7 +135,7 @@ protection state stay visible; the blackout key works with focus in a text field
 
 **Purpose**: one app at a time, frame time, manual checks, and the definition of done
 
-- [ ] T034 [P] Tests for FR-019 in `apps/studio/tests/single_instance.rs`: a second claim in the same settings folder fails while the first holds it, writes `studio.wake`, and the watcher of the first sees the new time stamp; a claim after the first is dropped succeeds
+- [ ] T034 [P] Tests for FR-019 as unit tests in `apps/studio/src/single_instance.rs` (a program crate has no library for a `tests/` file to use), in a `tempfile` settings folder: a second claim in the same settings folder fails while the first holds it, writes `studio.wake`, and the watcher of the first sees the new time stamp; a claim after the first is dropped succeeds
 - [ ] T035 Implement the single-instance claim and the wake watcher (research R-5) in `apps/studio/src/single_instance.rs`; the second start prints "DMX Studio is already running" and exits with code 0; the first sends `ViewportCommand::Focus`
 - [ ] T036 [P] Add "Show frame time" to the View menu, shown in the title bar (SC-005), in `crates/ui/src/shell/menu.rs` and `crates/ui/src/shell/title_bar.rs`
 - [ ] T037 Review for FR-016 and FR-018: no rule in `crates/ui` acts on `Controls`; `cargo tree -p ui -p studio -e normal` lists no `output`, `safety`, `serial2` or `serialport`; record both in the handover

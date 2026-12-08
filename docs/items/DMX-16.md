@@ -41,7 +41,7 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- `/speckit-analyze`, then `/speckit-implement` from T001; T007 is the owner's window and docking
+- `/speckit-implement` from T001; T007 is the owner's window and docking
   check on Fedora and Windows before the panels. Owner, open: the Rust licence check in
   `deny.toml` and `SECURITY_NATIVE_CMD` (draft in `specs/003-DMX-16-ui-shell/research.md` R-10).
 
@@ -57,6 +57,9 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   the UI crates. The trivy licence check does not scan `Cargo.lock`; `cargo deny` passes the
   planned crates with a draft allow list.
 - 2026-12-08: tasks written: 40 tasks; `anyhow` added to the plan for the binary.
+- 2026-12-09: `/speckit-analyze`: 10 findings fixed in spec, plan, data model, contract and tasks
+  (problems list on every open, new venue asks to save, last venue opened by `StudioUi`, test
+  access to the dock, single-instance tests inside the program crate).
 
 ## Issue
 

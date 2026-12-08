@@ -120,7 +120,8 @@ zone protection state stay visible; press the blackout key with focus in a text 
   names the folder, and nothing is lost in the app.
 - A save while the folder was changed outside the app: the save keeps the earlier copy as a backup
   (DMX-12, DMX-24), and the app says a backup was made.
-- A very small main window: panels keep a minimum size; the blackout button stays visible.
+- A very small main window: docked and separate panels keep a minimum size of 240 × 160; the
+  blackout button stays visible.
 - A second start of the app while it runs: the running app comes to the front, and no second app
   runs (owner, 2026-12-08), so there is never a second engine or output process.
 
@@ -137,8 +138,9 @@ zone protection state stay visible; press the blackout key with focus in a text 
 - **FR-019**: A second start of the app while it runs MUST bring the running app to the front and
   end; one app runs at a time.
 - **FR-004**: At the first start, and whenever no usable layout is stored, the patch list, the
-  fixture properties and the live controls MUST be open and docked; the problems list opens
-  docked when the open venue has problems.
+  fixture properties and the live controls MUST be open and docked. Whenever a venue with
+  problems opens, the problems list MUST be open, docked in its first-start place if it was
+  closed.
 - **FR-005**: The app MUST store the open panels, their docking, tabs, sizes and positions, and the
   main window's size, position and maximised state when it closes, and restore them at the next
   start. The layout is stored per user on that computer, never in the venue folder.
@@ -156,8 +158,8 @@ zone protection state stay visible; press the blackout key with focus in a text 
   venue model.
 - **FR-011**: A problems list MUST show every problem of the open venue with its level, its reason
   and the item it concerns; selecting a problem selects that item.
-- **FR-012**: A changed venue MUST be marked as changed; closing the app or opening another venue
-  MUST ask to save, discard or cancel.
+- **FR-012**: A changed venue MUST be marked as changed; closing the app, opening another venue
+  or creating a new one MUST ask to save, discard or cancel.
 - **FR-013**: The live controls panel MUST exist in the layout and show the selected fixtures; it
   changes no values until the engine exists (DMX-15).
 - **FR-014**: The blackout button MUST be visible in the main window in every arrangement of panels
@@ -180,8 +182,8 @@ zone protection state stay visible; press the blackout key with focus in a text 
   and the main window's size, position and state; stored per user, with a version.
 - **Panel**: a named part of the workspace (patch list, fixture properties, live controls,
   problems list); later items add more.
-- **Workspace session**: the open venue, its changed mark, the selection, the blackout state and
-  the zone protection state.
+- **Session**: the open venue, its changed mark, the selection, the blackout state and the zone
+  protection state.
 
 ## Success Criteria *(mandatory)*
 
@@ -215,7 +217,7 @@ zone protection state stay visible; press the blackout key with focus in a text 
 | FR-001 | owner moves, resizes, minimises, maximises and closes the window on Fedora (Wayland) and Windows | manual |
 | FR-002 | UI test: dock, stack, float and dock again; owner checks on both systems | test |
 | FR-003 | owner drags a panel onto a second monitor on both systems | manual |
-| FR-004 | UI test: start without a layout, check the open panels | test |
+| FR-004 | UI test: start without a layout, check the open panels; open a venue with problems while the problems list is closed | test |
 | FR-005 | UI test: arrange, store, restore, compare | test |
 | FR-006 | unit tests: missing, broken, later-version layout, unknown panel, window off screen | test |
 | FR-007 | UI test: close each panel and open it from the menu | test |
@@ -223,7 +225,7 @@ zone protection state stay visible; press the blackout key with focus in a text 
 | FR-009 | UI test: patch list over a venue with a fixture without output | test |
 | FR-010 | UI test: edit each field, add and remove a fixture, change a group, save and reload | test |
 | FR-011 | UI test: venue with load problems; selecting a problem selects its item | test |
-| FR-012 | UI test: changed mark; close and open another venue ask save, discard, cancel | test |
+| FR-012 | UI test: changed mark; close, open another venue and new venue ask save, discard, cancel | test |
 | FR-013 | UI test: the live controls panel shows the selection | test |
 | FR-014 | UI test tagged `safety`: blackout button visible in every arrangement and at the minimum size; the key from a text field | test |
 | FR-015 | UI test tagged `safety`: protection on at start, confirmation, warning visible while off | test |
@@ -243,10 +245,12 @@ zone protection state stay visible; press the blackout key with focus in a text 
 - **User input** entering the system in this feature: values typed into the fixture properties,
   checked by the venue model before they count; venue folders chosen by the operator, read by the
   venue model with its limits (DMX-12); the stored layout file, read with a size limit and
-  replaced by the first-start layout when it does not read.
+  replaced by the first-start layout when it does not read; the stored settings file with the
+  blackout key, read with a size limit and replaced by Escape when it does not read (FR-020); a
+  chosen blackout key, refused when typing needs it.
 - **Dangerous operations** reached by that input: file writes to the chosen venue folder through
-  the venue model's save (backup rules of DMX-12 and DMX-24); the layout file in the user's
-  settings folder. No hardware: the UI reaches no output (FR-018), and blackout and zone
+  the venue model's save (backup rules of DMX-12 and DMX-24); the layout and settings files in
+  the user's settings folder. No hardware: the UI reaches no output (FR-018), and blackout and zone
   protection are engine state (FR-016).
 - **Secrets and personal data** touched: none; the layout holds window places and the path of the
   last venue.

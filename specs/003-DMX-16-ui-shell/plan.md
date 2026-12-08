@@ -131,18 +131,17 @@ crates/ui/
     ├── common/mod.rs    # harness with a fake Dialogs and a copied test venue
     ├── layout.rs        # FR-004 to FR-007
     ├── venue_editing.rs # FR-008 to FR-012
-    ├── safety_controls.rs  # FR-014, FR-015, FR-020 (test names contain `safety`), FR-013
-    └── settings.rs      # FR-020 file rules
+    └── safety_controls.rs  # FR-014, FR-015, FR-020 (test names contain `safety`), FR-013
 apps/studio/
 ├── Cargo.toml
 ├── src/
 │   ├── main.rs          # eframe start (contracts/ui-crate.md "apps/studio")
 │   ├── settings_dir.rs  # the settings folder per system (R-4)
-│   ├── single_instance.rs  # studio.lock and studio.wake (R-5)
+│   ├── single_instance.rs  # studio.lock and studio.wake (R-5), with its tests (FR-019)
 │   └── dialogs.rs       # Dialogs through rfd (R-6)
-└── tests/
-    └── single_instance.rs  # FR-019: second claim fails and wakes the first
 ```
+
+"Own window" in this plan and the tasks is the spec's separate system window (FR-003).
 
 **Structure Decision**: `crates/ui` and `apps/studio`, as AGENTS.md section 8 names them. The
 crate holds everything testable without a window; the binary holds only what needs the system

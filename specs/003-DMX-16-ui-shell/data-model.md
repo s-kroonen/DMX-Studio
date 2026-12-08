@@ -12,10 +12,12 @@ A part of the workspace, stored by name.
 | `PatchList` | `patch_list` | left, 30 % of the width |
 | `FixtureProperties` | `fixture_properties` | right, 30 % of the width |
 | `LiveControls` | `live_controls` | centre |
-| `Problems` | `problems` | below the centre, 25 % of the height; open at the first start only when the venue has problems (FR-004) |
+| `Problems` | `problems` | below the centre, 25 % of the height; opened there whenever a venue with problems opens and the panel is closed (FR-004) |
 
 - A name the app does not know is dropped when the layout loads (FR-006).
-- A panel is in at most one place: the dock, or one separate window.
+- A panel is in at most one place: the dock, or one separate window (an "own window" in plan and
+  tasks).
+- Every panel, docked or separate, keeps a minimum size of 240 × 160 points.
 
 ## Layout (`layout.json`)
 
@@ -79,7 +81,10 @@ The state of one running app.
   changed and shows the step and the folder. On success: load the folder again (problems match the
   disk), `changed` false, and a notice when a new `<name>.backup-<seconds>` sibling appeared
   (DMX-24).
-- **Close or open another** while `changed`: ask save, discard or cancel; cancel keeps everything.
+- **Close, open another or new** while `changed`: ask save, discard or cancel; cancel keeps
+  everything.
+- **Start**: `StudioUi::new` opens `last_venue` from the layout; a missing or refused folder gives
+  no venue and a notice naming the folder.
 
 ## Controls
 
