@@ -41,8 +41,9 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- `/speckit-tasks`. Owner, open: the Rust licence check in `deny.toml` and
-  `SECURITY_NATIVE_CMD` (draft in `specs/003-DMX-16-ui-shell/research.md` R-10).
+- `/speckit-analyze`, then `/speckit-implement` from T001; T007 is the owner's window and docking
+  check on Fedora and Windows before the panels. Owner, open: the Rust licence check in
+  `deny.toml` and `SECURITY_NATIVE_CMD` (draft in `specs/003-DMX-16-ui-shell/research.md` R-10).
 
 ## Log
 
@@ -55,6 +56,7 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 - 2026-12-08: owner: the blackout key is a setting, default Escape (FR-020); `ARCH_CMD` covers
   the UI crates. The trivy licence check does not scan `Cargo.lock`; `cargo deny` passes the
   planned crates with a draft allow list.
+- 2026-12-08: tasks written: 40 tasks; `anyhow` added to the plan for the binary.
 
 ## Issue
 

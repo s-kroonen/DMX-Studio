@@ -30,7 +30,7 @@ rate with 10 panels; a venue rebuild after each edit stays under 1 ms for a 200-
 (DMX-12 estimate)
 
 **New dependencies for this feature** (`scripts/verify-package crates <name>`, 2026-12-08; the
-five resolve together with one `egui` and build on Fedora in a scratch project):
+UI crates resolve together with one `egui` and build on Fedora in a scratch project):
 
 | Crate | Version | Kind | Where | Why | Licence |
 |---|---|---|---|---|---|
@@ -38,6 +38,7 @@ five resolve together with one `egui` and build on Fedora in a scratch project):
 | `egui_dock` (feature `serde`) | =0.23.0 | normal | `crates/ui` | docking, tabs, floating; stored layout (R-3, R-4) | MIT |
 | `eframe` (no default features; `glow`, `wayland`, `x11`, `default_fonts`, `accesskit`, `clipboard`, `persistence`) | =0.38.0 | normal | `apps/studio` | window, glow renderer, main window kept between starts (R-2) | MIT OR Apache-2.0 |
 | `rfd` | =0.18.0 | normal | `apps/studio` | the system folder dialog (R-6) | MIT |
+| `anyhow` | 1.0.105 | normal | `apps/studio` | error context in the binary (AGENTS.md section 7: libraries `thiserror`, binaries `anyhow`) | MIT OR Apache-2.0 |
 | `egui_kittest` | =0.38.0 | dev | `crates/ui` | headless UI tests (R-9) | MIT OR Apache-2.0 |
 
 Existing workspace crates reused: `serde`, `serde_json`, `thiserror` (DMX-12 versions);
@@ -59,7 +60,7 @@ reopens C-4 in a new record.
 | III. Proven | UI tests for FR-002 to FR-016 headless; title bar, own windows, network-off, start time and frame rate as named manual checks on both systems | pass |
 | IV. Secure by default | typed values parsed, then checked by the venue model; `layout.json` size-limited and strictly parsed; folder writes only through `venue::save` | pass |
 | V. Transparent AI use | no watermarks | pass |
-| VI. Small and simple | one library crate, one binary, five crates.io dependencies, no engine crate for two flags (R-8), no socket for the single instance (R-5) | pass |
+| VI. Small and simple | one library crate, one binary, six crates.io dependencies, no engine crate for two flags (R-8), no socket for the single instance (R-5) | pass |
 | VII. Physical safety | the UI holds blackout and zone protection as state only; no safety rule in the UI (FR-016); no path to the output (FR-018); the safety tests cover visibility and the confirmation; the owner reviews every line | pass |
 | VIII. Control surface | no API, no listening socket (R-5) | not applicable |
 
