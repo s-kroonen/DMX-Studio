@@ -85,7 +85,8 @@ be inside a dark zone, and no frame sends a position that brings the beam inside
 
 The operator, a fault or a stopped source can black out the output. Normal blackout sets the
 dimmer, the shutter and the built-in program channels of every fixture to their off values. Hard
-blackout sets every channel to 0 and sends the device blackout command. A setting of the venue
+blackout sets every channel to 0, except a dimmer or shutter channel whose dark value is not 0,
+which gets its dark value, and sends the device blackout command. A setting of the venue
 chooses which stage a fault uses; a new venue uses hard.
 
 **Why this priority**: Blackout is the safe state of constitution VII; it builds on the checked
@@ -106,6 +107,12 @@ commands the simulator received, with their times.
    **Then** normal blackout reaches the simulator within 1 s.
 5. **Given** blackout is active, **When** any source asks for a lit value, **Then** the frame
    stays dark until the operator releases blackout.
+6. **Given** normal blackout after the request source stopped, **When** requests come back,
+   **Then** blackout lifts by itself and the requests go through the check.
+7. **Given** hard blackout after the request source stopped, **When** requests come back,
+   **Then** blackout stays until the operator releases it.
+8. **Given** a fixture whose dimmer is dark at 255, **When** hard blackout runs, **Then** its
+   dimmer is 255 and every other channel is 0.
 
 ---
 
@@ -165,7 +172,7 @@ output report each one.
   like starting a program.
 - Two requests in one update for the same channel: the later request wins; the check sees one
   value per channel.
-- Hard blackout while the device is disconnected: the frame of zeros is kept, and the command goes
+- Hard blackout while the device is disconnected: the hard blackout frame is kept, and the command goes
   out once the device is back.
 - A head speed of 0, negative or not a number in a profile: an error in the profile; the fixture
   has no output.
@@ -216,12 +223,15 @@ output report each one.
   lights dark until their position is certain.
 - **FR-020**: Normal blackout MUST set the dimmer, the shutter and the program channels of every
   fixture to their off values.
-- **FR-021**: Hard blackout MUST set every channel of the universe to 0 and send the device
-  blackout command.
+- **FR-021**: Hard blackout MUST set every channel of the universe to 0, except a dimmer or
+  shutter channel whose dark value is not 0, which gets its dark value, and MUST send the device
+  blackout command. The supervisor, which holds no profiles, sends 0 on every channel and the
+  command (ADR 0003).
 - **FR-022**: A failed output or a stopped request source MUST lead to blackout within 1 s, at the
   stage the venue sets for faults; a new venue sets hard.
-- **FR-023**: While blackout is active, no source MUST light a fixture until the operator releases
-  it.
+- **FR-023**: While blackout is active, no source MUST light a fixture until it is released. The
+  operator releases a blackout; a normal blackout caused by a stopped request source lifts by
+  itself when requests come back; every other fault waits for the operator.
 - **FR-024**: The simulator MUST record every frame and device command in order with its time, and
   MUST be able to be slow, fail and disconnect on request.
 - **FR-025**: The channel limits of profiles and fixtures, the zone protection setting, the blackout stage for faults, the head speed of a
@@ -278,7 +288,8 @@ output report each one.
   first pan or tilt change.
 - The off value of a program channel is a value outside every program range of that channel:
   the channel default when it lies outside, otherwise the lowest such value.
-- Hard blackout covers all 512 channels of the universe, patched or not.
+- Hard blackout covers all 512 channels of the universe, patched or not; only patched dimmer and
+  shutter channels with a dark value other than 0 differ from 0.
 - Movement in small steps is off by default and belongs to the engine (DMX-15); this item checks
   each step like any other move.
 - The route around a keep-out zone is DMX-18; until it exists, the head stops before the zone.
@@ -309,9 +320,9 @@ output report each one.
 | FR-018 | test tagged `safety`: a program starts without zones or with protection off, and is refused otherwise | test |
 | FR-019 | test tagged `safety`: protection on or a new zone stops programs; lights stay dark until the position is certain | test |
 | FR-020 | test tagged `safety`: normal blackout sets dimmer, shutter and program channels to their off values | test |
-| FR-021 | test tagged `safety`: hard blackout gives 512 zeros and the device blackout command | test |
+| FR-021 | test tagged `safety`: hard blackout gives 0 on every slot except non-zero dark values of dimmer and shutter channels, then the device blackout command | test |
 | FR-022 | test tagged `safety`: each fault reaches the venue's stage within 1 s; hard on a new venue | test |
-| FR-023 | test tagged `safety`: no lit value during blackout until it is released | test |
+| FR-023 | tests tagged `safety`: no lit value during blackout until it is released; normal after a stopped source lifts when requests return; hard and other faults wait for the operator | test |
 | FR-024 | unit tests: frames and commands in order with times; slow, fail and disconnect | test |
 | FR-025 | round-trip test: the new values save and load; an older file loads with the defaults | test |
 | FR-026 | review: the check calls `crates/aim` for beams and zones; no other zone test | review |

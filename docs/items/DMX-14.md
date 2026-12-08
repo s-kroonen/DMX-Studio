@@ -37,6 +37,9 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-08 | Unknown position (start-up, reset): dark until the head has surely reached the commanded position, from the profile speed | a lit beam at an unknown position can reach a zone | owner |
 | 2026-12-08 | A profile without a head speed uses a fixed default wait, set per fixture | heads differ; measured values replace the default | owner |
 | 2026-12-08 | Two blackout stages: normal sets dimmer, shutter and program channels to their off value; hard sets every channel to 0 and sends the device blackout command | a built-in program may ignore the dimmer | owner |
+| 2026-12-08 | Hard blackout from the output process sends the dark value on dimmer and shutter channels whose dark value is not 0; the supervisor sends 0 everywhere | the output process knows the profiles, the supervisor does not | owner |
+| 2026-12-08 | A normal blackout from a stopped source lifts when requests return; hard blackout and other faults wait for the operator | a short stop does not need a person; a hard stop does | owner |
+| 2026-12-08 | A target behind a keep-out zone stops at the edge on the direct path until DMX-18 | the closest edge overall needs a route | owner |
 | 2026-12-08 | The stage used on a fault is a venue setting; hard is the default | the safest default, relaxed on purpose | owner |
 | 2026-12-08 | The supervisor always sends hard blackout | it holds no venue profiles to find dimmer or program channels | owner |
 | 2026-12-08 | Channel limits: minimum and maximum per channel in the profile; a fixture narrows them, never widens | shared defaults per fixture type, a tighter limit for one head | owner |
@@ -54,7 +57,7 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- Owner review of the spec; then `/speckit-clarify` if anything is open, else `/speckit-plan`.
+- `/speckit-tasks` for `specs/003-DMX-14-safety-and-simulator/`.
 - Owner: the `ARCH_CMD` line in `project.config` (guardrail file), written in the plan.
 
 ## Log
@@ -62,6 +65,8 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.
 - 2026-12-08: owner answered the safety questions; blackout split into two stages.
 - 2026-12-08: spec written; channel limits and the check time decided by the owner.
+- 2026-12-08: plan, research, data model, contract and quickstart written; owner answered the three
+  plan questions, FR-021 and FR-023 changed to match.
 
 ## Issue
 
@@ -88,7 +93,7 @@ Closes: DMX-14
 - [ ] The operator sees which zone acts on which light and why — verified by: unit test on the reported reason
 - [ ] An unknown position, an invalid number or a missing profile counts as unsafe — verified by: tests tagged `safety`
 - [ ] A failed output or a stopped source leads to blackout within 1 s on the simulator (ASR-4) — verified by: test tagged `safety`
-- [ ] Normal blackout sets dimmer, shutter and program channels to their off value; hard blackout sets every channel to 0 and sends the device blackout command — verified by: tests tagged `safety` on the simulator
+- [ ] Normal blackout sets dimmer, shutter and program channels to their off value; hard blackout sets every channel to 0, the dark value on dimmer and shutter channels whose dark value is not 0, and sends the device blackout command — verified by: tests tagged `safety` on the simulator
 - [ ] A fault uses the venue's blackout stage, hard by default — verified by: test tagged `safety`
 - [ ] A target inside a keep-out zone stops at the closest allowed edge, with the reason — verified by: test tagged `safety`
 - [ ] A head with an unknown position stays dark until it has surely arrived; without a profile speed the fixture's default wait applies — verified by: test tagged `safety`
