@@ -39,11 +39,14 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-08 | Two blackout stages: normal sets dimmer, shutter and program channels to their off value; hard sets every channel to 0 and sends the device blackout command | a built-in program may ignore the dimmer | owner |
 | 2026-12-08 | The stage used on a fault is a venue setting; hard is the default | the safest default, relaxed on purpose | owner |
 | 2026-12-08 | The supervisor always sends hard blackout | it holds no venue profiles to find dimmer or program channels | owner |
+| 2026-12-08 | Channel limits: minimum and maximum per channel in the profile; a fixture narrows them, never widens | shared defaults per fixture type, a tighter limit for one head | owner |
+| 2026-12-08 | Check time for 50 heads and 50 zones: under 5 ms, target 2 to 3 ms | room for the engine within one 44 Hz update | owner |
 | 2026-12-08 | The two DMX-12 profile bugs (unknown v1 `fixture_type`, contradictory profile values) stay separate items, after DMX-14 | small change (constitution VI) | owner |
 
 ## Spec
 
-`specs/003-DMX-14-safety-and-simulator/`, written with `/speckit-specify` before the code. The criteria below are its input.
+[`specs/003-DMX-14-safety-and-simulator/spec.md`](../../specs/003-DMX-14-safety-and-simulator/spec.md):
+five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria below.
 
 ## Open questions
 
@@ -51,13 +54,14 @@ output code. A simulated output makes the app usable without an interface.
 
 ## Next
 
-- `/speckit-specify` for `specs/003-DMX-14-safety-and-simulator/` from the criteria and choices.
+- Owner review of the spec; then `/speckit-clarify` if anything is open, else `/speckit-plan`.
 - Owner: the `ARCH_CMD` line in `project.config` (guardrail file), written in the plan.
 
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.
 - 2026-12-08: owner answered the safety questions; blackout split into two stages.
+- 2026-12-08: spec written; channel limits and the check time decided by the owner.
 
 ## Issue
 
