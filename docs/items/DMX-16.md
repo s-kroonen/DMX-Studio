@@ -41,8 +41,8 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- Owner reviews the spec; then `/speckit-plan`. The plan names egui, eframe and egui_dock as new dependencies, at exact versions, verified with
-  `scripts/verify-package`.
+- `/speckit-tasks`. Owner, open: the Rust licence check in `deny.toml` and
+  `SECURITY_NATIVE_CMD` (draft in `specs/003-DMX-16-ui-shell/research.md` R-10).
 
 ## Log
 
@@ -50,6 +50,11 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 - 2026-12-08: criteria reviewed by the owner: shell and venue first, first-start panels, layout
   kept between starts; live control and the output view split off to their own item.
 - 2026-12-08: spec written; owner: separate system windows in this item, one app at a time.
+- 2026-12-08: plan written: egui, eframe and egui_kittest 0.38.0, egui_dock 0.23.0, rfd 0.18.0,
+  verified and built together on Fedora; window and docking check first.
+- 2026-12-08: owner: the blackout key is a setting, default Escape (FR-020); `ARCH_CMD` covers
+  the UI crates. The trivy licence check does not scan `Cargo.lock`; `cargo deny` passes the
+  planned crates with a draft allow list.
 
 ## Issue
 
@@ -67,7 +72,8 @@ Closes: DMX-16
   broken layout file gives the first-start layout — verified by: UI test
 - [ ] Open, edit and save a venue; load problems are shown — verified by: UI test
 - [ ] Zone protection off is visible at all times and asks for confirmation — verified by: UI test
-- [ ] Blackout is one key and one always visible button — verified by: UI test
+- [ ] Blackout is one key and one always visible button; the operator chooses the key, Escape by
+  default — verified by: UI test
 - [ ] The app starts and runs without a network (ASR-8) — verified by: by hand with the network off
 - [ ] The UI never depends on the output crate — verified by: `ARCH_CMD`
 

@@ -163,6 +163,10 @@ zone protection state stay visible; press the blackout key with focus in a text 
 - **FR-014**: The blackout button MUST be visible in the main window in every arrangement of panels
   and at every window size the app allows; one key MUST trigger blackout from any panel, also with
   focus in a text field.
+- **FR-020**: The operator MUST be able to choose the blackout key; the default is Escape
+  (owner, 2026-12-08). A key that typing needs (a letter, digit, Space, Enter, Tab, Backspace,
+  Delete or an arrow) is refused unless it comes with Ctrl or Alt. The choice is stored per user;
+  a missing or unreadable choice gives Escape.
 - **FR-015**: Zone protection MUST be on at every start; switching it off MUST ask for
   confirmation; while it is off, a warning MUST be visible in the main window in every arrangement.
 - **FR-016**: Blackout and zone protection MUST be state that the engine reads; the UI holds no
@@ -198,7 +202,8 @@ zone protection state stay visible; press the blackout key with focus in a text 
 - The editing in this item covers fixtures and group members. Profiles come from import and the
   fixture library (DMX-20); the room and zones are edited in the 3D view (DMX-17). The panels show
   the room and zones read-only through their problems.
-- The blackout key is a single fixed key, chosen in the plan; key bindings are configurable later.
+- The blackout key is the only key binding in this item; other bindings come with the panels that
+  need them.
 - The UI text is English; other languages are later.
 - The layout file is small, private to the user, and holds no personal data.
 - The app runs on one venue at a time.
@@ -226,6 +231,7 @@ zone protection state stay visible; press the blackout key with focus in a text 
 | FR-017 | owner starts the app and opens a venue with the network off, on both systems | manual |
 | FR-018 | `ARCH_CMD`: no UI crate depends on the output crate | test |
 | FR-019 | integration test: a second start ends and the first app gets the request; owner checks the window comes to the front on both systems | test |
+| FR-020 | UI test tagged `safety`: choose another key and use it; a typing key is refused; a broken stored choice gives Escape | test |
 | SC-001 | owner restarts the app with a full arrangement on both systems | manual |
 | SC-002 | owner times the start on the venue laptop | manual |
 | SC-003 | owner times the address change | manual |

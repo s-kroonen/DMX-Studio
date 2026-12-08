@@ -1,0 +1,168 @@
+# Implementation Plan: Desktop UI shell
+
+**Branch**: `feat/DMX-16-ui-shell` | **Date**: 2026-12-08 | **Spec**: [spec.md](spec.md) | **Issue**: DMX-16 (`docs/items/DMX-16.md`)
+
+**Input**: Feature specification from `specs/003-DMX-16-ui-shell/spec.md`
+
+## Summary
+
+A new library crate `crates/ui` holds the workspace: the app's own title bar, a top bar with
+blackout and zone protection, the dock (egui_dock) with the patch list, fixture properties, live
+controls and problems panels, panels in separate system windows (egui viewports), the stored
+layout, and the session that opens, edits and saves a venue through `crates/venue`. A new binary
+`apps/studio` starts it with eframe and glow, allows one running app at a time, and gives the
+system folder dialog. Docking, windows and the title bar are checked on Fedora and Windows as the
+first task, before the panels are built (ADR 0002).
+
+## Technical Context *(from the stack decision, not chosen here; dev-standard preset)*
+
+**Stack decision**: `docs/decisions/0002-choose-the-stack.md` (status: accepted)
+**Language/Version**: Rust, edition 2024, toolchain from `rust-toolchain.toml` (1.100.0)
+**Primary Dependencies**: egui and eframe with glow, egui_dock for docking (ADR 0002, C-4);
+`venue` (DMX-12) for the model and storage
+**Storage**: venue folders through `crates/venue`; `layout.json` and eframe's window file in the
+user's settings folder ([research.md](research.md) R-4)
+**Testing**: `cargo test --all-targets --locked` (`TEST_CMD`); UI tests headless with egui_kittest
+(R-9); `scripts/check safety` for the tests named `safety`; coverage 80 % changed and total
+**Target Platform**: host on Windows (venue laptop) and Fedora Linux (Wayland, development)
+**Performance Goals / Constraints**: SC-002 main window within 2 s; SC-005 60 fps or the monitor
+rate with 10 panels; a venue rebuild after each edit stays under 1 ms for a 200-fixture venue
+(DMX-12 estimate)
+
+**New dependencies for this feature** (`scripts/verify-package crates <name>`, 2026-12-08; the
+five resolve together with one `egui` and build on Fedora in a scratch project):
+
+| Crate | Version | Kind | Where | Why | Licence |
+|---|---|---|---|---|---|
+| `egui` | =0.38.0 | normal | `crates/ui` | the UI toolkit (ADR 0002) | MIT OR Apache-2.0 |
+| `egui_dock` (feature `serde`) | =0.23.0 | normal | `crates/ui` | docking, tabs, floating; stored layout (R-3, R-4) | MIT |
+| `eframe` (no default features; `glow`, `wayland`, `x11`, `default_fonts`, `accesskit`, `clipboard`, `persistence`) | =0.38.0 | normal | `apps/studio` | window, glow renderer, main window kept between starts (R-2) | MIT OR Apache-2.0 |
+| `rfd` | =0.18.0 | normal | `apps/studio` | the system folder dialog (R-6) | MIT |
+| `egui_kittest` | =0.38.0 | dev | `crates/ui` | headless UI tests (R-9) | MIT OR Apache-2.0 |
+
+Existing workspace crates reused: `serde`, `serde_json`, `thiserror` (DMX-12 versions);
+`tempfile` as a dev dependency. Transitive: about 380 crates (winit, glutin, accesskit, zbus on
+Linux); licences in R-10: they pass `cargo deny check licenses` with the draft allow list.
+
+**Needs a new decision record?** No: egui, eframe with glow and egui_dock are ADR 0002's choice;
+rfd and the settings folder are recorded in research.md. A failure of task 1 (docking or windows)
+reopens C-4 in a new record.
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+| Principle | Check | Result |
+|---|---|---|
+| I. Spec before code | spec with a Proof row per FR and SC, issue DMX-16, plan before code | pass |
+| II. Humans decide | ai-assist: the owner commits; guardrail changes (`ARCH_CMD`, Rust licences) are the owner's | pass |
+| III. Proven | UI tests for FR-002 to FR-016 headless; title bar, own windows, network-off, start time and frame rate as named manual checks on both systems | pass |
+| IV. Secure by default | typed values parsed, then checked by the venue model; `layout.json` size-limited and strictly parsed; folder writes only through `venue::save` | pass |
+| V. Transparent AI use | no watermarks | pass |
+| VI. Small and simple | one library crate, one binary, five crates.io dependencies, no engine crate for two flags (R-8), no socket for the single instance (R-5) | pass |
+| VII. Physical safety | the UI holds blackout and zone protection as state only; no safety rule in the UI (FR-016); no path to the output (FR-018); the safety tests cover visibility and the confirmation; the owner reviews every line | pass |
+| VIII. Control surface | no API, no listening socket (R-5) | not applicable |
+
+Re-check after Phase 1: unchanged, pass. With the default blackout key, Escape never closes a
+dialog in this app; dialogs close with their buttons (R-7).
+
+## Guardrails & Security Check *(dev-standard preset)*
+
+- [x] No change to guardrail files by the agent. Owner changes:
+  - done 2026-12-08: `project.config` `ARCH_CMD` also fails when `ui` or `studio` depends on
+    `output`, `safety`, `serial2` or `serialport` (FR-018);
+  - open: Rust licences are not checked. `scripts/check licenses` (trivy) does not scan a
+    `Cargo.lock`, and `deny.toml` has no `[licenses]` section. Draft section and the
+    `SECURITY_NATIVE_CMD` change in [research.md](research.md) R-10; the planned crates pass it.
+- [x] Every input from the Security & Data section has a validation step: typed fields parse
+  first (data-model.md "Fixture edits"), then `Venue::build` checks them; venue folders through
+  `venue::load` with its limits; `layout.json` (1 MiB) and `settings.json` (64 KiB) with size
+  limits and strict parsing, any failure their defaults; a chosen blackout key is checked against
+  the typing keys (FR-020)
+- [x] Every dangerous operation has a guard and a test: venue writes only through `venue::save`
+  (its tests, plus a UI test for a read-only folder); `layout.json` written through a temporary
+  file and a rename; no hardware path (FR-018)
+- [x] No secret or personal data: test venues are the folders in `crates/venue/tests/data`; tests
+  write into `tempfile` folders, never into the real settings folder
+- [x] `scripts/check all` is part of the verification steps ([quickstart.md](quickstart.md))
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/003-DMX-16-ui-shell/
+├── spec.md
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── contracts/ui-crate.md
+├── checklists/requirements.md
+└── tasks.md             # /speckit-tasks
+```
+
+### Source Code (repository root)
+
+```text
+Cargo.toml               # members gain "apps/*"
+crates/ui/
+├── Cargo.toml
+├── src/
+│   ├── lib.rs           # StudioUi, Dialogs, FolderPurpose (contracts/ui-crate.md)
+│   ├── controls.rs      # Controls: blackout, zone protection (R-8)
+│   ├── session.rs       # Session: open, new, edit, save, changed mark, selection, load problems
+│   ├── layout.rs        # layout.json: read with limit, write, first-start layout, unknown panels
+│   ├── settings.rs      # settings.json: the blackout key, its typing-key rule (FR-020)
+│   ├── dock.rs          # Panel, the egui_dock TabViewer, the panel menu
+│   ├── own_windows.rs   # panels in separate system windows (R-3), placement rule (R-4)
+│   ├── shell/
+│   │   ├── title_bar.rs # own title bar: drag, minimise, maximise, close, edge resize (FR-001)
+│   │   ├── top_bar.rs   # blackout button, zone protection switch and warning (FR-014, FR-015)
+│   │   ├── menu.rs      # File (new, open, save, save as), View (panels, frame time, blackout key)
+│   │   └── ask.rs       # save, discard or cancel; zone protection confirmation; key capture
+│   └── panels/
+│       ├── patch_list.rs
+│       ├── fixture_properties.rs
+│       ├── live_controls.rs
+│       └── problems.rs
+└── tests/
+    ├── common/mod.rs    # harness with a fake Dialogs and a copied test venue
+    ├── layout.rs        # FR-004 to FR-007
+    ├── venue_editing.rs # FR-008 to FR-012
+    ├── safety_controls.rs  # FR-014, FR-015, FR-020 (test names contain `safety`), FR-013
+    └── settings.rs      # FR-020 file rules
+apps/studio/
+├── Cargo.toml
+├── src/
+│   ├── main.rs          # eframe start (contracts/ui-crate.md "apps/studio")
+│   ├── settings_dir.rs  # the settings folder per system (R-4)
+│   ├── single_instance.rs  # studio.lock and studio.wake (R-5)
+│   └── dialogs.rs       # Dialogs through rfd (R-6)
+└── tests/
+    └── single_instance.rs  # FR-019: second claim fails and wakes the first
+```
+
+**Structure Decision**: `crates/ui` and `apps/studio`, as AGENTS.md section 8 names them. The
+crate holds everything testable without a window; the binary holds only what needs the system
+(window, dialogs, lock). `crates/ui` does not depend on eframe, so the web client (C-6) can reuse
+it later.
+
+### Order of the build
+
+1. **Window and docking check** (ADR 0002 risk): `apps/studio` with the title bar, the dock with
+   four placeholder panels, floating and own windows, and layout restore. The owner runs it on
+   Fedora (Wayland) and Windows. A failure stops the item and reopens C-4.
+2. Layout file, first-start layout, panel menu (US1).
+3. Session, patch list, fixture properties, problems, file menu, save question (US2).
+4. Top bar with blackout and zone protection, the blackout key and its setting, live controls
+   panel (US3).
+5. Single instance, frame time display, manual checks, `scripts/check all`.
+
+## Complexity Tracking
+
+No violations.
+
+## Departures during build *(dev-standard preset)*
+
+- [none yet]
