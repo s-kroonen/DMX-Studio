@@ -41,9 +41,10 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- T007, owner: the window and docking check with `cargo run -p studio`, on Fedora (Wayland)
-  and Windows (`specs/003-DMX-16-ui-shell/quickstart.md`, rows FR-001 to FR-003). A pass:
-  `/speckit-implement` continues with T011 (US1); a failure stops the item and reopens C-4.
+- T007, owner: the window and docking check on Windows with `cargo run -p studio`
+  (`specs/003-DMX-16-ui-shell/quickstart.md`, rows FR-001 to FR-003), including snapping at the
+  screen edges. Fedora passes. A pass: `/speckit-implement` continues with T011 (US1); a failure
+  stops the item and reopens C-4.
 - Owner, open: the Rust licence check in `deny.toml` and `SECURITY_NATIVE_CMD` (draft in
   `specs/003-DMX-16-ui-shell/research.md` R-10).
 
@@ -65,6 +66,10 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 - 2026-12-09: T001 to T006 and T008 to T010 built: `crates/ui` and `apps/studio`, own title bar,
   dock with placeholder panels, own windows, settings folder, test harness; serde 1.0.230 in the
   lock file (1.0.229 is yanked). Waits for the owner's window check (T007).
+- 2026-12-09: T007 on Fedora (Wayland), owner: pass. Title bar move, edge and corner resize,
+  minimise, maximise and restore, close, double-click and half-screen snapping work; docking
+  splits, stacks, floats, docks back and moves dividers; an own window opens, and closing it docks
+  the panel back; no flicker. Windows open. Owner: a light mode later, as its own item.
 
 ## Issue
 
