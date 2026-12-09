@@ -45,6 +45,12 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-08 | Channel limits: minimum and maximum per channel in the profile; a fixture narrows them, never widens | shared defaults per fixture type, a tighter limit for one head | owner |
 | 2026-12-08 | Check time for 50 heads and 50 zones: under 5 ms, target 2 to 3 ms | room for the engine within one 44 Hz update | owner |
 | 2026-12-09 | Zone protection exists for the venue and per fixture, on by default; off for the venue ignores every zone for every fixture, off for a fixture ignores every zone for that fixture, keep out of a fixture without a dimmer or shutter included; channel limits and blackout stay; every deviation gives a warning | the choice belongs to the operator; the studio sets the safest default and warns | owner |
+| 2026-12-09 | The possible region of a head shrinks over time at the travel-time speeds; a light that went dark comes back only when the head has settled | a head in an effect never settles, so its region grew over the whole effect and the check took too long | owner |
+| 2026-12-09 | The keep-out search takes 8 steps: the stop point lies at most 1/256 of the move short of the edge | a head parked at an edge searches again in every update | owner |
+| 2026-12-09 | The no-allocation test uses the dev-dependency `allocation-counter` | the workspace forbids `unsafe`, which a counting allocator needs | owner |
+| 2026-12-09 | A fixture inside or within 5 cm of a keep-out zone stays dark, and the venue warns | no position keeps its beam out of the zone | owner |
+| 2026-12-09 | The safety property tests take 256 cases in a coverage build and 10,000 in every other run | coverage only records which lines run; the test and safety stages keep the full count | owner |
+| 2026-12-09 | The check time of SC-005 is decided after `check_timing` on the venue laptop | 7.6 ms on the development PC with the stress scene | owner |
 | 2026-12-08 | The two DMX-12 profile bugs (unknown v1 `fixture_type`, contradictory profile values) stay separate items, after DMX-14 | small change (constitution VI) | owner |
 
 ## Spec
@@ -58,9 +64,13 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- `/speckit-implement` from T001 (`tasks.md`, 40 tasks).
-- Owner: the `ARCH_CMD` line of research R-13 into `project.config` (guardrail file) after T037,
-  once both crates exist.
+- Owner: number the yanked `serde` item in `TODO.md`; the fix goes on its own `fix/` branch from
+  `dev` (agentic) and this branch picks it up after the merge. Until then `scripts/check all`
+  fails only on security-native (`cargo deny`, How it was verified).
+- `/quality-review` of the branch, then the handover; the owner opens the PR with the label
+  `test-change` (256 property cases in the coverage build).
+- T040: the quickstart on Fedora and `check_timing` on the venue laptop; then the owner decision
+  on SC-005 (7.6 ms on the development PC against the 5 ms limit).
 
 ## Log
 
@@ -72,6 +82,15 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 - 2026-12-08: tasks written (T001 to T040).
 - 2026-12-09: analysis: 12 findings fixed in spec, plan, research, data model, contract and tasks;
   owner chose zone protection per venue and per fixture.
+- 2026-12-09: T001 to T038 built except T034; the zone property tests found three faults in the
+  check, fixed before the tests passed (How it was verified).
+- 2026-12-09: profiling of the check time; owner chose a region that shrinks over time (R-3) and
+  a keep-out search of 8 steps (R-6); the remaining gap to 5 ms is recorded, the decision waits
+  for the venue laptop.
+- 2026-12-09: T034 built with `allocation-counter`; review findings answered by the owner: venue
+  warnings for a fixture inside a keep-out zone and for a fixture on an undriven universe; 256
+  property cases in the coverage build; `check` and `Tables::new` split under the complexity
+  limit; yanked `serde` 1.0.229 on `dev` added to `TODO.md` as its own item.
 
 ## Issue
 
@@ -107,9 +126,29 @@ Closes: DMX-14
 
 ## How it was verified
 
-- [ ] `scripts/check all` passes locally
+- [ ] `scripts/check all` passes locally: every stage passes except security-native, which fails
+  on the yanked `serde` 1.0.229 of `dev`'s `Cargo.lock` (its own item in `TODO.md`)
+- Architecture: the `ARCH_CMD` of research R-13 in `project.config` passes; a probe crate that
+  depends on `output` makes it fail
+- Tests: 285 in the workspace, 127 of them tagged `safety`; the two zone properties and the limit
+  property run 10,000 cases each in the test and safety stages
+- Coverage: 96.0% of all lines, changed lines over the 80% minimum; the coverage build runs the
+  property tests with 256 cases (owner, 2026-12-09)
 - [ ] Manual check: none on real lights; the simulator proves logic only
+- Check time, `check_timing` in release on the development PC (50 moving heads, 50 zones, a third
+  of them keep-out, every head aimed at a new position in every update):
+
+  | Phase | Mean per frame | Worst frame |
+  |---|---|---|
+  | Start-up (first 200 frames) | 5.5 ms | 116 ms (the first frame) |
+  | Show | 7.6 ms | 14.9 ms |
+
+  Before the two owner choices of 2026-12-09 the show took 10.8 ms (worst 28 ms). Profiling
+  showed 98% of the time in the keep-out search: the region of a head that gets a new target in
+  every update grew over the whole effect, and a head parked at a keep-out edge searched again in
+  every update. SC-005 is not met on this PC; the venue laptop measures it in T040.
 - Not verified / known gaps:
+  - SC-005: the check time above stays over 5 ms in the stress scene.
 
 ## PRs labelled `agent`
 

@@ -178,8 +178,11 @@ output report each one.
 
 ### Edge Cases
 
-- A zone with an unknown stored rule: the venue model already switches all output off (DMX-12);
-  the check sends only dark values.
+- A zone with an unknown stored rule: the venue model reads it as `both` and warns (DMX-12); the
+  check keeps beams out of it and dark.
+- A fixture that hangs inside a keep-out zone, or within 5 cm of it: every beam starts in the
+  zone, so no position keeps it out. The venue warns and names the zone; the check keeps the
+  light dark with "no way out" (owner, 2026-12-09).
 - A head whose possible path touches a dark zone at the very start of a move: dark before the
   first pan or tilt change.
 - A request value on a slot that belongs to no fixture: the slot is 0 and the report names it;
@@ -320,6 +323,14 @@ output report each one.
   separate items after this one (owner, 2026-12-08).
 - The supervisor's blackout (0 on every slot and the device command, FR-021) is built with the
   supervisor, a later item; this item tests the output process side on the simulator.
+- Before the first request the output sends normal blackout, which the first request lifts
+  (owner, 2026-12-09).
+- At start-up nothing was sent yet, so no pan and tilt can be held: the first move goes out at
+  once, dark until the head has surely arrived (owner, 2026-12-09).
+- Without zones, or with zone protection off, pan and tilt pass after the limits and no light
+  waits dark for an unknown position (owner, 2026-12-09).
+- The output drives universe 1 only; the venue warns for a fixture on another universe, which
+  gets no output (owner, 2026-12-09).
 
 ## Proof *(mandatory, dev-standard preset)*
 

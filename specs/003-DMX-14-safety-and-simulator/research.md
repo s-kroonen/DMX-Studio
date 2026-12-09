@@ -30,7 +30,11 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
 - **Decision**: per head, the check keeps a **possible region**: a box in pan and tilt degrees
   that holds every position the head can have at that moment, and the time `settled_at` after which the head
   is surely at its target. A new target widens the region to the box spanning the old region and
-  the target; at `settled_at` the region shrinks to the target. A head at start-up, after a reset
+  the target. Between the target and `settled_at` the region shrinks toward the target at the
+  speeds of the travel time (owner, 2026-12-09): an edge beyond both the old and the new target
+  moves inward at once, every edge moves toward the new target from one update on, and at
+  `settled_at` the region is the target alone. Without this, a head that gets a new target in
+  every update never settles, and its region grows over the whole effect. A head at start-up, after a reset
   program or after a venue change has the full pan and tilt range as its region (position
   unknown, FR-012).
 - **Travel time**: `settled_at = now + max(Δpan / pan_speed, Δtilt / tilt_speed)` over the extent
@@ -76,7 +80,8 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
 
 - **Decision**: the check moves the head along the straight line in pan and tilt from its current
   region to the requested target, as far as the box from the current region to that point misses
-  every keep-out zone. A binary search of 16 steps finds that point; the region boxes grow with the
+  every keep-out zone. A binary search of 8 steps finds that point, at most 1/256 of the move short
+  of the edge (owner, 2026-12-09: 16 steps cost too much for a head parked at an edge); the region boxes grow with the
   distance, so the search is sound. The head stops there, at the edge of the zone it would cross,
   and the report names the zone (FR-010). A target inside a zone gives the edge on the way to it.
 - **Owner note**: the owner chose "stop at the closest allowed edge". Without a route (DMX-18) the
@@ -184,6 +189,7 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
 
 ## Dependencies
 
-None new. `thiserror` 2.0.21 and, for tests, `proptest` 1.12.0 are in `Cargo.lock` through
+One new dev-dependency: `allocation-counter` 0.8.1 for the no-allocation test (plan.md, New
+dependencies; owner, 2026-12-09). `thiserror` 2.0.21 and, for tests, `proptest` 1.12.0 are in `Cargo.lock` through
 `crates/venue` and `crates/aim`; the new crates use the same versions, so the lock file gains only
 the two workspace packages.

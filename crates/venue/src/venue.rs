@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde::{Deserialize, Serialize};
+
 use crate::profile::Kind;
 use crate::{Fixture, Group, Id, Item, Problem, Profile, Room, Zone};
 
@@ -22,6 +24,51 @@ pub struct VenueParts {
     pub room: Option<Room>,
     /// The zones; `None` when their file is missing or broken: every fixture then has no output.
     pub zones: Option<Vec<Zone>>,
+    /// Zone protection and the blackout stage for faults (DMX-14).
+    pub safety: SafetySettings,
+}
+
+/// The safety settings of a venue, kept in `venue.json` (DMX-14 FR-017, FR-022).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SafetySettings {
+    /// Zone rules act; off only by a person on the host. Off, no zone rule acts on any fixture.
+    #[serde(default = "protection_on")]
+    pub zone_protection: bool,
+    /// The blackout stage a fault uses.
+    #[serde(default)]
+    pub fault_blackout: BlackoutStage,
+}
+
+/// A blackout stage (DMX-14 FR-020, FR-021).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BlackoutStage {
+    /// Dimmer, shutter and program channels to their off values; the rest held.
+    Normal,
+    /// Every channel to 0, dark values other than 0 kept, and the device blackout command.
+    #[default]
+    Hard,
+}
+
+fn protection_on() -> bool {
+    true
+}
+
+impl Default for SafetySettings {
+    fn default() -> Self {
+        Self {
+            zone_protection: true,
+            fault_blackout: BlackoutStage::Hard,
+        }
+    }
+}
+
+impl SafetySettings {
+    /// True for the settings of a new venue: protection on, hard blackout on a fault.
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 /// A checked venue. It always exists, with its problems listed; fixtures that an error
@@ -56,6 +103,7 @@ impl Venue {
         let faulty_profiles = check_profiles(&parts.profiles, &mut problems);
         check_fixtures(&parts, &faulty_profiles, &mut problems, &mut off);
         check_patch(&parts, &mut problems, &mut off);
+        check_driven_universe(&parts.fixtures, &mut problems);
         if let Some(room) = &parts.room {
             let room_problems = room.check();
             all_off |= !room_problems.is_empty();
@@ -66,7 +114,17 @@ impl Venue {
             problems.extend(room_problems);
         }
         if let Some(zones) = &parts.zones {
-            all_off |= check_zones(zones, &mut problems);
+            let zone_error = check_zones(zones, &mut problems);
+            all_off |= zone_error;
+            if !zone_error {
+                check_inside_keep_out(&parts, zones, &mut problems);
+            }
+        }
+        if !parts.safety.zone_protection {
+            problems.push(Problem::warning(
+                Item::Venue,
+                "zone protection is off: no zone rule acts on any fixture",
+            ));
         }
         let ids: BTreeSet<Id> = parts.fixtures.iter().map(|f| f.id.clone()).collect();
         let mut groups = Vec::new();
@@ -126,7 +184,7 @@ fn check_profiles(profiles: &[Profile], problems: &mut Vec<Problem>) -> BTreeSet
     let mut faulty = BTreeSet::new();
     for profile in profiles {
         let found = profile.check();
-        if !found.is_empty() {
+        if found.iter().any(Problem::is_error) {
             faulty.insert(profile.id.clone());
         }
         problems.extend(found);
@@ -153,6 +211,7 @@ fn check_fixtures(
                 format!("profile {} has errors", fixture.profile),
             )),
             Some(profile) => {
+                found.extend(fixture.check_limits(profile));
                 let end = span(fixture.address.channel, profile.channel_count).map_or(0, |s| s.1);
                 if end > 512 {
                     found.push(Problem::error(
@@ -227,6 +286,55 @@ fn check_outside_room(room: &Room, fixtures: &[Fixture], problems: &mut Vec<Prob
                 Item::Fixture(fixture.id.clone()),
                 "position is outside the room",
             ));
+        }
+    }
+}
+
+/// The one universe the output drives: the DMX4ALL interface has one (DMX-14).
+pub const DRIVEN_UNIVERSE: u16 = 1;
+
+/// A warning per fixture on a universe the output does not drive: it gets no output at all.
+fn check_driven_universe(fixtures: &[Fixture], problems: &mut Vec<Problem>) {
+    for fixture in fixtures {
+        let universe = fixture.address.universe;
+        if universe != DRIVEN_UNIVERSE {
+            problems.push(Problem::warning(
+                Item::Fixture(fixture.id.clone()),
+                format!(
+                    "universe {universe} has no output: only universe {DRIVEN_UNIVERSE} is driven"
+                ),
+            ));
+        }
+    }
+}
+
+/// How close to a keep-out zone a fixture may hang before the venue warns, in metres.
+const KEEP_OUT_MARGIN_M: f64 = 0.05;
+
+/// A warning per fixture that hangs inside a keep-out zone or within 5 cm of it: every beam
+/// starts in the zone, so the check keeps that light dark (owner, 2026-12-09). A dark zone acts
+/// as keep-out for a fixture without a dimmer or shutter dark value.
+fn check_inside_keep_out(parts: &VenueParts, zones: &[Zone], problems: &mut Vec<Problem>) {
+    for fixture in &parts.fixtures {
+        let can_go_dark = parts
+            .profiles
+            .iter()
+            .find(|p| p.id == fixture.profile)
+            .is_some_and(Profile::has_dimmer_or_shutter_dark);
+        for zone in zones {
+            let keeps_out = match zone.rule() {
+                crate::Rule::KeepOut | crate::Rule::Both => true,
+                crate::Rule::Dark => !can_go_dark,
+            };
+            if keeps_out && zone.near(fixture.position, KEEP_OUT_MARGIN_M) {
+                problems.push(Problem::warning(
+                    Item::Fixture(fixture.id.clone()),
+                    format!(
+                        "hangs inside or within 5 cm of keep-out zone {}: its beam starts in the                          zone, so the light stays dark",
+                        zone.name
+                    ),
+                ));
+            }
         }
     }
 }
@@ -323,6 +431,7 @@ pub(crate) mod tests {
             }],
             room: Some(v1_room()),
             zones: Some(vec![box_zone("door", StoredRule::Known(Rule::KeepOut))]),
+            safety: SafetySettings::default(),
         }
     }
 

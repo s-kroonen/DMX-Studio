@@ -46,7 +46,41 @@ pub struct Profile {
     /// when it is the default, so a venue without calibrations saves the same bytes as before.
     #[serde(default, skip_serializing_if = "Calibration::is_default")]
     pub calibration: Calibration,
+    /// The slowest speed of pan and tilt, at any value of a speed channel (DMX-14 R-3). Without
+    /// it, the fixture's default wait stands for a full travel.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<Motion>,
+    /// Time from the dark value to a dark light, 0 to 10,000 ms (DMX-14 FR-011). Without it, the
+    /// dark value goes out one update before a move.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dimmer_response_ms: Option<u32>,
 }
+
+/// The slowest pan and tilt speed of a head, in degrees per second; each one only on a profile
+/// with that axis.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Motion {
+    /// Pan speed; finite and above 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pan_deg_per_s: Option<f64>,
+    /// Tilt speed; finite and above 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tilt_deg_per_s: Option<f64>,
+}
+
+/// The lowest and highest value a channel may send (DMX-14 FR-002).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Limit {
+    /// Lowest value, 0 to 255.
+    pub min: u16,
+    /// Highest value, 0 to 255, at least `min`.
+    pub max: u16,
+}
+
+/// The longest dimmer response time a profile may state, in milliseconds.
+pub const MAX_DIMMER_RESPONSE_MS: u32 = 10_000;
 
 /// Where the beam of a make points at a reference pan and tilt, relative to the housing: the
 /// front of the housing is the side of the display, `z` points out of the base (DMX-13 FR-013).
@@ -163,6 +197,9 @@ pub struct Channel {
     pub default: u16,
     /// Named value ranges; a function sharing the channel is a range with that function.
     pub ranges: Vec<NamedRange>,
+    /// The values this channel may send; the full range when missing (DMX-14 FR-002).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<Limit>,
 }
 
 /// What a channel does.
@@ -330,8 +367,8 @@ pub struct Part {
 }
 
 impl Profile {
-    /// Every problem with this profile. Each one is an error: the fixtures of a faulty
-    /// profile get no output.
+    /// Every problem with this profile. An error switches the fixtures of the profile off; a
+    /// warning leaves them on.
     pub fn check(&self) -> Vec<Problem> {
         let mut reasons = Vec::new();
         self.check_basics(&mut reasons);
@@ -341,10 +378,94 @@ impl Profile {
         self.check_calibration(&mut reasons);
         self.check_dark_and_programs(&mut reasons);
         self.check_parts(&mut reasons);
-        reasons
+        self.check_motion(&mut reasons);
+        let item = || Item::Profile(self.id.clone());
+        let mut problems: Vec<Problem> = reasons
             .into_iter()
-            .map(|reason| Problem::error(Item::Profile(self.id.clone()), reason))
-            .collect()
+            .map(|reason| Problem::error(item(), reason))
+            .collect();
+        for dark in &self.dark {
+            let function = self.function_of(dark.channel);
+            if (1..=MAX_VALUE).contains(&dark.value)
+                && matches!(function, Some(Function::Dimmer | Function::Shutter))
+            {
+                problems.push(Problem::warning(
+                    item(),
+                    format!(
+                        "channel {} is dark at {}: the supervisor's blackout sends 0 on this \
+                         channel, which may not be dark",
+                        dark.channel, dark.value
+                    ),
+                ));
+            }
+        }
+        problems
+    }
+
+    /// The function of a channel number; `None` when the profile does not list it.
+    pub fn function_of(&self, channel: u16) -> Option<Function> {
+        self.channels
+            .iter()
+            .find(|c| c.number == channel)
+            .map(|c| c.function)
+    }
+
+    /// The value that keeps a program channel from starting anything: the channel default when
+    /// it lies outside every program range of the channel, otherwise the lowest value outside
+    /// them (DMX-14 R-9). `None` when every value starts something, or the channel has no
+    /// program range.
+    pub fn program_off_value(&self, channel: u16) -> Option<u8> {
+        let ranges = || self.program_ranges.iter().filter(|r| r.channel == channel);
+        ranges().next()?;
+        let outside = |value: u16| ranges().all(|r| value < r.min || value > r.max);
+        let default = self
+            .channels
+            .iter()
+            .find(|c| c.number == channel)
+            .map_or(0, |c| c.default);
+        let value = if default <= MAX_VALUE && outside(default) {
+            default
+        } else {
+            (0..=MAX_VALUE).find(|v| outside(*v))?
+        };
+        u8::try_from(value).ok()
+    }
+
+    /// True when a dark value sits on a dimmer or shutter channel, so the light can go dark
+    /// while its beam stays where it is (DMX-14 FR-013).
+    pub fn has_dimmer_or_shutter_dark(&self) -> bool {
+        self.dark.iter().any(|d| {
+            matches!(
+                self.function_of(d.channel),
+                Some(Function::Dimmer | Function::Shutter)
+            )
+        })
+    }
+
+    fn check_motion(&self, reasons: &mut Vec<String>) {
+        if let Some(motion) = self.motion {
+            for (name, speed, axis) in [
+                ("pan", motion.pan_deg_per_s, &self.pan),
+                ("tilt", motion.tilt_deg_per_s, &self.tilt),
+            ] {
+                let Some(speed) = speed else { continue };
+                if !(speed.is_finite() && speed > 0.0) {
+                    reasons.push(format!(
+                        "{name} speed {speed} degrees per second needs a finite number above 0"
+                    ));
+                }
+                if axis.is_none() {
+                    reasons.push(format!("a {name} speed without a {name} axis"));
+                }
+            }
+        }
+        if let Some(ms) = self.dimmer_response_ms
+            && ms > MAX_DIMMER_RESPONSE_MS
+        {
+            reasons.push(format!(
+                "dimmer response {ms} ms is outside 0 to {MAX_DIMMER_RESPONSE_MS}"
+            ));
+        }
     }
 
     fn in_range(&self, channel: u16) -> bool {
@@ -386,6 +507,14 @@ impl Profile {
                 ));
             }
             check_ranges(n, &channel.ranges, reasons);
+            if let Some(limit) = channel.limit
+                && (limit.min > limit.max || limit.max > MAX_VALUE)
+            {
+                reasons.push(format!(
+                    "channel {n}: limit {} to {} needs min <= max <= 255",
+                    limit.min, limit.max
+                ));
+            }
         }
     }
 
@@ -474,6 +603,14 @@ impl Profile {
                 ));
             }
         }
+        let channels: BTreeSet<u16> = self.program_ranges.iter().map(|r| r.channel).collect();
+        for channel in channels {
+            if self.program_off_value(channel).is_none() {
+                reasons.push(format!(
+                    "program channel {channel} has no off value: every value starts something"
+                ));
+            }
+        }
     }
 
     fn check_parts(&self, reasons: &mut Vec<String>) {
@@ -548,6 +685,7 @@ pub(crate) mod tests {
             label: String::new(),
             default: 0,
             ranges: Vec::new(),
+            limit: None,
         }
     }
 
@@ -625,6 +763,8 @@ pub(crate) mod tests {
             ],
             parts: Vec::new(),
             calibration: Calibration::default(),
+            motion: None,
+            dimmer_response_ms: None,
         }
     }
 

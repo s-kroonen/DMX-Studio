@@ -28,7 +28,7 @@ default wait and the venue's safety settings ([research.md](research.md)).
 **Target Platform**: Windows and Linux hosts; the crates have no platform code in this item
 **Performance Goals / Constraints**: the check of one frame with 50 heads and 50 zones under 5 ms, target 2 to 3 ms (SC-005); no allocation per frame (AGENTS.md section 7, timing); blackout within 1 s of a fault (QA-2, ASR-4)
 
-**New dependencies for this feature**: none. `thiserror` 2.0.21 and `proptest` 1.12.0 are in `Cargo.lock` (verified in DMX-12); the new crates use the same versions.
+**New dependencies for this feature**: `allocation-counter` 0.8.1, a dev-dependency of `crates/safety` for the test that the check allocates nothing per frame (T034; owner, 2026-12-09). The workspace forbids `unsafe` code, and a counting global allocator needs it; the crate holds that code. Checked with `scripts/verify-package crates allocation-counter 0.8.1` on 2026-12-09: it exists, licence MIT or Apache-2.0, one owner, latest release 2023-09-21, no dependencies of its own; its source (about 100 lines) was read before use. It links only into the test binary that uses it. `thiserror` 2.0.21 and `proptest` 1.12.0 are in `Cargo.lock` (verified in DMX-12); the new crates use the same versions.
 **Needs a new decision record?** no. ADR 0003 places the check in the output process; this item builds the libraries that process will link.
 
 ## Constitution Check
