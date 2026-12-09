@@ -49,12 +49,16 @@ mod tests {
         assert_eq!(from_env(env(&[]), true), None);
     }
 
+    /// A folder that is absolute on the system running the test: `is_absolute` follows the host,
+    /// and on Windows a path without a drive letter is relative.
+    const ABSOLUTE_CFG: &str = if cfg!(windows) { r"C:\cfg" } else { "/cfg" };
+
     #[test]
     fn linux_uses_xdg_config_home_then_home() {
-        let both = env(&[("XDG_CONFIG_HOME", "/cfg"), ("HOME", "/home/op")]);
+        let both = env(&[("XDG_CONFIG_HOME", ABSOLUTE_CFG), ("HOME", "/home/op")]);
         assert_eq!(
             from_env(both, false),
-            Some(PathBuf::from("/cfg/dmx-studio"))
+            Some(PathBuf::from(ABSOLUTE_CFG).join("dmx-studio"))
         );
         let home = env(&[("HOME", "/home/op")]);
         assert_eq!(

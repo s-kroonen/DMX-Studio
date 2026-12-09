@@ -41,10 +41,7 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- T007, owner: the window and docking check on Windows with `cargo run -p studio`
-  (`specs/003-DMX-16-ui-shell/quickstart.md`, rows FR-001 to FR-003), including snapping at the
-  screen edges. Fedora passes. A pass: `/speckit-implement` continues with T011 (US1); a failure
-  stops the item and reopens C-4.
+- `/speckit-implement` continues with T011 (US1): T007 passes on Fedora and Windows.
 - Owner, open: the Rust licence check in `deny.toml` and `SECURITY_NATIVE_CMD` (draft in
   `specs/003-DMX-16-ui-shell/research.md` R-10).
 
@@ -70,6 +67,11 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   minimise, maximise and restore, close, double-click and half-screen snapping work; docking
   splits, stacks, floats, docks back and moves dividers; an own window opens, and closing it docks
   the panel back; no flicker. Windows open. Owner: a light mode later, as its own item.
+- 2026-12-10: T007 on Windows 11, owner: pass, the same as on Fedora. Every title bar action,
+  edge and corner resize, snapping, docking, floating and the own window on the second monitor
+  work; no flicker. The settings folder test failed on Windows (a path without a drive letter is
+  relative there) and uses a folder that is absolute on the host. Owner: the icons (own window,
+  taskbar and others) later, as their own item.
 
 ## Issue
 
