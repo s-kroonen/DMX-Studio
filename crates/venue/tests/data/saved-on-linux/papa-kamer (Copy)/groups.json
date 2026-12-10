@@ -1,0 +1,12 @@
+[
+  {
+    "id": "all",
+    "name": "All lights",
+    "color": "#ff0000",
+    "fixtures": [
+      "fx-7bfa7442",
+      "fx-0dbdb872",
+      "fx-8a77b837"
+    ]
+  }
+]

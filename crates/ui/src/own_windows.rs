@@ -1,6 +1,6 @@
 //! Panels in separate system windows (FR-003, research R-3, R-4).
 
-use crate::dock::{PANEL_MIN_SIZE, Panel, panel_ui};
+use crate::dock::{PANEL_MIN_SIZE, Panel};
 use crate::shell::title_bar::{self, TitleAction};
 
 /// How far from the main window's corner an own window lands when its monitor is gone.
@@ -46,9 +46,13 @@ fn onto_main_window(info: &egui::ViewportInfo, main: Option<egui::Rect>) -> Opti
     }
 }
 
-/// Shows every own window for one frame. Returns the panels whose window the operator closed;
-/// they go back into the dock.
-pub fn show(ctx: &egui::Context, windows: &mut [OwnWindow]) -> Vec<Panel> {
+/// Shows every own window for one frame, with `content` drawing each panel. Returns the panels
+/// whose window the operator closed; they go back into the dock.
+pub fn show(
+    ctx: &egui::Context,
+    windows: &mut [OwnWindow],
+    content: &mut dyn FnMut(&mut egui::Ui, Panel),
+) -> Vec<Panel> {
     let main = ctx.input(|input| input.viewport().outer_rect);
     let mut closed = Vec::new();
     for window in windows.iter_mut() {
@@ -64,7 +68,7 @@ pub fn show(ctx: &egui::Context, windows: &mut [OwnWindow]) -> Vec<Panel> {
         let panel = window.panel;
         let (close, size, info) = ctx.show_viewport_immediate(id, builder, |ui, _class| {
             let title_close = title_bar::show(ui, panel.title()) == TitleAction::Close;
-            egui::CentralPanel::default().show(ui, |ui| panel_ui(ui, panel));
+            egui::CentralPanel::default().show(ui, |ui| content(ui, panel));
             ui.input(|input| {
                 (
                     title_close || input.viewport().close_requested(),

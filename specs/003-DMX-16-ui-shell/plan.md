@@ -212,3 +212,39 @@ No violations.
   give again, compared by level, item and reason (a loaded problem also names its file).
 - **Session messages wait in the session** (`take_notices`) until the workspace shows them; the
   session tests run without a window.
+- **Save as writes `<chosen folder>/<venue identifier>`** (T024), and a new venue's first save
+  does the same. The folder dialog picks the place, such as `Documents`; saving straight into
+  the chosen folder would refuse every folder that holds other files.
+- **A new venue starts from a name** typed in a small window; the identifier is
+  `venue::Id::clean` of the name.
+- **Every notice shows, a line each, with its own Dismiss button**; one line at a time hid a
+  failed save behind the start notice.
+- **The problems of a fixture show under its fields** in the fixture properties, not next to a
+  single field: a venue problem names the fixture, not the field. A value that does not parse
+  shows next to its field.
+- **Labels in the fixture properties**: the profile list is "Fixture profile" and a group check
+  box is "Member of <group>", so they differ from the patch list's column header and group
+  column.
+- **A missing last venue stays the last venue**: a drive that is not plugged in at the start
+  opens again at the next start.
+- **The folder dialog runs on a thread of its own** (`apps/studio/src/dialogs.rs`), and
+  `Dialogs` asks and answers in two calls. rfd's desktop portal on Linux waits for the answer;
+  on the drawing thread that wait stopped the app (owner's US2 check on Fedora, 2026-12-10).
+  While the dialog is open, a window covers the workspace and the app looks for the answer
+  every 100 ms.
+- **Every control keeps the height of one row, and the fixture fields use the panel's width**,
+  at 1600 × 1000, 1280 × 800 and 640 × 400 (`crates/ui/tests/panel_content.rs`, over every
+  panel). The profile list wrapped its label a letter per line and grew to the height of that
+  label (owner's US2 check on Fedora); a problem row with a long reason grew to two lines.
+  The test runs on displays of 1, 1.5 and 2 pixels per point, and also fails when a field, list
+  or check box runs past its panel's right edge. What keeps them inside:
+  - egui_dock's own scroll area per tab is off (`scroll_bars`); each panel scrolls itself: lists
+    (patch list, problems) both ways with rows of one line, forms (fixture properties) up and
+    down only.
+  - Each field row has the labels at the width of the longest and the field over the rest; a
+    panel too narrow for both puts the label above the field. The profile list cuts a long
+    name instead of growing to fit it.
+  - Panel content sets no minimum size of its own; the dock keeps the minimum (`keep_min_sizes`).
+- **`Session::add_fixture` and `remove_selected`** hold the rules of data-model.md "Fixture
+  edits", with unit tests; `Session::select` drops the field errors when another fixture comes
+  first.

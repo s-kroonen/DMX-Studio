@@ -20,9 +20,24 @@ pub use layout::LAYOUT_LIMIT;
 pub use own_windows::OwnWindow;
 
 /// The system dialogs the workspace asks for; `apps/studio` gives the real ones, tests a fake.
+/// A dialog never holds up a frame: [`Dialogs::ask_folder`] opens it and returns at once, and
+/// the workspace calls [`Dialogs::folder`] every frame until the answer is there.
 pub trait Dialogs {
-    /// The system folder dialog; `None` when the operator cancels.
-    fn pick_folder(&mut self, purpose: FolderPurpose) -> Option<PathBuf>;
+    /// Opens the system folder dialog and returns at once.
+    fn ask_folder(&mut self, purpose: FolderPurpose);
+    /// The answer of the folder dialog [`Dialogs::ask_folder`] opened.
+    fn folder(&mut self) -> FolderAnswer;
+}
+
+/// The answer of a folder dialog.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FolderAnswer {
+    /// The dialog is still open.
+    Waiting,
+    /// The operator cancelled, or no dialog is open.
+    Cancelled,
+    /// The folder the operator picked.
+    Picked(PathBuf),
 }
 
 /// Why a folder is picked.
@@ -43,42 +58,71 @@ pub struct Stored<'a> {
     pub settings: Option<&'a [u8]>,
 }
 
+/// What waits for the answer of the folder dialog.
+#[derive(Debug, Clone, Copy)]
+enum AfterPick {
+    /// Open the folder.
+    Open,
+    /// Save into the folder, then go on with the step that waited for the save.
+    SaveAs(Option<shell::ask::Then>),
+}
+
 /// The workspace of one running app.
 pub struct StudioUi {
     dock: DockState<Panel>,
     own_windows: Vec<OwnWindow>,
-    #[allow(dead_code)] // TODO(DMX-16): the session opens it (T025).
     last_venue: Option<PathBuf>,
+    session: session::Session,
+    form: panels::Form,
     controls: Controls,
     notices: Vec<String>,
-    #[allow(dead_code)] // TODO(DMX-16): the File menu uses it (T024).
     dialogs: Box<dyn Dialogs>,
+    question: Option<shell::ask::Then>,
+    new_name: Option<String>,
+    waiting: Option<AfterPick>,
     close_now: bool,
+    close_approved: bool,
     layout_changed: bool,
     focus_own_window: Option<Panel>,
 }
 
 impl StudioUi {
     /// Builds the workspace from the stored files; a missing or broken file gives its defaults
-    /// with a notice.
+    /// with a notice. Opens the last venue of the layout; a missing or refused folder gives no
+    /// venue and a notice naming it (FR-008).
     pub fn new(stored: Stored<'_>, dialogs: Box<dyn Dialogs>) -> Self {
         let (layout, notice) = layout::read(stored.layout);
-        Self {
+        let mut studio = Self {
             dock: layout.dock,
             own_windows: layout.own_windows,
-            last_venue: layout.last_venue,
+            last_venue: None,
+            session: session::Session::default(),
+            form: panels::Form::default(),
             controls: Controls::default(),
             notices: notice.into_iter().collect(),
             dialogs,
+            question: None,
+            new_name: None,
+            waiting: None,
             close_now: false,
+            close_approved: false,
             layout_changed: false,
             focus_own_window: None,
+        };
+        if let Some(folder) = layout.last_venue {
+            // A missing folder stays the last venue: a drive that is not plugged in comes back.
+            if !studio.open_venue(&folder) {
+                studio.last_venue = Some(folder);
+            }
+            studio.layout_changed = false;
         }
+        studio.notices.extend(studio.session.take_notices());
+        studio
     }
 
     /// Draws one frame of the main window and every own window.
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        if shell::title_bar::show(ui, "DMX Studio") == shell::title_bar::TitleAction::Close {
+        if shell::title_bar::show(ui, &self.title()) == shell::title_bar::TitleAction::Close {
             self.close_now = true;
         }
         if self.close_now || ui.input(|input| input.viewport().close_requested()) {
@@ -95,9 +139,15 @@ impl StudioUi {
             .into_iter()
             .filter(|panel| self.is_open(*panel))
             .collect();
-        if let Some(panel) = shell::menu::show(ui, &open) {
+        let picked = shell::menu::show(ui, &open, self.session.venue().is_some());
+        if let Some(panel) = picked.panel {
             self.open_panel(panel);
         }
+        if let Some(action) = picked.file {
+            self.file_action(action);
+        }
+        self.poll_dialog(ui.ctx());
+        self.ask(ui.ctx());
         self.show_notice(ui);
 
         let mut requests = dock::DockRequests::default();
@@ -108,6 +158,10 @@ impl StudioUi {
                     ui,
                     &mut dock::PanelViewer {
                         requests: &mut requests,
+                        panels: panels::Context {
+                            session: &mut self.session,
+                            form: &mut self.form,
+                        },
                     },
                 );
         });
@@ -117,7 +171,17 @@ impl StudioUi {
         for panel in requests.to_own_window {
             self.move_to_own_window(panel);
         }
-        for panel in own_windows::show(ui.ctx(), &mut self.own_windows) {
+        let closed = own_windows::show(ui.ctx(), &mut self.own_windows, &mut |ui, panel| {
+            panels::show(
+                ui,
+                panel,
+                &mut panels::Context {
+                    session: &mut self.session,
+                    form: &mut self.form,
+                },
+            );
+        });
+        for panel in closed {
             self.dock_again(panel);
         }
         if let Some(panel) = self.focus_own_window.take()
@@ -125,28 +189,199 @@ impl StudioUi {
         {
             own_windows::focus(ui.ctx(), window);
         }
+        self.notices.extend(self.session.take_notices());
     }
 
-    /// The first notice, in a line under the top bar, until the operator dismisses it.
-    fn show_notice(&mut self, ui: &mut egui::Ui) {
-        let Some(notice) = self.notices.first() else {
-            return;
-        };
-        let mut dismiss = false;
-        egui::Panel::top("notice").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(notice.as_str());
-                dismiss = ui.button("Dismiss notice").clicked();
-            });
-        });
-        if dismiss {
-            self.notices.remove(0);
+    /// The text of the title bar: the app, the venue and the changed mark (FR-012).
+    fn title(&self) -> String {
+        match self.session.venue() {
+            Some(venue) if self.session.changed() => {
+                format!("DMX Studio - {} (changed)", venue.parts().name)
+            }
+            Some(venue) => format!("DMX Studio - {}", venue.parts().name),
+            None => "DMX Studio".to_owned(),
         }
     }
 
-    /// True when the app may close; false while the save question is open (FR-012).
-    pub fn may_close(&mut self) -> bool {
+    fn file_action(&mut self, action: shell::menu::FileAction) {
+        use shell::ask::Then;
+        use shell::menu::FileAction;
+        match action {
+            FileAction::New => self.after_asking(Then::New),
+            FileAction::Open => self.after_asking(Then::Open),
+            FileAction::Save => self.save(None),
+            FileAction::SaveAs => self.ask_save_folder(None),
+        }
+    }
+
+    /// Goes on with `then`, after the save question when the venue changed (FR-012).
+    fn after_asking(&mut self, then: shell::ask::Then) {
+        if self.session.changed() {
+            self.question = Some(then);
+        } else {
+            self.go_on(then);
+        }
+    }
+
+    fn go_on(&mut self, then: shell::ask::Then) {
+        use shell::ask::Then;
+        match then {
+            Then::Close => {
+                self.close_approved = true;
+                self.close_now = true;
+            }
+            Then::Open => {
+                self.dialogs.ask_folder(FolderPurpose::Open);
+                self.waiting = Some(AfterPick::Open);
+            }
+            Then::New => self.new_name = Some(String::new()),
+        }
+    }
+
+    /// Draws the open question, if any, and acts on the answer.
+    fn ask(&mut self, ctx: &egui::Context) {
+        use shell::ask::{Answer, NewVenue};
+        if let Some(then) = self.question {
+            let name = self
+                .session
+                .venue()
+                .map_or_else(String::new, |v| v.parts().name.clone());
+            match shell::ask::save_question(ctx, &name) {
+                Some(Answer::Save) => {
+                    self.question = None;
+                    self.save(Some(then));
+                }
+                Some(Answer::Discard) => {
+                    self.question = None;
+                    self.go_on(then);
+                }
+                Some(Answer::Cancel) => self.question = None,
+                None => {}
+            }
+        } else if let Some(name) = &mut self.new_name {
+            match shell::ask::new_venue(ctx, name) {
+                NewVenue::Create(name) => {
+                    self.new_name = None;
+                    if let Some(id) = venue::Id::clean(&name) {
+                        self.session.new_venue(id, name);
+                    }
+                }
+                NewVenue::Cancel => self.new_name = None,
+                NewVenue::Typing => {}
+            }
+        }
+    }
+
+    /// Opens a venue folder; a venue with problems opens the problems list (FR-004). The
+    /// result says whether it opened.
+    fn open_venue(&mut self, folder: &std::path::Path) -> bool {
+        if !self.session.open(folder) {
+            return false;
+        }
+        self.last_venue = Some(folder.to_owned());
+        self.layout_changed = true;
+        if self.session.problems().next().is_some() && !self.is_open(Panel::Problems) {
+            self.open_panel(Panel::Problems);
+        }
         true
+    }
+
+    /// Saves into the venue's folder, or asks for one when it has none; goes on with `then` after
+    /// a save.
+    fn save(&mut self, then: Option<shell::ask::Then>) {
+        match self.session.folder().map(std::path::Path::to_path_buf) {
+            Some(folder) => {
+                if self.session.save_to(&folder)
+                    && let Some(then) = then
+                {
+                    self.go_on(then);
+                }
+            }
+            None => self.ask_save_folder(then),
+        }
+    }
+
+    /// Opens the folder dialog for Save as.
+    fn ask_save_folder(&mut self, then: Option<shell::ask::Then>) {
+        if self.session.venue().is_some() {
+            self.dialogs.ask_folder(FolderPurpose::SaveAs);
+            self.waiting = Some(AfterPick::SaveAs(then));
+        }
+    }
+
+    /// Saves into `<place>/<venue identifier>`. The result says whether it saved.
+    fn save_into(&mut self, place: &std::path::Path) -> bool {
+        let Some(id) = self.session.venue().map(|v| v.parts().id.clone()) else {
+            return false;
+        };
+        let folder = place.join(id.as_str());
+        if !self.session.save_to(&folder) {
+            return false;
+        }
+        self.last_venue = Some(folder);
+        self.layout_changed = true;
+        true
+    }
+
+    /// While a folder dialog is open: a line that says so, a look for the answer every 100 ms,
+    /// and the step that waits for it once it is there. The frames go on meanwhile.
+    fn poll_dialog(&mut self, ctx: &egui::Context) {
+        let Some(after) = self.waiting else {
+            return;
+        };
+        match self.dialogs.folder() {
+            FolderAnswer::Waiting => {
+                shell::ask::waiting_for_dialog(ctx);
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+            FolderAnswer::Cancelled => self.waiting = None,
+            FolderAnswer::Picked(folder) => {
+                self.waiting = None;
+                match after {
+                    AfterPick::Open => {
+                        self.open_venue(&folder);
+                    }
+                    AfterPick::SaveAs(then) => {
+                        if self.save_into(&folder)
+                            && let Some(then) = then
+                        {
+                            self.go_on(then);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The notices, a line each under the top bar, until the operator dismisses them.
+    fn show_notice(&mut self, ui: &mut egui::Ui) {
+        if self.notices.is_empty() {
+            return;
+        }
+        let mut dismiss = None;
+        egui::Panel::top("notice").show(ui, |ui| {
+            for (at, notice) in self.notices.iter().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.label(notice.as_str());
+                    if ui.button("Dismiss notice").clicked() {
+                        dismiss = Some(at);
+                    }
+                });
+            }
+        });
+        if let Some(at) = dismiss {
+            self.notices.remove(at);
+        }
+    }
+
+    /// True when the app may close at once. A changed venue opens the save question and gives
+    /// false until the operator saved or discarded (FR-012).
+    pub fn may_close(&mut self) -> bool {
+        if self.close_approved || !self.session.changed() {
+            return true;
+        }
+        self.question = Some(shell::ask::Then::Close);
+        false
     }
 
     /// Read access for the engine (DMX-15).

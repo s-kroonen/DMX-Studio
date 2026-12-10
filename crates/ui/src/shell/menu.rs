@@ -1,18 +1,53 @@
-//! The menus in the top bar: View (panels).
+//! The menus in the top bar: File (venue) and View (panels).
 
 use crate::dock::Panel;
 
-/// Draws the menu bar. Returns the panel the operator picked in the View menu; `open` lists the
-/// panels that are open, docked or in an own window.
-pub fn show(ui: &mut egui::Ui, open: &[Panel]) -> Option<Panel> {
-    let mut picked = None;
+/// A File menu item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileAction {
+    /// Start a new venue.
+    New,
+    /// Open a venue folder.
+    Open,
+    /// Save the venue into its folder.
+    Save,
+    /// Save the venue into another folder.
+    SaveAs,
+}
+
+/// What the operator picked in the menus this frame.
+#[derive(Debug, Default)]
+pub struct Picked {
+    /// A File menu item.
+    pub file: Option<FileAction>,
+    /// A panel from the View menu.
+    pub panel: Option<Panel>,
+}
+
+/// Draws the menu bar; `open` lists the panels that are open, docked or in an own window, and
+/// `has_venue` enables the save items.
+pub fn show(ui: &mut egui::Ui, open: &[Panel], has_venue: bool) -> Picked {
+    let mut picked = Picked::default();
     egui::Panel::top("top_bar").show(ui, |ui| {
         egui::MenuBar::new().ui(ui, |ui| {
+            ui.menu_button("File", |ui| {
+                for (action, label, enabled) in [
+                    (FileAction::New, "New venue", true),
+                    (FileAction::Open, "Open venue", true),
+                    (FileAction::Save, "Save", has_venue),
+                    (FileAction::SaveAs, "Save as", has_venue),
+                ] {
+                    if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
+                        picked.file = Some(action);
+                        ui.close();
+                    }
+                }
+            });
             ui.menu_button("View", |ui| {
                 for panel in Panel::ALL {
                     let button = egui::Button::selectable(open.contains(&panel), panel.title());
                     if ui.add(button).clicked() {
-                        picked = Some(panel);
+                        picked.panel = Some(panel);
                         ui.close();
                     }
                 }

@@ -49,7 +49,7 @@ fn main() -> anyhow::Result<()> {
                 settings: None,
             };
             Ok(Box::new(App {
-                ui: ui::StudioUi::new(stored, Box::new(dialogs::SystemDialogs)),
+                ui: ui::StudioUi::new(stored, Box::new(dialogs::SystemDialogs::default())),
                 layout_path,
             }))
         }),

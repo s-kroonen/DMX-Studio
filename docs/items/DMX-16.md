@@ -41,9 +41,12 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- `/speckit-implement` continues with T019 (US2 UI tests), then T021 to T025 (patch list,
-  fixture properties, problems list, File menu, last venue at start). `Session` (T018, T020) is
-  built and tested; nothing in the workspace uses it yet. US1 passes on Fedora (2026-12-10).
+- `/speckit-implement` continues with T026 (US3: blackout and zone protection). US2 passes on
+  Fedora (2026-12-10).
+- Owner, on Windows: the US2 check with `cargo run -p studio` and a copy of
+  `crates/venue/tests/data/saved-on-linux/papa-kamer`: open and save as through the folder
+  dialog (no freeze), fields inside the fixture properties at a scaled display, the save
+  question on close.
 - Owner, on Windows: the US1 check with `cargo run -p studio`: an own window's title bar, and
   docked, stacked, floating and own-window panels and the main window back after a restart, own
   windows at their stored position (Wayland places them itself).
@@ -88,6 +91,18 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   system's. On Wayland an own window opens where the system places it, not at its stored place.
 - 2026-12-10: T018 and T020 built: `Session` (open, new, edit, save, load problems, backup
   notice), 9 unit tests, seen failing against a stub first.
+- 2026-12-10: T019 and T021 to T025 built (US2): patch list, fixture properties, problems list,
+  File menu, save question, new venue name, last venue at start; 11 UI tests, seen failing
+  before the panels existed.
+- 2026-12-10: US2 on Fedora, owner: works; the folder dialog froze the app, and the profile list
+  and fields of the fixture properties did not fit the panel. Fixed: the dialog on a thread of
+  its own; profile list in the grid, fields as wide as the panel, problem rows on one line. A UI
+  test over every panel at three window sizes keeps controls at one row and fields at full
+  width. Second check: the fields ran past the panel's edge; fixed (egui_dock's scroll area
+  off, rows instead of a grid, long profile names cut), and the test also runs at 1.5 and 2
+  pixels per point and fails on a field past the edge.
+- 2026-12-10: US2 on Fedora, owner, third run: fields fit their panel, the folder dialog does not
+  freeze the app.
 
 ## Issue
 

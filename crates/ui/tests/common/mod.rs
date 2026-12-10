@@ -8,12 +8,15 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use egui_kittest::Harness;
-use ui::{Dialogs, FolderPurpose, Stored, StudioUi};
+use ui::{Dialogs, FolderAnswer, FolderPurpose, Stored, StudioUi};
 
-/// Folders the fake dialog returns, in order; `None` stands for a cancelled dialog.
+/// Folders the fake dialog returns, in order; `None` stands for a cancelled dialog. While held,
+/// the dialog stays open, the way a system dialog stays open while the operator looks.
 #[derive(Clone, Default)]
 pub struct FakeDialogs {
     answers: Arc<Mutex<VecDeque<Option<PathBuf>>>>,
+    open: Arc<Mutex<bool>>,
+    held: Arc<Mutex<bool>>,
 }
 
 impl FakeDialogs {
@@ -23,20 +26,70 @@ impl FakeDialogs {
             answers.push_back(folder.map(Path::to_path_buf));
         }
     }
+
+    /// Keeps the dialog open until [`FakeDialogs::release`].
+    pub fn hold(&self) {
+        if let Ok(mut held) = self.held.lock() {
+            *held = true;
+        }
+    }
+
+    /// Lets the dialog give its answer.
+    pub fn release(&self) {
+        if let Ok(mut held) = self.held.lock() {
+            *held = false;
+        }
+    }
 }
 
 impl Dialogs for FakeDialogs {
-    fn pick_folder(&mut self, _purpose: FolderPurpose) -> Option<PathBuf> {
-        self.answers.lock().ok()?.pop_front().flatten()
+    fn ask_folder(&mut self, _purpose: FolderPurpose) {
+        if let Ok(mut open) = self.open.lock() {
+            *open = true;
+        }
+    }
+
+    fn folder(&mut self) -> FolderAnswer {
+        let open = self.open.lock().map(|o| *o).unwrap_or(false);
+        let held = self.held.lock().map(|h| *h).unwrap_or(false);
+        if !open {
+            return FolderAnswer::Cancelled;
+        }
+        if held {
+            return FolderAnswer::Waiting;
+        }
+        if let Ok(mut o) = self.open.lock() {
+            *o = false;
+        }
+        match self
+            .answers
+            .lock()
+            .ok()
+            .and_then(|mut a| a.pop_front())
+            .flatten()
+        {
+            Some(folder) => FolderAnswer::Picked(folder),
+            None => FolderAnswer::Cancelled,
+        }
     }
 }
 
 /// A workspace from `stored` in a harness of `size` points, with its fake dialogs.
 pub fn harness(stored: Stored<'_>, size: [f32; 2]) -> (Harness<'static, StudioUi>, FakeDialogs) {
+    scaled_harness(stored, size, 1.0)
+}
+
+/// [`harness`] on a display with `pixels_per_point` pixels per point (a scaled display).
+pub fn scaled_harness(
+    stored: Stored<'_>,
+    size: [f32; 2],
+    pixels_per_point: f32,
+) -> (Harness<'static, StudioUi>, FakeDialogs) {
     let dialogs = FakeDialogs::default();
     let studio = StudioUi::new(stored, Box::new(dialogs.clone()));
     let harness = Harness::builder()
         .with_size(egui::vec2(size[0], size[1]))
+        .with_pixels_per_point(pixels_per_point)
         .with_accessibility_check(false)
         .build_ui_state(|ui, studio: &mut StudioUi| studio.show(ui), studio);
     (harness, dialogs)

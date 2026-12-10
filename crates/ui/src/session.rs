@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use venue::{Id, Point2, Problem, Room, Size, Venue, VenueParts};
+use venue::{
+    Fixture, Id, Orientation, Point2, Point3, Problem, RawAddress, Room, Size, Venue, VenueParts,
+};
 
 /// The venue of one running app and what the operator did with it.
 #[derive(Debug, Default)]
@@ -24,8 +26,6 @@ struct Open {
     changed: bool,
 }
 
-// TODO(DMX-16): the panels and menus use the rest (T021 to T025).
-#[allow(dead_code)]
 impl Session {
     /// The open venue, if any.
     pub(crate) fn venue(&self) -> Option<&Venue> {
@@ -59,9 +59,36 @@ impl Session {
         &self.selection
     }
 
-    /// Replaces the selection.
+    /// Replaces the selection; another first fixture drops the field errors of the earlier one.
     pub(crate) fn select(&mut self, fixtures: Vec<Id>) {
+        if fixtures.first() != self.selection.first() {
+            self.field_errors.clear();
+        }
         self.selection = fixtures;
+    }
+
+    /// Adds a fixture (data-model.md "Fixture edits") and selects it; nothing happens without a
+    /// venue or without a profile.
+    pub(crate) fn add_fixture(&mut self) {
+        let mut added = None;
+        self.edit(|parts| added = add_fixture(parts));
+        if let Some(id) = added {
+            self.select(vec![id]);
+        }
+    }
+
+    /// Removes the first selected fixture, also from every group.
+    pub(crate) fn remove_selected(&mut self) {
+        let Some(gone) = self.selection.first().cloned() else {
+            return;
+        };
+        self.edit(|parts| {
+            parts.fixtures.retain(|f| f.id != gone);
+            for group in &mut parts.groups {
+                group.fixtures.retain(|m| *m != gone);
+            }
+        });
+        self.select(Vec::new());
     }
 
     /// The text of a typed value that does not parse, by field.
@@ -184,6 +211,80 @@ impl Session {
     }
 }
 
+/// Adds a fixture: identifier `fixture-<n>` with the first free `n`, the first profile, the
+/// first free address after the last fixture, at the room centre on the floor. `None` when the
+/// venue has no profile.
+fn add_fixture(parts: &mut VenueParts) -> Option<Id> {
+    let profile = parts.profiles.first()?;
+    let count = |profile: &Id| {
+        parts
+            .profiles
+            .iter()
+            .find(|p| p.id == *profile)
+            .map_or(1, |p| u32::from(p.channel_count.max(1)))
+    };
+    let taken: BTreeSet<&str> = parts.fixtures.iter().map(|f| f.id.as_str()).collect();
+    let id = (1u32..)
+        .map(|n| format!("fixture-{n}"))
+        .find(|text| !taken.contains(text.as_str()))
+        .and_then(|text| Id::new(&text).ok())?;
+    // The channel after the fixture that ends last.
+    let (mut universe, mut channel) = parts
+        .fixtures
+        .iter()
+        .map(|f| {
+            (
+                u32::from(f.address.universe),
+                u32::from(f.address.channel) + count(&f.profile),
+            )
+        })
+        .max()
+        .unwrap_or((1, 1));
+    let needed = u32::from(profile.channel_count.max(1));
+    if channel + needed - 1 > 512 {
+        universe += 1;
+        channel = 1;
+    }
+    let centre = parts.room.as_ref().map_or((0.0, 0.0), |room| {
+        let (xs, ys): (Vec<f64>, Vec<f64>) = room.floor.iter().map(|p| (p.x, p.y)).unzip();
+        let middle = |v: &[f64]| {
+            let low = v.iter().copied().fold(f64::INFINITY, f64::min);
+            let high = v.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            if low.is_finite() && high.is_finite() {
+                (low + high) / 2.0
+            } else {
+                0.0
+            }
+        };
+        (middle(&xs), middle(&ys))
+    });
+    let number = parts.fixtures.len() + 1;
+    parts.fixtures.push(Fixture {
+        id: id.clone(),
+        name: format!("Fixture {number}"),
+        profile: profile.id.clone(),
+        address: RawAddress {
+            universe: u16::try_from(universe).unwrap_or(u16::MAX),
+            channel: u16::try_from(channel).unwrap_or(u16::MAX),
+        },
+        position: Point3 {
+            x: centre.0,
+            y: centre.1,
+            z: 0.0,
+        },
+        orientation: Orientation {
+            yaw_deg: 0.0,
+            pitch_deg: 0.0,
+            roll_deg: 0.0,
+        },
+        invert_pan: false,
+        invert_tilt: false,
+        pan_offset_deg: 0.0,
+        tilt_offset_deg: 0.0,
+    });
+    Some(id)
+}
+
 /// A loaded venue as an open one. A build of the loaded parts gives every problem except the
 /// problems found in the files; those stay as load problems until the next save.
 fn opened(loaded: Venue, folder: &Path) -> Open {
@@ -223,7 +324,7 @@ fn backups_of(folder: &Path) -> BTreeSet<PathBuf> {
 mod tests {
     use std::fs;
 
-    use venue::{Fixture, Item, Orientation, Point3, RawAddress};
+    use venue::Item;
 
     use super::*;
 
@@ -267,6 +368,19 @@ mod tests {
         (session, folder)
     }
 
+    /// A session with a copy of the saved test venue open.
+    fn test_venue_session() -> (tempfile::TempDir, Session) {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../venue/tests/data/saved-on-linux/papa-kamer");
+        let temp = tempfile::tempdir().unwrap();
+        let mut session = Session::default();
+        let venue = venue::load(&source).unwrap();
+        let folder = temp.path().join("papa-kamer");
+        venue::save(&venue, &folder).unwrap();
+        assert!(session.open(&folder));
+        (temp, session)
+    }
+
     fn backups(dir: &Path) -> usize {
         fs::read_dir(dir)
             .unwrap()
@@ -304,6 +418,57 @@ mod tests {
         assert!(session.changed());
         assert_eq!(session.folder(), None);
         assert_eq!(session.problems().count(), 0);
+    }
+
+    #[test]
+    fn added_fixture_takes_the_next_free_address_and_id() {
+        let (_temp, mut session) = test_venue_session();
+        session.add_fixture();
+        let parts = session.venue().unwrap().parts();
+        let added = parts
+            .fixtures
+            .iter()
+            .find(|f| f.id == id("fixture-1"))
+            .unwrap();
+        let last_end = parts
+            .fixtures
+            .iter()
+            .filter(|f| f.id != added.id)
+            .map(|f| {
+                let count = parts.profiles.iter().find(|p| p.id == f.profile).unwrap();
+                f.address.channel + count.channel_count
+            })
+            .max()
+            .unwrap();
+        assert_eq!(added.address.universe, 1);
+        assert_eq!(added.address.channel, last_end);
+        assert_eq!(added.profile, parts.profiles[0].id);
+        assert_eq!(session.selection(), [id("fixture-1")]);
+        assert!(session.venue().unwrap().has_output(&added.id));
+
+        session.add_fixture();
+        assert_eq!(session.selection(), [id("fixture-2")]);
+    }
+
+    #[test]
+    fn removed_fixture_leaves_every_group() {
+        let (_temp, mut session) = test_venue_session();
+        let gone = session.venue().unwrap().parts().fixtures[0].id.clone();
+        session.select(vec![gone.clone()]);
+        session.remove_selected();
+        let parts = session.venue().unwrap().parts();
+        assert!(parts.fixtures.iter().all(|f| f.id != gone));
+        assert!(parts.groups.iter().all(|g| !g.fixtures.contains(&gone)));
+        assert!(session.selection().is_empty());
+        assert!(session.changed());
+    }
+
+    #[test]
+    fn no_profile_adds_no_fixture() {
+        let mut session = Session::default();
+        session.new_venue(id("zaal"), "Zaal".into());
+        session.add_fixture();
+        assert!(session.venue().unwrap().parts().fixtures.is_empty());
     }
 
     #[test]

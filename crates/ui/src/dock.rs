@@ -196,6 +196,8 @@ pub struct DockRequests {
 pub struct PanelViewer<'a> {
     /// Requests from the tab menus.
     pub requests: &'a mut DockRequests,
+    /// What the panels read and change.
+    pub panels: crate::panels::Context<'a>,
 }
 
 impl TabViewer for PanelViewer<'_> {
@@ -210,7 +212,13 @@ impl TabViewer for PanelViewer<'_> {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Panel) {
-        panel_ui(ui, *tab);
+        crate::panels::show(ui, *tab, &mut self.panels);
+    }
+
+    /// None: each panel scrolls itself, the way its content needs (`panels::show`). The dock's
+    /// own scroll area let a form grow wider than its panel.
+    fn scroll_bars(&self, _tab: &Panel) -> [bool; 2] {
+        [false, false]
     }
 
     fn context_menu(&mut self, ui: &mut egui::Ui, tab: &mut Panel, _path: egui_dock::NodePath) {
@@ -219,12 +227,6 @@ impl TabViewer for PanelViewer<'_> {
             ui.close();
         }
     }
-}
-
-/// The content of a panel, the same docked and in an own window.
-pub fn panel_ui(ui: &mut egui::Ui, panel: Panel) {
-    ui.set_min_size(PANEL_MIN_SIZE);
-    ui.label(panel.title());
 }
 
 #[cfg(test)]

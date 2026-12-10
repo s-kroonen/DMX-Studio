@@ -1,0 +1,67 @@
+{
+  "format_version": 1,
+  "id": "papa-kamer",
+  "name": "Papa kamer",
+  "files": [
+    {
+      "path": "fixtures.json",
+      "kind": "fixtures",
+      "sha256": "26f6fd3c25530af6db6db18e39f78cbe4a242e01e565151346fe9be19afd6237"
+    },
+    {
+      "path": "groups.json",
+      "kind": "groups",
+      "sha256": "129428dba25ab207e5e83e90bcc5bbe596c985cbb14ecd18822df7e36d865e33"
+    },
+    {
+      "path": "profiles/beamz-mhl108-mkii-11ch.json",
+      "kind": "profile",
+      "sha256": "c32bbdf1f01462fb697eca46b722f3a13562590a3c8cebda3d23b4f36f2f805e"
+    },
+    {
+      "path": "profiles/cheap-par-shared-dimmer-strobe-4ch.json",
+      "kind": "profile",
+      "sha256": "470b0c4e773d3bfdc4d48afa4507f5047381c00e683c8f7e5835067bd4226168"
+    },
+    {
+      "path": "profiles/eurolite-kls-120-fx-21ch.json",
+      "kind": "profile",
+      "sha256": "04322be78b8f4e61ae3f6287b448fe330005822c1df6c7ccc728dc8de1700179"
+    },
+    {
+      "path": "profiles/generic-laser-8ch.json",
+      "kind": "profile",
+      "sha256": "a55c342dacfbb1e93053d06bd9a6c3db5d90f769307d7b1f28f67bc815032733"
+    },
+    {
+      "path": "profiles/generic-moving-head-16ch.json",
+      "kind": "profile",
+      "sha256": "002d2c508c7992d4b66939056c9948f5fb0a81366b0fa16e39b45ad75f8b49bd"
+    },
+    {
+      "path": "profiles/generic-par-rgb-4ch.json",
+      "kind": "profile",
+      "sha256": "418ae503cb7ee7dca3b5359fe616d7898bed27e1f1891f9fc0fcf4371c59bb27"
+    },
+    {
+      "path": "profiles/generic-rgbw-moving-head-14ch.json",
+      "kind": "profile",
+      "sha256": "ed199a69afbb07fb9199507521c84c862f240b5703730f4f024d0686ffb7103f"
+    },
+    {
+      "path": "profiles/generic-smoke-machine-2ch.json",
+      "kind": "profile",
+      "sha256": "0c5316180bdce2e4bde7afffb9faefab4eb1896e5a1f8574695909bc421d2194"
+    },
+    {
+      "path": "room.json",
+      "kind": "room",
+      "sha256": "b30b87cbb591c4fa88ec45f75de0a800735abeb84646ca162ddaf7968711ad03"
+    },
+    {
+      "path": "zones.json",
+      "kind": "zones",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    }
+  ]
+}

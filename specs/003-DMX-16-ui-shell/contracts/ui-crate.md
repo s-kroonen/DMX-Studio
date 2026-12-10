@@ -11,13 +11,14 @@ impl StudioUi {
     /// a missing or refused folder gives no venue and a notice naming it (FR-008).
     pub fn new(stored: Stored<'_>, dialogs: Box<dyn Dialogs>) -> StudioUi;
     /// Draws one frame of every viewport into the root `Ui` eframe gives; takes the blackout
-    /// key first (R-7).
+    /// key first (R-7; the key from T032).
     pub fn show(&mut self, ui: &mut egui::Ui);
     /// The layout file to write (`layout.json`, data-model.md).
     pub fn layout_bytes(&self) -> Vec<u8>;
-    /// `settings.json` to write after the operator changed a setting, once (FR-020).
+    /// `settings.json` to write after the operator changed a setting, once (FR-020; from T030).
     pub fn take_settings_bytes(&mut self) -> Option<Vec<u8>>;
-    /// True when the app may close now; false while the save question is open (FR-012).
+    /// True when the app may close at once. With a changed venue it opens the save question and
+    /// gives false, until the operator saved or discarded (FR-012).
     pub fn may_close(&mut self) -> bool;
     /// Read access for the engine (DMX-15).
     pub fn controls(&self) -> &Controls;
@@ -25,18 +26,50 @@ impl StudioUi {
     pub fn take_layout_bytes(&mut self) -> Option<Vec<u8>>;
     /// Opens a closed panel in its first-start place; brings an open one to the front (FR-007).
     pub fn open_panel(&mut self, panel: Panel);
+    /// The panels in own windows.
+    pub fn own_windows(&self) -> &[OwnWindow];
+    /// Takes a docked panel into an own window (FR-003); the tab menu and the tests use it.
+    pub fn move_to_own_window(&mut self, panel: Panel);
     /// For tests only (`#[doc(hidden)]`): the dock, to dock, stack and float panels the way a
     /// drag does.
     pub fn dock_mut(&mut self) -> &mut egui_dock::DockState<Panel>;
 }
 
+pub enum Panel { PatchList, FixtureProperties, LiveControls, Problems }
+
+impl Panel {
+    pub const ALL: [Panel; 4];
+    /// The title on its tab and in the View menu.
+    pub fn title(self) -> &'static str;
+    /// The name in `layout.json` (`patch_list`, ...).
+    pub fn name(self) -> &'static str;
+    pub fn from_name(name: &str) -> Option<Panel>;
+}
+
+/// The smallest a tab group or own window gets where the window allows (240 × 160).
+pub const PANEL_MIN_SIZE: egui::Vec2;
+
+/// A panel in its own system window.
+pub struct OwnWindow {
+    pub panel: Panel,
+    /// Inner size in points.
+    pub size: egui::Vec2,
+    /// Outer position in points; `None` where the system places windows (Wayland).
+    pub position: Option<egui::Pos2>,
+}
+
 /// The largest `layout.json` the app reads (1 MiB); `apps/studio` reads one byte more at most.
 pub const LAYOUT_LIMIT: usize;
 
+/// A dialog never holds up a frame: `ask_folder` returns at once, `folder` is called every frame.
 pub trait Dialogs {
-    /// The system folder dialog; `None` when the operator cancels.
-    fn pick_folder(&mut self, purpose: FolderPurpose) -> Option<PathBuf>;
+    /// Opens the system folder dialog and returns at once.
+    fn ask_folder(&mut self, purpose: FolderPurpose);
+    /// The answer of the folder dialog `ask_folder` opened.
+    fn folder(&mut self) -> FolderAnswer;
 }
+
+pub enum FolderAnswer { Waiting, Cancelled, Picked(PathBuf) }
 
 pub enum FolderPurpose { Open, SaveAs }
 
@@ -47,16 +80,20 @@ pub struct Controls { pub blackout: bool, pub zone_protection: bool }
 
 - No function panics on any input; a broken layout, a refused venue and a failed save are shown
   in the app, never returned as a panic.
-- `crates/ui` depends on `egui`, `egui_dock`, `venue`, `serde`, `serde_json` and `thiserror`;
-  not on `eframe`, `rfd`, an output crate, a safety crate, `serialport` or `serial2` (FR-018).
+- `crates/ui` depends on `egui`, `egui_dock`, `venue`, `serde`, `serde_json` and `thiserror`
+  (`thiserror` for the settings errors of T030); not on `eframe`, `rfd`, an output crate, a
+  safety crate, `serialport` or `serial2` (FR-018).
 
 ## `apps/studio`
 
 - `cargo run -p studio` starts the desktop host.
 - Start order: settings folder (created if missing) → single-instance claim (R-5) → read
   `layout.json` and `settings.json` → eframe with glow, `with_decorations(false)`, minimum inner size 640 × 400,
-  `persist_window`, `persistence_path` = the settings folder; `StudioUi::new` reopens the last
-  venue.
+  `persist_window`, `persistence_path` = `app.ron` in the settings folder (eframe 0.38 opens
+  the value as the file); `StudioUi::new` reopens the last venue.
+- `Dialogs` in `apps/studio/src/dialogs.rs` runs rfd's folder dialog on a thread of its own and
+  hands the answer over a channel; the desktop portal on Linux waits for the answer, which on
+  the drawing thread stopped the app.
 - A second start while the first runs: writes `studio.wake`, prints one line ("DMX Studio is
   already running"), exits with code 0.
 - The app opens no network connection and listens on no port (FR-017).
