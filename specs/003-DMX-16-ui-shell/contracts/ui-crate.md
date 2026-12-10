@@ -21,10 +21,17 @@ impl StudioUi {
     pub fn may_close(&mut self) -> bool;
     /// Read access for the engine (DMX-15).
     pub fn controls(&self) -> &Controls;
+    /// `layout.json` to write after a panel moved into or out of an own window, once.
+    pub fn take_layout_bytes(&mut self) -> Option<Vec<u8>>;
+    /// Opens a closed panel in its first-start place; brings an open one to the front (FR-007).
+    pub fn open_panel(&mut self, panel: Panel);
     /// For tests only (`#[doc(hidden)]`): the dock, to dock, stack and float panels the way a
     /// drag does.
     pub fn dock_mut(&mut self) -> &mut egui_dock::DockState<Panel>;
 }
+
+/// The largest `layout.json` the app reads (1 MiB); `apps/studio` reads one byte more at most.
+pub const LAYOUT_LIMIT: usize;
 
 pub trait Dialogs {
     /// The system folder dialog; `None` when the operator cancels.
@@ -76,13 +83,30 @@ No file holds personal data or a secret; `last_venue` is a folder path the opera
 ```json
 {
   "format_version": 1,
-  "dock": { "…": "egui_dock DockState<Panel>, in its own serde form" },
+  "dock": {
+    "main": {
+      "split": {
+        "direction": "left_right",
+        "fraction": 0.3,
+        "first": { "tabs": { "panels": ["patch_list", "problems"], "active": 0 } },
+        "second": { "tabs": { "panels": ["live_controls"], "active": 0 } }
+      }
+    },
+    "floating": [
+      { "position": [300.0, 200.0], "size": [480.0, 360.0],
+        "node": { "tabs": { "panels": ["fixture_properties"], "active": 0 } } }
+    ]
+  },
   "own_windows": [
-    { "panel": "problems", "size": [480.0, 320.0], "position": [2100.0, 140.0] }
+    { "panel": "fixture_properties", "size": [480.0, 320.0], "position": [2100.0, 140.0] }
   ],
   "last_venue": "C:\\Users\\operator\\AppData\\Roaming\\DMX Studio\\venues\\papa-kamer"
 }
 ```
 
-The `dock` value is egui_dock's own serde form, with panels written as their names; an egui_dock
-upgrade that changes the form is a new `format_version`.
+The `dock` value is the app's own tree, not egui_dock's serde form: `main` (or `null` with every
+docked panel closed) and egui_dock's floating windows, each a node. A node is a tab group
+(`tabs`: panel names and the index of the open tab) or a `split` (`left_right` or `top_bottom`;
+`fraction` is the share of `first`, kept within 0.05 to 0.95 on load). The app rebuilds the dock
+from this tree through egui_dock's own split calls, so a hand-edited file describes only trees
+egui_dock builds itself, and an egui_dock upgrade leaves the file format alone.

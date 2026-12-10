@@ -178,7 +178,31 @@ No violations.
   widget of this app stays checked.
 - **serde 1.0.229 → 1.0.230 in `Cargo.lock`.** 1.0.229 is yanked (2026-12-08), and
   `cargo deny check advisories` fails on it, on `dev` as well; the manifests allow 1.0.230.
-- **`tempfile` is not yet a dev dependency of `apps/studio`.** It returns with the
-  single-instance tests (T034); unused, cargo warns about it.
+- **`layout.json` stores its own dock tree, not egui_dock's serde form** (T013). egui_dock's form
+  holds private fields (focus index, window state) that a hand-edited file can set out of range,
+  and its tree has no public check. The app's tree is rebuilt through egui_dock's split calls, so
+  every loaded dock is one egui_dock built itself. The egui_dock feature `serde` is dropped.
+- **More public API in `crates/ui`**: `take_layout_bytes` (the write after an own-window
+  change, T016), `open_panel` (View menu and tests) and `LAYOUT_LIMIT` (the studio's read limit).
+- **`apps/studio/src/stored_files.rs`**: the limited read and the write through a temporary file
+  and a rename, with unit tests; `tempfile` is the studio's dev dependency from T016 on.
+- **The monitor rule of R-4 is tested in `own_windows.rs`**, where the rule is, not in
+  `layout.rs` as T011 lists: the rule needs the open window's place, which the layout file does
+  not have.
+- **Own-window size from `viewport_rect`.** Wayland reports no window position, and egui-winit
+  then leaves `inner_rect` empty as well; the viewport's own rectangle gives the size on every
+  system.
+- **The View menu brings an open panel to the front** (tab or own window) and opens a closed one
+  in its first-start place; closing an own window is what docks its panel again.
+- **A minimum-size pass after each frame** (`dock::keep_min_sizes`): egui_dock's own limit is
+  one distance for both directions and applies only while dragging. The pass keeps each tab
+  group at 240 × 160 where the window allows, and gives each part its share of the minimum
+  where it does not; a change asks for one more frame.
+- **`persistence_path` is the path of `app.ron`, not the settings folder.** eframe 0.38's
+  documentation calls it a folder, but `create_storage_with_file` opens the value as the file;
+  with the folder, eframe failed to write and the main window's place was never stored (found in
+  the owner's US1 check on Fedora, 2026-12-10).
+- **A failed layout write is reported on the console only.** The app has no place for a notice
+  after it closes; a write during the run (own-window change) has the same path.
 - **`StudioUi::move_to_own_window` and `own_windows` are public.** The tab menu and the tests
   move panels through them.

@@ -12,15 +12,17 @@ const EDGE: f32 = 6.0;
 pub enum TitleAction {
     /// Nothing.
     None,
-    /// The close button: the app decides whether it may close (FR-012).
+    /// The close button: for the main window the app decides whether it may close (FR-012); an
+    /// own window docks its panel again.
     Close,
 }
 
-/// Draws the title bar at the top of the main window.
+/// Draws the title bar at the top of the window `ui` belongs to: the main window or an own
+/// window. The window commands go to that window.
 pub fn show(ui: &mut egui::Ui, title: &str) -> TitleAction {
     let mut action = TitleAction::None;
     let maximized = ui.input(|input| input.viewport().maximized.unwrap_or(false));
-    egui::Panel::top("title_bar")
+    egui::Panel::top(egui::Id::unique("title_bar").with(ui.ctx().viewport_id()))
         .exact_size(HEIGHT)
         .show(ui, |ui| {
             let bar = ui.max_rect();

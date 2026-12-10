@@ -41,7 +41,9 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- `/speckit-implement` continues with T011 (US1): T007 passes on Fedora and Windows.
+- Owner: the US1 check on Fedora and Windows with `cargo run -p studio`: arrange docked, stacked,
+  floating and own-window panels, close, start again, and find the same arrangement; close a
+  panel and open it from the View menu. Then `/speckit-implement` continues with T018 (US2).
 - Owner, open: the Rust licence check in `deny.toml` and `SECURITY_NATIVE_CMD` (draft in
   `specs/003-DMX-16-ui-shell/research.md` R-10).
 
@@ -72,6 +74,15 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   work; no flicker. The settings folder test failed on Windows (a path without a drive letter is
   relative there) and uses a folder that is absolute on the host. Owner: the icons (own window,
   taskbar and others) later, as their own item.
+- 2026-12-10: T011 to T017 built (US1): `layout.json` with its own dock tree (egui_dock's serde
+  form has fields a file can set out of range), read with the 1 MiB limit, written on close and
+  after an own-window change through a temporary file and a rename; View menu; 240 × 160 kept per
+  panel; own windows restored with size and position; the notice line. The two venue cases of
+  T012 move to T019. A missing layout at a first start also shows the notice (FR-006).
+- 2026-12-10: US1 on Fedora, owner: restore, View menu, minimum size and the broken-file notice
+  work. Fixed after the check: eframe's main-window file was never written (`persistence_path`
+  is the file, not the folder), and own windows draw the app's title bar instead of the
+  system's. On Wayland an own window opens where the system places it, not at its stored place.
 
 ## Issue
 

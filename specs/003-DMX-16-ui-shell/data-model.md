@@ -14,7 +14,8 @@ A part of the workspace, stored by name.
 | `LiveControls` | `live_controls` | centre |
 | `Problems` | `problems` | below the centre, 25 % of the height; opened there whenever a venue with problems opens and the panel is closed (FR-004) |
 
-- A name the app does not know is dropped when the layout loads (FR-006).
+- A name the app does not know is dropped when the layout loads (FR-006); a panel stored twice
+  comes back once (main dock, then floating windows, then own windows).
 - A panel is in at most one place: the dock, or one separate window (an "own window" in plan and
   tasks).
 - Every panel, docked or separate, keeps a minimum size of 240 × 160 points.
@@ -24,7 +25,7 @@ A part of the workspace, stored by name.
 | Field | Type | Rule |
 |---|---|---|
 | `format_version` | integer | `1`; any other value: first-start layout and a notice |
-| `dock` | egui_dock `DockState<Panel>` | tabs, splits, fractions and floating windows inside the main window |
+| `dock` | tree of tab groups and splits (contracts/ui-crate.md "`layout.json`") | tabs, splits, fractions and floating windows inside the main window; rebuilt through egui_dock's split calls; a fraction outside 0.05 to 0.95 is brought into that range |
 | `own_windows` | list of `OwnWindow` | panels in separate system windows |
 | `last_venue` | path or `null` | the folder opened or saved last (FR-008) |
 
