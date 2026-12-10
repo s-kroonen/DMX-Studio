@@ -1,4 +1,4 @@
-//! The menus in the top bar: File (venue) and View (panels).
+//! The menus in the top bar: File (venue) and View (panels, blackout key).
 
 use crate::dock::Panel;
 
@@ -22,6 +22,8 @@ pub struct Picked {
     pub file: Option<FileAction>,
     /// A panel from the View menu.
     pub panel: Option<Panel>,
+    /// "Blackout key…" in the View menu.
+    pub blackout_key: bool,
 }
 
 /// Draws the menu bar; `open` lists the panels that are open, docked or in an own window, and
@@ -50,6 +52,11 @@ pub fn show(ui: &mut egui::Ui, open: &[Panel], has_venue: bool) -> Picked {
                         picked.panel = Some(panel);
                         ui.close();
                     }
+                }
+                ui.separator();
+                if ui.button("Blackout key…").clicked() {
+                    picked.blackout_key = true;
+                    ui.close();
                 }
             });
         });

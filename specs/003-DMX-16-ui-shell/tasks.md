@@ -115,17 +115,17 @@ protection state stay visible; the blackout key works with focus in a text field
 
 ### Tests for User Story 3
 
-- [ ] T026 [P] [US3] UI tests in `crates/ui/tests/safety_controls.rs` (FR-014, SC-004): `safety_blackout_button_visible_in_every_arrangement` (every panel closed, each panel alone, floating, in an own window, and the window at 640 × 400); `safety_blackout_key_from_every_panel_and_a_text_field`; `safety_blackout_key_only_switches_on`
-- [ ] T027 [P] [US3] UI tests in `crates/ui/tests/safety_controls.rs` (FR-015): `safety_zone_protection_on_at_every_start` (also after a `StudioUi` whose protection was off); `safety_zone_protection_off_asks_confirmation` (no changes it); `safety_zone_protection_warning_visible_while_off` in every arrangement of T026
-- [ ] T028 [P] [US3] Tests for FR-020: UI tests `safety_chosen_blackout_key_works` and `safety_typing_key_is_refused_as_blackout_key` in `crates/ui/tests/safety_controls.rs`; unit tests in `crates/ui/src/settings.rs`: a missing file, a broken file, a file over 64 KiB, `format_version` 2 and a stored typing key each give Escape (`safety_broken_settings_give_escape`)
-- [ ] T029 [P] [US3] UI test `live_controls_show_the_selection` in `crates/ui/tests/safety_controls.rs` (FR-013): the panel lists the selected fixtures and has no control that changes a value
+- [X] T026 [P] [US3] UI tests in `crates/ui/tests/safety_controls.rs` (FR-014, SC-004): `safety_blackout_button_visible_in_every_arrangement` (every panel closed, each panel alone, floating, in an own window, and the window at 640 × 400); `safety_blackout_key_from_every_panel_and_a_text_field`; `safety_blackout_key_only_switches_on`
+- [X] T027 [P] [US3] UI tests in `crates/ui/tests/safety_controls.rs` (FR-015): `safety_zone_protection_on_at_every_start` (also after a `StudioUi` whose protection was off); `safety_zone_protection_off_asks_confirmation` (no changes it); `safety_zone_protection_warning_visible_while_off` in every arrangement of T026
+- [X] T028 [P] [US3] Tests for FR-020: UI tests `safety_chosen_blackout_key_works` and `safety_typing_key_is_refused_as_blackout_key` in `crates/ui/tests/safety_controls.rs`; unit tests in `crates/ui/src/settings.rs`: a missing file, a broken file, a file over 64 KiB, `format_version` 2 and a stored typing key each give Escape (`safety_broken_settings_give_escape`)
+- [X] T029 [P] [US3] UI test `live_controls_show_the_selection` in `crates/ui/tests/safety_controls.rs` (FR-013): the panel lists the selected fixtures and has no control that changes a value
 
 ### Implementation for User Story 3
 
-- [ ] T030 [US3] Implement `settings.json` (data-model.md "Settings": blackout key, typing-key rule, size limit, strict parsing, defaults) and `take_settings_bytes` in `crates/ui/src/settings.rs`; `apps/studio/src/main.rs` reads it at start and writes it through a temporary file and a rename
-- [ ] T031 [US3] Implement the top bar in `crates/ui/src/shell/top_bar.rs`: the blackout button (on and off) and state, the zone protection switch with the confirmation in `crates/ui/src/shell/ask.rs`, and the warning while it is off; drawn outside the dock so no arrangement hides it (FR-014, FR-015)
-- [ ] T032 [US3] Take the blackout key at the start of `StudioUi::show`, before any panel or own window, with `consume_key` (research R-7); "Blackout key…" in the View menu captures the next key press and refuses typing keys (FR-020)
-- [ ] T033 [P] [US3] Implement the live controls panel (the selected fixtures with name and address; a line that live control follows with the engine, DMX-15) in `crates/ui/src/panels/live_controls.rs`
+- [X] T030 [US3] Implement `settings.json` (data-model.md "Settings": blackout key, typing-key rule, size limit, strict parsing, defaults) and `take_settings_bytes` in `crates/ui/src/settings.rs`; `apps/studio/src/main.rs` reads it at start and writes it through a temporary file and a rename
+- [X] T031 [US3] Implement the top bar in `crates/ui/src/shell/top_bar.rs`: the blackout button (on and off) and state, the zone protection switch with the confirmation in `crates/ui/src/shell/ask.rs`, and the warning while it is off; drawn outside the dock so no arrangement hides it (FR-014, FR-015)
+- [X] T032 [US3] Take the blackout key at the start of `StudioUi::show`, before any panel or own window, with `consume_key` (research R-7); "Blackout key…" in the View menu captures the next key press and refuses typing keys (FR-020)
+- [X] T033 [P] [US3] Implement the live controls panel (the selected fixtures with name and address; a line that live control follows with the engine, DMX-15) in `crates/ui/src/panels/live_controls.rs`
 
 **Checkpoint**: all three stories work; `scripts/check safety` lists and passes the `safety` tests
 

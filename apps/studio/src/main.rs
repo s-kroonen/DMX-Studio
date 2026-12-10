@@ -17,6 +17,9 @@ const MIN_WINDOW: [f32; 2] = [640.0, 400.0];
 /// The layout file in the settings folder (data-model.md "Layout").
 const LAYOUT_FILE: &str = "layout.json";
 
+/// The settings file in the settings folder (data-model.md "Settings").
+const SETTINGS_FILE: &str = "settings.json";
+
 /// eframe's file for the main window's place, size and maximised state (research R-2).
 /// `NativeOptions::persistence_path` is this file's path: eframe 0.38 documents a folder but
 /// opens the value as the `.ron` file itself.
@@ -29,6 +32,8 @@ fn main() -> anyhow::Result<()> {
 
     let layout_path = settings.join(LAYOUT_FILE);
     let layout = stored_files::read_limited(&layout_path, ui::LAYOUT_LIMIT);
+    let settings_path = settings.join(SETTINGS_FILE);
+    let stored_settings = stored_files::read_limited(&settings_path, ui::SETTINGS_LIMIT);
 
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
@@ -46,11 +51,12 @@ fn main() -> anyhow::Result<()> {
         Box::new(move |_creation| {
             let stored = ui::Stored {
                 layout: layout.as_deref(),
-                settings: None,
+                settings: stored_settings.as_deref(),
             };
             Ok(Box::new(App {
                 ui: ui::StudioUi::new(stored, Box::new(dialogs::SystemDialogs::default())),
                 layout_path,
+                settings_path,
             }))
         }),
     )
@@ -60,6 +66,7 @@ fn main() -> anyhow::Result<()> {
 struct App {
     ui: ui::StudioUi,
     layout_path: PathBuf,
+    settings_path: PathBuf,
 }
 
 impl App {
@@ -74,11 +81,27 @@ impl App {
     }
 }
 
+impl App {
+    /// Writes `settings.json` after the operator changed a setting; a failed write is reported
+    /// on the console, and the next start has Escape.
+    fn write_settings(&self, bytes: &[u8]) {
+        if let Err(error) = stored_files::write_replacing(&self.settings_path, bytes) {
+            eprintln!(
+                "DMX Studio: the settings were not stored in {}: {error}",
+                self.settings_path.display()
+            );
+        }
+    }
+}
+
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
         self.ui.show(ui);
         if let Some(bytes) = self.ui.take_layout_bytes() {
             self.write_layout(&bytes);
+        }
+        if let Some(bytes) = self.ui.take_settings_bytes() {
+            self.write_settings(&bytes);
         }
     }
 

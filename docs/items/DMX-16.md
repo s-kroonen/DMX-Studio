@@ -29,6 +29,9 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 | 2026-12-08 | Floating panels also open as separate system windows, for a second monitor | the venue laptop can drive a second screen | owner |
 | 2026-12-08 | A second start brings the running app to the front; one app runs at a time | never a second engine or output process | owner |
 | 2026-12-08 | The item is split: live control, the output view, blocked-value reasons and show mode move to their own item after DMX-15 | the shell and venue editing can merge before the engine exists | owner |
+| 2026-12-10 | The blackout key works in every state of the app, also while a dialog is open; the blackout button behind a dialog's backdrop stays as it is | blackout is a safety action and the key is the way that always works | owner |
+| 2026-12-10 | The blackout key choice and the zone protection switch sit in the View menu and the top bar until the venue and program settings windows exist, then move there | the settings windows are later work | owner |
+| 2026-12-10 | The panel layout is good for the basic panels; wireframes for the full layout (3D view, warnings) are their own item | the 3D view will take much of the screen | owner |
 
 ## Spec
 
@@ -41,8 +44,9 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- `/speckit-implement` continues with T026 (US3: blackout and zone protection). US2 passes on
-  Fedora (2026-12-10).
+- `/speckit-implement` continues with T034 (Polish). US3 passes on Fedora (2026-12-10).
+- Owner, on Windows: the US3 check: Escape in a text field, a dialog and an own window; zone
+  protection question, warning and restart; a chosen blackout key after a restart.
 - Owner, on Windows: the US2 check with `cargo run -p studio` and a copy of
   `crates/venue/tests/data/saved-on-linux/papa-kamer`: open and save as through the folder
   dialog (no freeze), fields inside the fixture properties at a scaled display, the save
@@ -103,6 +107,14 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   pixels per point and fails on a field past the edge.
 - 2026-12-10: US2 on Fedora, owner, third run: fields fit their panel, the folder dialog does not
   freeze the app.
+- 2026-12-10: T026 to T033 built (US3): top bar with blackout and zone protection, the blackout
+  key in every window, its choice in `settings.json`, the live controls; 9 UI tests and 5 unit
+  tests, seen failing first. The tests found a floating panel covering the top bar; floating
+  panels stay inside the dock area.
+- 2026-12-10: US3 on Fedora, owner: pass. The blackout key from a text field, a dialog and an own
+  window; F2 and Ctrl+B as the key, also after a restart; the zone protection warning, and on
+  again after a restart. Owner choices: the key works in every state; the places of the key
+  choice and the switch are temporary; layout wireframes as their own item.
 
 ## Issue
 
@@ -130,6 +142,15 @@ Closes: DMX-16
 - [ ] `scripts/check all` passes locally
 - [ ] Manual check: owner uses the app on Fedora and Windows
 - Not verified / known gaps:
+  - The blackout key choice (View menu) and the zone protection switch (top bar) are in their
+    places until the venue and program settings windows exist (owner, 2026-12-10).
+  - While a dialog is open, its backdrop blocks a click on the blackout button; the blackout key
+    works in every state (owner's choice, 2026-12-10).
+  - An own window that the operator moves over the top bar covers it; the own window takes the
+    blackout key.
+  - The layout fits the basic panels; the full layout with the 3D view and the way warnings
+    show waits for wireframes (`DMX-?` in `TODO.md`).
+  - The look (light mode, title bars, own windows) is its own item (`DMX-?` in `TODO.md`).
 
 ## PRs labelled `agent`
 

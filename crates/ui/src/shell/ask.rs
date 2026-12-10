@@ -95,3 +95,45 @@ pub fn waiting_for_dialog(ctx: &egui::Context) {
         ui.label("Waiting for the folder dialog to close.");
     });
 }
+
+/// Asks before zone protection goes off (FR-015): `Some(true)` switches it off, `Some(false)`
+/// keeps it on, `None` while the operator has not answered.
+pub fn protection_off(ctx: &egui::Context) -> Option<bool> {
+    let mut answer = None;
+    let modal = egui::Modal::new(egui::Id::unique("protection_off")).show(ctx, |ui| {
+        ui.heading("Switch zone protection off?");
+        ui.label("Without zone protection, beams may enter every zone, also where people are.");
+        ui.horizontal(|ui| {
+            if ui.button("Keep protection on").clicked() {
+                answer = Some(false);
+            }
+            if ui.button("Switch protection off").clicked() {
+                answer = Some(true);
+            }
+        });
+    });
+    if modal.should_close() && answer.is_none() {
+        answer = Some(false);
+    }
+    answer
+}
+
+/// Asks for the next key press as the blackout key; `current` names the present key, `refused`
+/// the last key typing needs. `true` when the operator cancels.
+pub fn blackout_key(ctx: &egui::Context, current: &str, refused: Option<&str>) -> bool {
+    let mut cancel = false;
+    egui::Modal::new(egui::Id::unique("blackout_key")).show(ctx, |ui| {
+        ui.heading("Blackout key");
+        ui.label(format!("Press the new blackout key. The key is {current}."));
+        if let Some(refused) = refused {
+            ui.colored_label(
+                ui.visuals().error_fg_color,
+                format!(
+                    "{refused} is a key typing needs. Choose Escape, an F key, or a key with Ctrl or Alt."
+                ),
+            );
+        }
+        cancel = ui.button("Cancel key choice").clicked();
+    });
+    cancel
+}

@@ -18,6 +18,7 @@ pub use controls::Controls;
 pub use dock::{PANEL_MIN_SIZE, Panel};
 pub use layout::LAYOUT_LIMIT;
 pub use own_windows::OwnWindow;
+pub use settings::SETTINGS_LIMIT;
 
 /// The system dialogs the workspace asks for; `apps/studio` gives the real ones, tests a fake.
 /// A dialog never holds up a frame: [`Dialogs::ask_folder`] opens it and returns at once, and
@@ -75,6 +76,11 @@ pub struct StudioUi {
     session: session::Session,
     form: panels::Form,
     controls: Controls,
+    settings: settings::Settings,
+    settings_changed: bool,
+    /// While the operator chooses the blackout key: the last refused key, if any.
+    choosing_key: Option<Option<String>>,
+    protection_question: bool,
     notices: Vec<String>,
     dialogs: Box<dyn Dialogs>,
     question: Option<shell::ask::Then>,
@@ -92,6 +98,7 @@ impl StudioUi {
     /// venue and a notice naming it (FR-008).
     pub fn new(stored: Stored<'_>, dialogs: Box<dyn Dialogs>) -> Self {
         let (layout, notice) = layout::read(stored.layout);
+        let (settings, settings_notice) = settings::read(stored.settings);
         let mut studio = Self {
             dock: layout.dock,
             own_windows: layout.own_windows,
@@ -99,7 +106,11 @@ impl StudioUi {
             session: session::Session::default(),
             form: panels::Form::default(),
             controls: Controls::default(),
-            notices: notice.into_iter().collect(),
+            settings,
+            settings_changed: false,
+            choosing_key: None,
+            protection_question: false,
+            notices: notice.into_iter().chain(settings_notice).collect(),
             dialogs,
             question: None,
             new_name: None,
@@ -122,6 +133,10 @@ impl StudioUi {
 
     /// Draws one frame of the main window and every own window.
     pub fn show(&mut self, ui: &mut egui::Ui) {
+        // The blackout key first, before any panel or field sees it (R-7).
+        if take_blackout_key(ui, self.settings.blackout_key) {
+            self.controls.blackout = true;
+        }
         if shell::title_bar::show(ui, &self.title()) == shell::title_bar::TitleAction::Close {
             self.close_now = true;
         }
@@ -146,14 +161,27 @@ impl StudioUi {
         if let Some(action) = picked.file {
             self.file_action(action);
         }
+        if picked.blackout_key {
+            self.choosing_key = Some(None);
+        }
+        let key = self.settings.blackout_key.label();
+        match shell::top_bar::show(ui, &self.controls, &key) {
+            Some(shell::top_bar::Action::Blackout(on)) => self.controls.blackout = on,
+            Some(shell::top_bar::Action::ProtectionOn) => self.controls.zone_protection = true,
+            Some(shell::top_bar::Action::AskProtectionOff) => self.protection_question = true,
+            None => {}
+        }
         self.poll_dialog(ui.ctx());
         self.ask(ui.ctx());
         self.show_notice(ui);
 
         let mut requests = dock::DockRequests::default();
         egui::CentralPanel::default().show(ui, |ui| {
+            // Floating panels stay inside the dock area, so none covers the top bar (FR-014).
+            let bounds = ui.max_rect();
             DockArea::new(&mut self.dock)
                 .show_leaf_collapse_buttons(false)
+                .window_bounds(bounds)
                 .show_inside(
                     ui,
                     &mut dock::PanelViewer {
@@ -171,7 +199,12 @@ impl StudioUi {
         for panel in requests.to_own_window {
             self.move_to_own_window(panel);
         }
+        let blackout_key = self.settings.blackout_key;
         let closed = own_windows::show(ui.ctx(), &mut self.own_windows, &mut |ui, panel| {
+            // An own window has its own keyboard input.
+            if take_blackout_key(ui, blackout_key) {
+                self.controls.blackout = true;
+            }
             panels::show(
                 ui,
                 panel,
@@ -241,7 +274,16 @@ impl StudioUi {
     /// Draws the open question, if any, and acts on the answer.
     fn ask(&mut self, ctx: &egui::Context) {
         use shell::ask::{Answer, NewVenue};
-        if let Some(then) = self.question {
+        if self.protection_question {
+            if let Some(off) = shell::ask::protection_off(ctx) {
+                self.protection_question = false;
+                if off {
+                    self.controls.zone_protection = false;
+                }
+            }
+        } else if self.choosing_key.is_some() {
+            self.choose_key(ctx);
+        } else if let Some(then) = self.question {
             let name = self
                 .session
                 .venue()
@@ -269,6 +311,37 @@ impl StudioUi {
                 NewVenue::Cancel => self.new_name = None,
                 NewVenue::Typing => {}
             }
+        }
+    }
+
+    /// Takes the next key press as the blackout key; a key typing needs is refused (FR-020).
+    fn choose_key(&mut self, ctx: &egui::Context) {
+        let press = ctx.input(|input| {
+            input.events.iter().find_map(|event| match event {
+                egui::Event::Key {
+                    key,
+                    pressed: true,
+                    repeat: false,
+                    modifiers,
+                    ..
+                } => Some(settings::BlackoutKey::from_press(*key, *modifiers)),
+                _ => None,
+            })
+        });
+        if let Some(key) = press {
+            if key.is_typing() {
+                self.choosing_key = Some(Some(key.label()));
+            } else {
+                self.settings.blackout_key = key;
+                self.settings_changed = true;
+                self.choosing_key = None;
+                return;
+            }
+        }
+        let current = self.settings.blackout_key.label();
+        let refused = self.choosing_key.clone().flatten();
+        if shell::ask::blackout_key(ctx, &current, refused.as_deref()) {
+            self.choosing_key = None;
         }
     }
 
@@ -384,6 +457,11 @@ impl StudioUi {
         false
     }
 
+    /// `settings.json` to write after the operator changed a setting, once (FR-020).
+    pub fn take_settings_bytes(&mut self) -> Option<Vec<u8>> {
+        std::mem::take(&mut self.settings_changed).then(|| settings::to_bytes(&self.settings))
+    }
+
     /// Read access for the engine (DMX-15).
     pub fn controls(&self) -> &Controls {
         &self.controls
@@ -442,4 +520,21 @@ impl StudioUi {
         dock::open_in_place(&mut self.dock, panel);
         self.layout_changed = true;
     }
+}
+
+/// Takes the blackout key's presses out of this frame's input, so no panel, field or dialog sees
+/// them; true when there was one. Ctrl (or Cmd) and Alt must match the key; Shift must be held
+/// when the key has it.
+fn take_blackout_key(ui: &egui::Ui, key: settings::BlackoutKey) -> bool {
+    ui.input_mut(|input| {
+        let before = input.events.len();
+        input.events.retain(|event| {
+            !matches!(event, egui::Event::Key { key: pressed, pressed: true, modifiers, .. }
+                if *pressed == key.key
+                    && (modifiers.ctrl || modifiers.command) == key.ctrl
+                    && modifiers.alt == key.alt
+                    && (modifiers.shift || !key.shift))
+        });
+        input.events.len() != before
+    })
 }

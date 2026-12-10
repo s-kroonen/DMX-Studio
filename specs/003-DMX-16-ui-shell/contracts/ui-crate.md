@@ -11,11 +11,11 @@ impl StudioUi {
     /// a missing or refused folder gives no venue and a notice naming it (FR-008).
     pub fn new(stored: Stored<'_>, dialogs: Box<dyn Dialogs>) -> StudioUi;
     /// Draws one frame of every viewport into the root `Ui` eframe gives; takes the blackout
-    /// key first (R-7; the key from T032).
+    /// key first (R-7), in the main window and in every own window.
     pub fn show(&mut self, ui: &mut egui::Ui);
     /// The layout file to write (`layout.json`, data-model.md).
     pub fn layout_bytes(&self) -> Vec<u8>;
-    /// `settings.json` to write after the operator changed a setting, once (FR-020; from T030).
+    /// `settings.json` to write after the operator changed a setting, once (FR-020).
     pub fn take_settings_bytes(&mut self) -> Option<Vec<u8>>;
     /// True when the app may close at once. With a changed venue it opens the save question and
     /// gives false, until the operator saved or discarded (FR-012).
@@ -61,6 +61,9 @@ pub struct OwnWindow {
 /// The largest `layout.json` the app reads (1 MiB); `apps/studio` reads one byte more at most.
 pub const LAYOUT_LIMIT: usize;
 
+/// The largest `settings.json` the app reads (64 KiB); `apps/studio` reads one byte more at most.
+pub const SETTINGS_LIMIT: usize;
+
 /// A dialog never holds up a frame: `ask_folder` returns at once, `folder` is called every frame.
 pub trait Dialogs {
     /// Opens the system folder dialog and returns at once.
@@ -81,7 +84,7 @@ pub struct Controls { pub blackout: bool, pub zone_protection: bool }
 - No function panics on any input; a broken layout, a refused venue and a failed save are shown
   in the app, never returned as a panic.
 - `crates/ui` depends on `egui`, `egui_dock`, `venue`, `serde`, `serde_json` and `thiserror`
-  (`thiserror` for the settings errors of T030); not on `eframe`, `rfd`, an output crate, a
+  (`thiserror` not used yet: the settings give a notice text, not an error type); not on `eframe`, `rfd`, an output crate, a
   safety crate, `serialport` or `serial2` (FR-018).
 
 ## `apps/studio`

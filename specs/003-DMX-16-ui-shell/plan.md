@@ -245,6 +245,26 @@ No violations.
     panel too narrow for both puts the label above the field. The profile list cuts a long
     name instead of growing to fit it.
   - Panel content sets no minimum size of its own; the dock keeps the minimum (`keep_min_sizes`).
+- **Only Escape and the F keys are free as a blackout key on their own** (T030). FR-020 lists
+  letters, digits, Space, Enter, Tab, Backspace, Delete and the arrows; Home, End, Page Up and
+  Down and the punctuation keys move or type in a text field as well, so every other key needs
+  Ctrl or Alt.
+- **The blackout key is matched by the app, not by `consume_key`.** egui's `consume_key`
+  ignores extra Shift and Alt and compares Ctrl by platform. The app takes every press of the
+  key from the frame's input where Ctrl (or Cmd) and Alt match exactly and Shift is held when
+  the key has it, in the main window and in every own window (an own window has its own
+  keyboard input).
+- **Floating panels stay inside the dock area** (`DockArea::window_bounds`): a floating panel
+  over the top bar took the click meant for zone protection (`safety_zone_protection_warning_
+  visible_while_off`). The UI tests click the blackout button in every arrangement.
+- **An own window can cover the top bar** when the operator moves it there: it is a system
+  window, and no app keeps those apart. The own window takes the blackout key. In the test
+  harness an own window is drawn inside the main window, so the arrangement with an own
+  window checks the key instead of a click.
+- **The live controls list one line per fixture** ("Beamz at 1/29"), so their text differs from
+  the patch list's cells.
+- **A failed write of `settings.json` is reported on the console**, like `layout.json`; the next
+  start then has Escape and says so.
 - **`Session::add_fixture` and `remove_selected`** hold the rules of data-model.md "Fixture
   edits", with unit tests; `Session::select` drops the field errors when another fixture comes
   first.

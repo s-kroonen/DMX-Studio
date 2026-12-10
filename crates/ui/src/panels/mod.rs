@@ -35,7 +35,7 @@ pub(crate) fn show(ui: &mut egui::Ui, panel: Panel, context: &mut Context<'_>) {
                 fixture_properties::show(ui, context.session, context.form);
             }
             Panel::Problems => problems::show(ui, context.session),
-            Panel::LiveControls => live_controls::show(ui),
+            Panel::LiveControls => live_controls::show(ui, context.session),
         });
 }
 
