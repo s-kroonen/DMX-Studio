@@ -206,3 +206,9 @@ No violations.
   after it closes; a write during the run (own-window change) has the same path.
 - **`StudioUi::move_to_own_window` and `own_windows` are public.** The tab menu and the tests
   move panels through them.
+- **`Session` keeps no `parts` field apart from the venue** (T020). The edit copy is
+  `venue.parts()`: an edit clones it, changes it and builds the venue again, so the two never
+  differ. Load problems are the problems of the load that a build of the loaded parts does not
+  give again, compared by level, item and reason (a loaded problem also names its file).
+- **Session messages wait in the session** (`take_notices`) until the workspace shows them; the
+  session tests run without a window.

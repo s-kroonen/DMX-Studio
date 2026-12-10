@@ -41,9 +41,12 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- Owner: the US1 check on Fedora and Windows with `cargo run -p studio`: arrange docked, stacked,
-  floating and own-window panels, close, start again, and find the same arrangement; close a
-  panel and open it from the View menu. Then `/speckit-implement` continues with T018 (US2).
+- `/speckit-implement` continues with T019 (US2 UI tests), then T021 to T025 (patch list,
+  fixture properties, problems list, File menu, last venue at start). `Session` (T018, T020) is
+  built and tested; nothing in the workspace uses it yet. US1 passes on Fedora (2026-12-10).
+- Owner, on Windows: the US1 check with `cargo run -p studio`: an own window's title bar, and
+  docked, stacked, floating and own-window panels and the main window back after a restart, own
+  windows at their stored position (Wayland places them itself).
 - Owner, open: the Rust licence check in `deny.toml` and `SECURITY_NATIVE_CMD` (draft in
   `specs/003-DMX-16-ui-shell/research.md` R-10).
 
@@ -83,6 +86,8 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   work. Fixed after the check: eframe's main-window file was never written (`persistence_path`
   is the file, not the folder), and own windows draw the app's title bar instead of the
   system's. On Wayland an own window opens where the system places it, not at its stored place.
+- 2026-12-10: T018 and T020 built: `Session` (open, new, edit, save, load problems, backup
+  notice), 9 unit tests, seen failing against a stub first.
 
 ## Issue
 
