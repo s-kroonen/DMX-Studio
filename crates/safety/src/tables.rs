@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 use aim::Head;
-use venue::{Fixture, Function, Id, Profile, ProgramKind, Shape, Venue};
+use venue::{Fixture, Id, Profile, ProgramKind, Shape, Venue};
 
 use crate::blackout::Stage;
 use crate::frame::SLOTS;
@@ -39,6 +39,9 @@ pub(crate) enum Use {
 pub(crate) struct AxisSlots {
     pub coarse: usize,
     pub fine: Option<usize>,
+    /// The channel limits of the coarse and the fine slot (FR-002); 0 to 255 without a limit or
+    /// a fine channel.
+    pub limits: [(u8, u8); 2],
 }
 
 impl AxisSlots {
@@ -59,6 +62,31 @@ impl AxisSlots {
                 slots[fine] = low;
             }
             None => slots[self.coarse] = u8::try_from(value).unwrap_or(u8::MAX),
+        }
+    }
+
+    /// The lowest and highest axis value within the channel limits.
+    pub fn range(self) -> (u16, u16) {
+        let [(coarse_min, coarse_max), (fine_min, fine_max)] = self.limits;
+        match self.fine {
+            Some(_) => (
+                u16::from_be_bytes([coarse_min, fine_min]),
+                u16::from_be_bytes([coarse_max, fine_max]),
+            ),
+            None => (u16::from(coarse_min), u16::from(coarse_max)),
+        }
+    }
+
+    /// The axis value with each of its channels held to its limit.
+    pub fn limit(self, value: u16) -> u16 {
+        let clamp = |byte: u8, (min, max): (u8, u8)| byte.clamp(min, max.max(min));
+        let [coarse, fine] = self.limits;
+        match self.fine {
+            Some(_) => {
+                let [high, low] = value.to_be_bytes();
+                u16::from_be_bytes([clamp(high, coarse), clamp(low, fine)])
+            }
+            None => u16::from(clamp(u8::try_from(value).unwrap_or(u8::MAX), coarse)),
         }
     }
 
@@ -137,8 +165,6 @@ pub(crate) struct Tables {
     /// The lowest and highest value of each slot: the fixture limit, else the profile limit,
     /// else 0 to 255.
     pub limits: [(u8, u8); SLOTS],
-    /// The hard blackout frame: 0, except dimmer and shutter channels whose dark value is not 0.
-    pub hard: [u8; SLOTS],
     /// The venue's zone protection, as stored.
     pub protection: bool,
     pub fault_stage: Stage,
@@ -167,7 +193,6 @@ impl Tables {
             zones,
             owner: [None; SLOTS],
             limits: [(0, u8::MAX); SLOTS],
-            hard: [0; SLOTS],
             protection: parts.safety.zone_protection,
             fault_stage: parts.safety.fault_blackout.into(),
         };
@@ -182,8 +207,7 @@ impl Tables {
         tables
     }
 
-    /// The table of one fixture; its slots, channel limits and hard blackout values go into the
-    /// frame tables.
+    /// The table of one fixture; its slots and channel limits go into the frame tables.
     fn fixture_table(
         &mut self,
         venue: &Venue,
@@ -235,10 +259,10 @@ impl Tables {
         };
         if let Some(profile) = profile {
             self.apply_limits(&table.slots, fixture, profile);
-            self.apply_dark(&mut table, profile);
+            Self::apply_dark(&mut table, profile);
             table.programs = program_slots(&table.slots, profile);
-            table.pan = axis_slots(&table.slots, profile.pan.as_ref());
-            table.tilt = axis_slots(&table.slots, profile.tilt.as_ref());
+            table.pan = axis_slots(&table.slots, profile.pan.as_ref(), &self.limits);
+            table.tilt = axis_slots(&table.slots, profile.tilt.as_ref(), &self.limits);
             table.can_go_dark = profile.has_dimmer_or_shutter_dark();
             table.pan_speed = profile.motion.and_then(|m| m.pan_deg_per_s);
             table.tilt_speed = profile.motion.and_then(|m| m.tilt_deg_per_s);
@@ -266,9 +290,8 @@ impl Tables {
         }
     }
 
-    /// Dark values of the fixture; a dimmer or shutter whose dark value is not 0 keeps it in hard
-    /// blackout.
-    fn apply_dark(&mut self, table: &mut FixtureTable, profile: &Profile) {
+    /// Dark values of the fixture.
+    fn apply_dark(table: &mut FixtureTable, profile: &Profile) {
         for dark in &profile.dark {
             let (Some(slot), Ok(value)) = (
                 slot_in(&table.slots, dark.channel),
@@ -277,10 +300,6 @@ impl Tables {
                 continue;
             };
             table.dark.push((slot, value));
-            let function = profile.function_of(dark.channel);
-            if value != 0 && matches!(function, Some(Function::Dimmer | Function::Shutter)) {
-                self.hard[slot] = value;
-            }
         }
     }
 
@@ -318,15 +337,26 @@ fn program_slots(slots: &Range<usize>, profile: &Profile) -> Vec<ProgramSlot> {
         .collect()
 }
 
-/// The slots of a pan or tilt axis; none when a channel lies outside the fixture's slots.
-fn axis_slots(slots: &Range<usize>, axis: Option<&venue::Axis>) -> Option<AxisSlots> {
+/// The slots of a pan or tilt axis with their channel limits; none when a channel lies outside
+/// the fixture's slots.
+fn axis_slots(
+    slots: &Range<usize>,
+    axis: Option<&venue::Axis>,
+    limits: &[(u8, u8); SLOTS],
+) -> Option<AxisSlots> {
     let axis = axis?;
+    let coarse = slot_in(slots, axis.coarse)?;
+    let fine = match axis.fine {
+        Some(fine) => Some(slot_in(slots, fine)?),
+        None => None,
+    };
     Some(AxisSlots {
-        coarse: slot_in(slots, axis.coarse)?,
-        fine: match axis.fine {
-            Some(fine) => Some(slot_in(slots, fine)?),
-            None => None,
-        },
+        coarse,
+        fine,
+        limits: [
+            limits[coarse],
+            fine.map_or((0, u8::MAX), |fine| limits[fine]),
+        ],
     })
 }
 

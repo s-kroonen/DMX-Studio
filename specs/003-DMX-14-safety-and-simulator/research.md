@@ -94,8 +94,11 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
 
 - **Decision**: when a move needs the light dark (its region can reach a dark zone, or the
   position is unknown), the check sends the dark values first and holds pan and tilt at their last
-  values until `dark_since + dimmer_response` has passed. Without a dimmer response time in the
-  profile, the move starts in the next update after the first dark frame. The light comes back only
+  values until `dark_since + update + dimmer_response` has passed: the dark frame reaches the head
+  up to one update late, as in R-3, while the move frame can arrive on time. Without a dimmer
+  response time in the profile, the light is dark within one update of the dark frame's arrival,
+  so the move starts two updates after the first dark frame (owner, 2026-12-10; the zone property
+  with late frames found the gap). The light comes back only
   when `now >= settled_at` and the settled region misses every dark zone (FR-005, FR-009,
   FR-011).
 - **No way out**: when the region of a head already reaches a keep-out zone (a zone added under
@@ -135,7 +138,7 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
 - **Decision**: `SafetyCheck::blackout(stage, trigger)` latches a blackout until `release()`; the
   trigger (`Operator`, `OutputFault`, `SourceStopped`) stays with the latch. Normal: dark
   values and program off values on every patched fixture, positions held. Hard: all 512 slots 0,
-  except patched dimmer and shutter channels whose dark value is not 0, which get that value; the
+  dimmer and shutter channels included (owner, 2026-12-10: the same as the supervisor); the
   output loop sends the device blackout command after the frame (FR-020, FR-021). The supervisor
   holds no profiles and sends 0 on every slot with the command (owner, 2026-12-08).
   `crates/output` gets an `OutputLoop` that owns the check and an `Output`: a send error, a
@@ -147,7 +150,7 @@ Inputs: [spec.md](spec.md), the choices in `docs/items/DMX-14.md`, ADR 0003, the
   for the operator. After a hard blackout every head's position is unknown, because 0 on pan and
   tilt moved it.
 - **Profile warning**: a dimmer or shutter channel whose dark value is not 0 gets a warning, because
-  the supervisor's blackout sends 0 on it.
+  hard blackout, from the output process and the supervisor, sends 0 on it.
 
 ## R-11: Venue settings in the format
 

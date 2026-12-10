@@ -300,7 +300,7 @@ impl SafetyCheck {
 
     /// Latches blackout at a stage until it is released (FR-020, FR-021). Normal sets dimmer,
     /// shutter and program channels to their off values and holds the rest; hard sets every
-    /// channel to 0 except dimmer and shutter channels whose dark value is not 0. A stronger
+    /// channel to 0. A stronger
     /// stage replaces a weaker one; the trigger decides the release (FR-023).
     pub fn blackout(&mut self, stage: Stage, trigger: Trigger, now: Millis) -> &CheckedFrame {
         self.clock(now);
@@ -308,7 +308,7 @@ impl SafetyCheck {
         let was_hard = self.latch.is_some_and(|l| l.stage == Stage::Hard);
         self.latch = Some(latch);
         match latch.stage {
-            Stage::Hard => *self.frame.slots_mut() = self.tables.hard,
+            Stage::Hard => *self.frame.slots_mut() = [0; SLOTS],
             Stage::Normal if !was_hard => {
                 let mut slots = *self.frame.slots();
                 let mut reasons = [None; SLOTS];

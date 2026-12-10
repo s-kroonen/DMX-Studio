@@ -187,6 +187,13 @@ impl Fixture {
                     limit.min, limit.max
                 ));
             }
+            if let Some(off) = profile.program_off_value(n)
+                && !(limit.min..=limit.max).contains(&u16::from(off))
+            {
+                reasons.push(crate::profile::off_value_excluded(
+                    n, limit.min, limit.max, off,
+                ));
+            }
         }
         reasons
             .into_iter()

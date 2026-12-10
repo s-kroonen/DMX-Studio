@@ -330,7 +330,7 @@ fn check_inside_keep_out(parts: &VenueParts, zones: &[Zone], problems: &mut Vec<
                 problems.push(Problem::warning(
                     Item::Fixture(fixture.id.clone()),
                     format!(
-                        "hangs inside or within 5 cm of keep-out zone {}: its beam starts in the                          zone, so the light stays dark",
+                        "hangs inside or within 5 cm of keep-out zone {}: its beam starts in the zone, so the light stays dark",
                         zone.name
                     ),
                 ));

@@ -311,7 +311,7 @@ fn dimmer_dark_value_other_than_0_is_a_warning() {
         .iter()
         .find(|p| p.item == Item::Profile(profile.clone()))
         .unwrap();
-    assert!(!warning.is_error() && warning.reason.contains("supervisor"));
+    assert!(!warning.is_error() && warning.reason.contains("hard blackout sends 0"));
     assert!(venue.has_output(&fixture));
 }
 
@@ -388,4 +388,73 @@ fn safety_fixture_on_undriven_universe_warns() {
             .any(|p| p.reason.contains("has no output")),
         "no warning on universe 1"
     );
+}
+
+/// A limit on a program channel that excludes its off value is an error, in the profile and in
+/// the fixture, and the fixture has no output: blackout and a refused program send the off
+/// value (owner, 2026-12-10).
+#[test]
+fn safety_limit_that_excludes_the_program_off_value_is_an_error() {
+    // Program channel: 10 to 255 start a program, so the off value is the default 3.
+    let program_parts = || {
+        let mut parts = parts();
+        let (_, p) = first(&parts);
+        let profile = &mut parts.profiles[p];
+        profile.channels[0].default = 3;
+        let channel = profile.channels[0].number;
+        profile.program_ranges.push(ProgramRange {
+            channel,
+            min: 10,
+            max: 255,
+            kind: ProgramKind::Program,
+        });
+        parts
+    };
+    let excluded = |venue: &Venue, item: Item| {
+        errors_about(venue, &item)
+            .iter()
+            .any(|r| r.contains("excludes the off value 3"))
+    };
+
+    let mut parts = program_parts();
+    let (f, p) = first(&parts);
+    parts.profiles[p].channels[0].limit = Some(Limit { min: 5, max: 255 });
+    let (fixture, profile) = (parts.fixtures[f].id.clone(), parts.profiles[p].id.clone());
+    let venue = Venue::build(parts);
+    assert!(excluded(&venue, Item::Profile(profile)), "profile limit");
+    assert!(!venue.has_output(&fixture));
+
+    let mut parts = program_parts();
+    let (f, p) = first(&parts);
+    let channel = parts.profiles[p].channels[0].number;
+    parts.fixtures[f].limits = vec![FixtureLimit {
+        channel,
+        min: 4,
+        max: 255,
+    }];
+    let fixture = parts.fixtures[f].id.clone();
+    let venue = Venue::build(parts);
+    assert!(
+        excluded(&venue, Item::Fixture(fixture.clone())),
+        "fixture limit"
+    );
+    assert!(!venue.has_output(&fixture));
+
+    // A limit that keeps the off value is fine.
+    let mut parts = program_parts();
+    let (f, p) = first(&parts);
+    parts.profiles[p].channels[0].limit = Some(Limit { min: 0, max: 200 });
+    let fixture = parts.fixtures[f].id.clone();
+    assert!(Venue::build(parts).has_output(&fixture));
+}
+
+/// FR-022: a new venue, and a folder saved before the setting existed, use hard blackout on a
+/// fault, with zone protection on.
+#[test]
+fn safety_new_venue_uses_hard_blackout_on_a_fault() {
+    let settings = SafetySettings::default();
+    assert_eq!(settings.fault_blackout, BlackoutStage::Hard);
+    assert!(settings.zone_protection);
+    let parsed: SafetySettings = serde_json::from_str("{}").unwrap();
+    assert_eq!(parsed, settings);
 }

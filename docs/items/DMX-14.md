@@ -51,6 +51,11 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-09 | A fixture inside or within 5 cm of a keep-out zone stays dark, and the venue warns | no position keeps its beam out of the zone | owner |
 | 2026-12-09 | The safety property tests take 256 cases in a coverage build and 10,000 in every other run | coverage only records which lines run; the test and safety stages keep the full count | owner |
 | 2026-12-09 | The check time of SC-005 is decided after `check_timing` on the venue laptop | 7.6 ms on the development PC with the stress scene | owner |
+| 2026-12-10 | Channel limits win over keep-out moves: the escape search stays within the limits, held pan and tilt come back within them, and a head with no free position within its limits stays dark with "no way out" | a limit can keep a head off a truss or wall; the review found pan and tilt sent past it | owner |
+| 2026-12-10 | Hard blackout keeps 0 on pan and tilt, also where that points a beam into a keep-out zone; a normal blackout keeps pan and tilt | hard blackout is the last resort and does not depend on positions | owner |
+| 2026-12-10 | Hard blackout from the output process sends 0 on every channel, the same as the supervisor; dark values other than 0 (a reverse dimmer) belong to the normal blackout. Replaces the choice of 2026-12-08 | one meaning of hard blackout everywhere | owner |
+| 2026-12-10 | A limit on a program channel that excludes its off value is a venue error; the fixture has no output | the check never chooses between the limit and the off value at run time | owner |
+| 2026-12-10 | Before a move that needs the light dark, pan and tilt wait one update for a late dark frame plus the dimmer response time (one update without one) | the zone property with late frames found a lit beam in a dark zone when the dark frame came late and the move frame on time | owner |
 | 2026-12-10 | SC-005 stays open with the times on record (6.0 ms on the venue laptop); optimisation of the check waits for a test on real lights | the stress scene of 50 heads and 50 zones exceeds one universe and the first setup; real hardware shows which load matters | owner |
 | 2026-12-08 | The two DMX-12 profile bugs (unknown v1 `fixture_type`, contradictory profile values) stay separate items, after DMX-14 | small change (constitution VI) | owner |
 
@@ -68,9 +73,10 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 - DMX-26: the yanked `serde` fix goes on its own `fix/DMX-26-…` branch from `dev` (agentic), and
   this branch picks it up after the merge. Until then `scripts/check all`
   fails only on security-native (`cargo deny`, How it was verified).
-- `/quality-review` of the branch, then the handover; the owner opens the PR with the label
-  `test-change` (256 property cases in the coverage build).
-- T040: the quickstart on Windows (owner, later).
+- Owner: line-by-line review of the safety code changed after `d051d84` (the review fixes of
+  2026-12-10, handover), then the commit and push to the open PR; the PR gets the label
+  `test-change`.
+- `/quality-review` again on the pushed branch; its answer goes into the PR text.
 - Coverage on the venue laptop: Fedora's `llvm` package (LLVM 22), then `scripts/check coverage`
   with `LLVM_COV=/usr/bin/llvm-cov` and `LLVM_PROFDATA=/usr/bin/llvm-profdata`.
 - SC-005 optimisation: its own `TODO.md` item, after a test on real lights (Choices, 2026-12-10).
@@ -98,6 +104,27 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
   frame on battery and 6.0 ms on mains power with the performance profile; owner keeps SC-005
   open and moves the optimisation after a test on real lights. Owner review of the safety code
   done; the yanked `serde` item numbered DMX-26.
+- 2026-12-10: `/quality-review`: needs changes. Pan and tilt from the head step went out past
+  the channel limits (escape search, dark hold at start-up, held values after a venue change or
+  hard blackout); fixed in the head step with three tests that fail before the fix. Quickstart on
+  Windows 11 passes except the timing row.
+- 2026-12-10: owner: hard blackout keeps 0 on pan and tilt against keep-out zones, and the
+  output process sends 0 on every channel like the supervisor. Tests changed with it (label
+  `test-change`): `safety_hard_blackout_is_zero_on_every_channel` (was `..._except_non_zero_dark_values`),
+  the hard stage of `safety_no_lit_value_during_blackout`, and the profile warning text in
+  `safety_fields.rs`.
+- 2026-12-10: zone property tests made stricter (label `test-change`): the head starts at a
+  position the check does not know and every frame is judged from start-up, frames reach the
+  head up to one update late, and the head is looked at every degree it turns. Two faults planted
+  in the check (light at an unknown position; frames taken as never late) fail the new tests;
+  the old tests missed the second, and their keep-out test missed the first.
+- 2026-12-10: the stricter dark-zone property found a fault: a dark frame 11 ms late and the move
+  frame on time lit the beam in a dark zone for about 2 ms. Owner chose a wait of one update more
+  before the move (`dark_ready` in `head.rs`); the found case is the fixed test
+  `safety_late_dark_frame_keeps_beam_out_of_dark_zone`, which fails before the fix. Three fixed
+  tests expect the move one update later (label `test-change`).
+- 2026-12-10: the changes after `d051d84` were lost from the working tree in a pull and restored
+  from the RustRover shelf of 19:45; `scripts/check all` ran again on the restored tree.
 
 ## Issue
 
@@ -107,41 +134,47 @@ Closes: DMX-14
 
 ## Acceptance criteria
 
-- [ ] Only the safety check can create the frame type that an output accepts (ASR-3) — verified by: compile-fail test, `ARCH_CMD`
-- [ ] Limits hold for every channel value — verified by: property test tagged `safety`
-- [ ] Dark zone: every frame in which the beam can be inside has the light off; it returns only when the beam is surely out — verified by: property test tagged `safety`
-- [ ] Keep-out zone: no frame sends a position that brings the beam inside, on or off — verified by: property test tagged `safety`
-- [ ] Both rules on one zone, and overlapping zones with different rules, give the strictest result — verified by: property test tagged `safety`
-- [ ] The path between two positions is checked, with pan and tilt at different speeds — verified by: property test tagged `safety` on simulated heads with lag
-- [ ] The light is dark before the beam can reach a dark zone, for a fixture with a slow dimmer as well — verified by: test tagged `safety` on a simulated head
-- [ ] The safety check does not trust the route planner: a wrong route is stopped or dark — verified by: test tagged `safety` with a planted wrong route
-- [ ] A built-in program starts when the venue has no zones, or zone protection is off for the venue or the fixture; otherwise it is refused with the reason — verified by: test tagged `safety` with the fixtures in use
-- [ ] Zone protection is on by default for the venue and each fixture, only a person on the host switches it off, no zone rule acts where it is off, channel limits and blackout stay active, and each one switched off gives a warning — verified by: test tagged `safety`
-- [ ] Switching protection on, or adding a zone, stops running programs and keeps those lights dark until their position is certain — verified by: test tagged `safety`
+- [x] Only the safety check can create the frame type that an output accepts (ASR-3) — verified by: compile-fail test, `ARCH_CMD` (the two `compile_fail` examples in `crates/output/src/lib.rs` (E0451, E0599), `ARCH_CMD` in the architecture stage)
+- [x] Limits hold for every channel value — verified by: property test tagged `safety` (`safety_values_stay_within_profile_and_fixture_limits` (10,000 cases), `safety_keep_out_never_moves_a_head_past_its_limits`, `safety_release_from_hard_blackout_keeps_the_limits`, `safety_venue_change_keeps_the_new_limits`)
+- [x] Dark zone: every frame in which the beam can be inside has the light off; it returns only when the beam is surely out — verified by: property test tagged `safety` (`safety_no_lit_beam_in_dark_zone` (10,000 cases), `safety_move_across_dark_zone_is_dark_for_whole_move`, `safety_late_dark_frame_keeps_beam_out_of_dark_zone`)
+- [x] Keep-out zone: no frame sends a position that brings the beam inside, on or off — verified by: property test tagged `safety` (`safety_no_position_in_keep_out_zone` (10,000 cases), `safety_head_inside_keep_out_zone_stays_dark`)
+- [x] Both rules on one zone, and overlapping zones with different rules, give the strictest result — verified by: property test tagged `safety` (`safety_both_rule_keeps_out_and_darkens`, `safety_overlapping_zones_apply_every_rule`, and both properties draw every rule)
+- [x] The path between two positions is checked, with pan and tilt at different speeds — verified by: property test tagged `safety` on simulated heads with lag (both zone properties: heads 1 to 3 times faster than stated, pan and tilt speeds drawn apart)
+- [x] The light is dark before the beam can reach a dark zone, for a fixture with a slow dimmer as well — verified by: test tagged `safety` on a simulated head (`safety_slow_dimmer_is_off_before_beam_arrives`, `safety_dark_value_goes_out_before_first_pan_or_tilt_change`)
+- [x] The safety check does not trust the route planner: a wrong route is stopped or dark — verified by: test tagged `safety` with a planted wrong route (`safety_wrong_route_is_stopped_or_dark`)
+- [x] A built-in program starts when the venue has no zones, or zone protection is off for the venue or the fixture; otherwise it is refused with the reason — verified by: test tagged `safety` with the fixtures in use (`safety_program_runs_without_zones`, `safety_program_runs_with_protection_off`, `safety_program_runs_on_fixture_with_protection_off`, `safety_program_refused_with_zones_and_protection_on`)
+- [x] Zone protection is on by default for the venue and each fixture, only a person on the host switches it off, no zone rule acts where it is off, channel limits and blackout stay active, and each one switched off gives a warning — verified by: test tagged `safety` (`safety_protection_on_by_default`, `safety_remote_cannot_switch_protection_off`, `safety_remote_cannot_switch_fixture_protection_off`, `safety_fixture_protection_off_ignores_zones_for_that_fixture_only`, `safety_limits_and_blackout_stay_active_with_protection_off`, `safety_protection_off_warns_for_venue_and_fixture`)
+- [x] Switching protection on, or adding a zone, stops running programs and keeps those lights dark until their position is certain — verified by: test tagged `safety` (`safety_protection_on_stops_programs_and_darkens_until_certain`, `safety_fixture_protection_on_stops_its_program`, `safety_added_zone_stops_programs_and_darkens_until_certain`)
 - [ ] QA-2 and ASR-3 say what holds with zone protection off — verified by: owner review of the quality attributes
-- [ ] A fixture without a dimmer or shutter treats every zone as keep out; no setting turns that into dark, and only zone protection off for the venue or the fixture lifts it — verified by: test tagged `safety`
-- [ ] No way out: the light goes dark first, and moves only after that — verified by: test tagged `safety`
-- [ ] The operator sees which zone acts on which light and why — verified by: unit test on the reported reason
-- [ ] An unknown position, an invalid number or a missing profile counts as unsafe, and a slot without a fixture stays 0 — verified by: tests tagged `safety`
-- [ ] A failed output or a stopped source leads to blackout within 1 s on the simulator (ASR-4) — verified by: test tagged `safety`
-- [ ] Normal blackout sets dimmer, shutter and program channels to their off value; hard blackout sets every channel to 0, the dark value on dimmer and shutter channels whose dark value is not 0, and sends the device blackout command — verified by: tests tagged `safety` on the simulator
-- [ ] A fault uses the venue's blackout stage, hard by default — verified by: test tagged `safety`
-- [ ] A target inside a keep-out zone stops at the closest allowed edge, with the reason — verified by: test tagged `safety`
-- [ ] A head with an unknown position stays dark until it has surely arrived; without a profile speed the fixture's default wait applies — verified by: test tagged `safety`
-- [ ] The simulator shows sent frames and can be slow, fail and disconnect — verified by: unit tests
-- [x] The owner reviews the safety code line by line — verified by: owner review, confirmed on
-  2026-12-10
+- [x] A fixture without a dimmer or shutter treats every zone as keep out; no setting turns that into dark, and only zone protection off for the venue or the fixture lifts it — verified by: test tagged `safety` (`safety_no_dimmer_or_shutter_turns_dark_zone_into_keep_out`, `safety_venue_protection_off_lifts_keep_out_of_fixture_without_dimmer`)
+- [x] No way out: the light goes dark first, and moves only after that — verified by: test tagged `safety` (`safety_no_way_out_goes_dark_before_moving`)
+- [x] The operator sees which zone acts on which light and why — verified by: unit test on the reported reason (`every_reason_names_fixture_zone_and_limit`, `report_of_a_frame_describes_each_entry`)
+- [x] An unknown position, an invalid number or a missing profile counts as unsafe, and a slot without a fixture stays 0 — verified by: tests tagged `safety` (`safety_start_up_is_dark_until_travel_time`, `safety_mounting_value_not_finite_is_dark`, `safety_missing_profile_is_dark`, `safety_slot_without_fixture_stays_zero`)
+- [x] A failed output or a stopped source leads to blackout within 1 s on the simulator (ASR-4) — verified by: test tagged `safety` (`safety_new_venue_output_failure_reaches_hard_blackout_within_1s`, `safety_stopped_source_reaches_venue_stage_within_1s`, `safety_disconnect_reaches_blackout_after_reconnect_first`)
+- [x] Normal blackout sets dimmer, shutter and program channels to their off value; hard blackout sets every channel to 0 and sends the device blackout command — verified by: tests tagged `safety` on the simulator (`safety_normal_blackout_sets_dark_and_program_off_values`, `safety_hard_blackout_is_zero_on_every_channel`, `safety_hard_blackout_sends_device_command_after_frame`, `safety_no_lit_value_during_blackout`)
+- [x] A fault uses the venue's blackout stage, hard by default — verified by: test tagged `safety` (`safety_new_venue_uses_hard_blackout_on_a_fault`, `safety_new_venue_output_failure_reaches_hard_blackout_within_1s`)
+- [x] A target inside a keep-out zone stops at the closest allowed edge, with the reason — verified by: test tagged `safety` (`safety_target_in_keep_out_stops_at_edge_on_direct_path`, `safety_target_behind_keep_out_stops_at_edge`)
+- [x] A head with an unknown position stays dark until it has surely arrived; without a profile speed the fixture's default wait applies — verified by: test tagged `safety` (`safety_start_up_is_dark_until_travel_time`, `safety_without_motion_uses_fixture_default_wait`, `safety_reset_value_makes_position_unknown`, and the start-up assertion of both zone properties)
+- [x] The simulator shows sent frames and can be slow, fail and disconnect — verified by: unit tests (`frames_and_device_commands_come_back_in_order_with_their_times`, `slow_mode_stamps_records_later`, `fail_and_disconnected_return_errors_and_record_nothing`)
+- [ ] The owner reviews the safety code line by line — verified by: owner review, confirmed on
+  2026-12-10 for the code of `d051d84`; the changes after it (Log, 2026-12-10) wait for review
 
 ## How it was verified
 
 - [ ] `scripts/check all` passes locally: every stage passes except security-native, which fails
   on the yanked `serde` 1.0.229 of `dev`'s `Cargo.lock` (its own item in `TODO.md`)
 - Architecture: the `ARCH_CMD` of research R-13 in `project.config` passes; a probe crate that
-  depends on `output` makes it fail
-- Tests: 285 in the workspace, 127 of them tagged `safety`; the two zone properties and the limit
+  depends on `output`, and one that depends on `safety` alone, each make it fail
+- Quickstart on Windows 11 (T040, development PC): every row passes except the timing row
+  (SC-005)
+- Tests: 291 in the workspace, 133 of them tagged `safety`; the two zone properties and the limit
   property run 10,000 cases each in the test and safety stages
 - Coverage: 96.0% of all lines, changed lines over the 80% minimum; the coverage build runs the
   property tests with 256 cases (owner, 2026-12-09)
+- Zone properties (SC-001): a random start position unknown to the check, judged from the first
+  frame; each frame 0 to 23 ms late; a look at most every degree of head travel. A light at an
+  unknown position and a check that takes frames as never late each make them fail; they found
+  the late dark frame fault (Log, 2026-12-10)
 - [ ] Manual check: none on real lights; the simulator proves logic only
 - Check time, `check_timing` in release on the development PC (50 moving heads, 50 zones, a third
   of them keep-out, every head aimed at a new position in every update):
@@ -191,7 +224,16 @@ Closes: DMX-14
 - Not verified / known gaps:
   - SC-005: the check time stays over 5 ms in the stress scene on both machines; open by owner
     decision (Choices, 2026-12-10).
-  - The quickstart on Windows.
+  - The venue laptop runs (times, Fedora quickstart) used the code of `d051d84`, before the
+    review fixes of 2026-12-10; the fixes add a limit step per head and one update of dark wait
+    before a move into a dark zone, and the times were not measured again.
+  - The zone properties judge beams with `aim::beam_hits_zone`, the function the check uses; a
+    missed hit in it shows only in DMX-13's ray-sample test `safety_no_missed_hit_against_ray_sample`.
+  - The zone properties run one head without channel limits, blackout, release or venue change;
+    the fixed tests in `limits_safety.rs`, `blackout_safety.rs` and `keep_out_safety.rs` cover
+    those one at a time.
+  - While the position is unknown at start-up the head may sweep a keep-out zone dark on its way
+    to the first position; the check cannot know that path (FR-012).
 
 ## PRs labelled `agent`
 

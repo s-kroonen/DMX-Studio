@@ -146,4 +146,14 @@ No violations.
 
 ## Departures during build *(dev-standard preset)*
 
-- [none yet]
+- The keep-out cut searches 8 steps, not 16, and the head region shrinks over time (research R-3,
+  R-6; owner, 2026-12-09): the check took too long for heads in an effect.
+- Program channels live in `check.rs` and `tables.rs`; there is no `programs.rs` (T032 note).
+- Extra files: `crates/safety/src/test_venue.rs` (venues for the doc tests),
+  `crates/output/tests/common/mod.rs`, and in `crates/venue` the changes to `zone.rs`,
+  `folder/load.rs` and `folder/save.rs` for the new fields and warnings.
+- `Cargo.toml`: `opt-level = 3` for `aim` and `safety` in the dev profile, so the 10,000-case zone
+  properties run in about a minute, and the `cfg(coverage)` lint for the 256 cases of the
+  coverage build (owner, 2026-12-09).
+- Channel limits win over keep-out moves; hard blackout sends 0 on every channel; a limit that
+  excludes a program off value is a venue error (owner, 2026-12-10, after `/quality-review`).

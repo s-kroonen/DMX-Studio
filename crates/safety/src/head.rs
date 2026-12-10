@@ -5,7 +5,7 @@ use aim::{Head, PanTilt};
 
 use crate::frame::Millis;
 use crate::keep_out::{blocking_zone, cut, escape};
-use crate::region::{PanTiltBox, hits, shrink, travel_ms};
+use crate::region::{PanTiltBox, UPDATE_MS, hits, shrink, travel_ms};
 use crate::report::{Cause, Reason};
 use crate::tables::{FixtureTable, Rule, ZoneTable};
 
@@ -138,16 +138,17 @@ impl HeadState {
             .or(dark.map(Reason::DarkZone))
     }
 
-    /// True when the dark value has acted: the dimmer response time has passed since it went
-    /// out, or, without one, at least one update has (research R-7).
+    /// True when the dark value has surely acted (research R-7): its frame reaches the head up to
+    /// one update late, the same as in [`shrink`], and the light is dark the dimmer response time
+    /// after that, or, without one, within one more update. A move frame that arrives on time
+    /// therefore never meets a light that is still on (owner, 2026-12-10).
     fn dark_ready(&self, table: &FixtureTable, now: Millis) -> bool {
-        self.dark_since.is_some_and(|since| {
-            if table.dimmer_response_ms == 0 {
-                now > since
-            } else {
-                now >= since.saturating_add(Millis::from(table.dimmer_response_ms))
-            }
-        })
+        let response = match table.dimmer_response_ms {
+            0 => UPDATE_MS,
+            ms => Millis::from(ms),
+        };
+        self.dark_since
+            .is_some_and(|since| now >= since.saturating_add(UPDATE_MS).saturating_add(response))
     }
 
     /// Dark, pan and tilt held: for a request the check cannot judge.
@@ -163,16 +164,14 @@ impl HeadState {
         }
     }
 
-    /// One frame for this head: the pan and tilt to send and whether the light is dark.
-    pub fn step(
-        &mut self,
-        table: &FixtureTable,
-        head: &Head,
-        zones: &[ZoneTable],
-        requested: (u16, u16),
-        now: Millis,
-    ) -> Step {
-        let rules = table.rules.as_slice();
+    /// The state at the frame's time: held values within the channel limits, and the region of a
+    /// head that has settled or is still moving.
+    fn advance(&mut self, table: &FixtureTable, head: &Head, now: Millis) {
+        // Channel limits win over every keep-out move (FR-002, owner 2026-12-10): values held
+        // from before a venue change or a hard blackout come back within them.
+        if let Some(held) = self.held {
+            self.held = Some(within_limits(table, held));
+        }
         if let Some(target) = self.target {
             if now >= self.settled_at {
                 self.region = PanTiltBox::point(target);
@@ -192,6 +191,19 @@ impl HeadState {
                 );
             }
         }
+    }
+
+    /// One frame for this head: the pan and tilt to send and whether the light is dark.
+    pub fn step(
+        &mut self,
+        table: &FixtureTable,
+        head: &Head,
+        zones: &[ZoneTable],
+        requested: (u16, u16),
+        now: Millis,
+    ) -> Step {
+        let rules = table.rules.as_slice();
+        self.advance(table, head, now);
         let Ok(desired) = head.to_degrees(requested.0, requested.1) else {
             return self.hold_dark(Reason::Unsafe(Cause::OutsideRange), requested, now);
         };
@@ -210,7 +222,10 @@ impl HeadState {
                 } else if free {
                     Some(desired)
                 } else {
-                    escape(head, desired, current, zones, rules)
+                    // Only positions within the channel limits; none left: dark, no way out.
+                    allowed_box(table, head)
+                        .and_then(|allowed| current.intersect(allowed))
+                        .and_then(|range| escape(head, desired, range, zones, rules))
                 };
                 match goal {
                     Some(goal) => (goal, (goal != desired).then_some(Reason::NoWayOut(zone))),
@@ -238,6 +253,12 @@ impl HeadState {
                 }
             }
         };
+
+        // A cut or escape point rounds to DMX values; one that leaves a channel limit does not go
+        // out (FR-002).
+        if within_limits(table, send) != send {
+            return self.hold_dark(Reason::Unsafe(Cause::OutsideRange), requested, now);
+        }
 
         if self.target != Some(goal) {
             let next = current.with(goal);
@@ -287,6 +308,36 @@ impl HeadState {
         self.held = Some(send);
         Step { send, moved, dark }
     }
+}
+
+/// Pan and tilt DMX values with each channel held to its limit.
+fn within_limits(table: &FixtureTable, (pan, tilt): (u16, u16)) -> (u16, u16) {
+    (
+        table.pan.map_or(pan, |axis| axis.limit(pan)),
+        table.tilt.map_or(tilt, |axis| axis.limit(tilt)),
+    )
+}
+
+/// The positions within the channel limits of pan and tilt; `None` when the aim maths refuses.
+/// Degrees rise with the DMX value, so the lowest and highest values give the corners.
+fn allowed_box(table: &FixtureTable, head: &Head) -> Option<PanTiltBox> {
+    let range = |axis: Option<crate::tables::AxisSlots>| axis.map_or((0, 0), |a| a.range());
+    let ((pan_low, pan_high), (tilt_low, tilt_high)) = (range(table.pan), range(table.tilt));
+    let low = head.to_degrees(pan_low, tilt_low).ok()?;
+    let high = head.to_degrees(pan_high, tilt_high).ok()?;
+    let full = PanTiltBox::full(head);
+    Some(PanTiltBox {
+        pan: if table.pan.is_some() {
+            (low.pan_deg, high.pan_deg)
+        } else {
+            full.pan
+        },
+        tilt: if table.tilt.is_some() {
+            (low.tilt_deg, high.tilt_deg)
+        } else {
+            full.tilt
+        },
+    })
 }
 
 /// The DMX values nearest to `goal`, each axis rounded toward `from` where the nearest value

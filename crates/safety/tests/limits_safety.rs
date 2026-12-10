@@ -7,7 +7,7 @@ mod common;
 
 use common::*;
 use proptest::prelude::*;
-use safety::{Cause, Reason, Request, SafetyCheck};
+use safety::{Cause, Millis, Reason, Request, SafetyCheck, Stage, Trigger};
 use venue::{FixtureLimit, Limit, Rule, StoredRule};
 
 /// A head at channel 1 with a profile limit on the dimmer (0 to 200) and a fixture limit on pan
@@ -238,4 +238,85 @@ fn safety_unknown_zone_rule_acts_as_both() {
         }
     }
     assert!(cut, "the move into the zone is never cut at its edge");
+}
+
+/// FR-002 with zones: the position a head takes to keep its beam out of a keep-out zone stays
+/// within the channel limits. A head whose tilt limit allows only positions inside the zone stays
+/// dark there instead of leaving the limit.
+#[test]
+fn safety_keep_out_never_moves_a_head_past_its_limits() {
+    let head = moving_head("head");
+    let mut fixture = hanging("head", &head, 1);
+    // Tilt coarse 120 to 135: about 4 degrees either side of straight down.
+    fixture.limits = vec![FixtureLimit {
+        channel: TILT,
+        min: 120,
+        max: 135,
+    }];
+    let below = box_zone("below", (-3.0, -3.0, 0.0), (3.0, 3.0, 2.0), Rule::KeepOut);
+    let mut check = SafetyCheck::new(&venue(vec![head], vec![fixture], vec![below]));
+    let mut request = Request::new();
+    for frame in 0..300u64 {
+        let pan = (frame as f64 * 7.0) % 360.0 - 180.0;
+        aim_request(&mut request, 1, dmx(pan, 540.0), dmx(0.0, 270.0), 255);
+        let (sent, report) = check.check(&request, frame * FRAME_MS);
+        let tilt = sent.slots()[usize::from(TILT) - 1];
+        assert!(
+            (120..=135).contains(&tilt),
+            "frame {frame}: tilt coarse {tilt} outside 120 to 135: {report:?}"
+        );
+        assert_eq!(
+            sent.get(DIMMER),
+            Some(0),
+            "frame {frame}: lit inside the zone"
+        );
+    }
+}
+
+/// A head with a tilt limit and a dark zone aside, so the head step runs; tilt is requested at
+/// coarse 128, inside the limit of 120 to 135.
+fn tilt_limited(min: u8, max: u8) -> venue::Venue {
+    let head = moving_head("head");
+    let mut fixture = hanging("head", &head, 1);
+    fixture.limits = vec![FixtureLimit {
+        channel: TILT,
+        min: min.into(),
+        max: max.into(),
+    }];
+    venue(vec![head], vec![fixture], vec![aside("aside", Rule::Dark)])
+}
+
+/// Every frame keeps tilt coarse within `min` to `max`.
+fn assert_tilt_within(check: &mut SafetyCheck, from: Millis, min: u8, max: u8) {
+    let mut request = Request::new();
+    aim_request(&mut request, 1, dmx(0.0, 540.0), dmx(0.0, 270.0), 255);
+    for frame in 0..100u64 {
+        let (sent, report) = check.check(&request, from + frame * FRAME_MS);
+        let tilt = sent.slots()[usize::from(TILT) - 1];
+        assert!(
+            (min..=max).contains(&tilt),
+            "frame {frame}: tilt coarse {tilt} outside {min} to {max}: {report:?}"
+        );
+    }
+}
+
+/// FR-002: after a release from hard blackout (0 on every channel) the held pan and tilt come
+/// back within the limits before they go out.
+#[test]
+fn safety_release_from_hard_blackout_keeps_the_limits() {
+    let mut check = SafetyCheck::new(&tilt_limited(120, 135));
+    assert_tilt_within(&mut check, 0, 120, 135);
+    check.blackout(Stage::Hard, Trigger::Operator, 3_000);
+    check.release();
+    assert_tilt_within(&mut check, 3_000 + FRAME_MS, 120, 135);
+}
+
+/// FR-002: a venue change that narrows a limit holds the next frames within the new limit, not
+/// at the values held from before.
+#[test]
+fn safety_venue_change_keeps_the_new_limits() {
+    let mut check = SafetyCheck::new(&tilt_limited(120, 135));
+    assert_tilt_within(&mut check, 0, 120, 135);
+    check.update_venue(&tilt_limited(130, 135));
+    assert_tilt_within(&mut check, 3_000, 130, 135);
 }

@@ -4,9 +4,10 @@
 
 mod common;
 
+use aim::PanTilt;
 use common::*;
 use proptest::prelude::*;
-use safety::{Reason, Request, SafetyCheck};
+use safety::{Millis, Reason, Request, SafetyCheck};
 use venue::{Profile, Rule, Zone};
 
 /// A box zone: lowest corner, highest corner and rule.
@@ -27,6 +28,11 @@ struct Show {
     response_share: f64,
     zones: Vec<ZoneSpec>,
     steps: Vec<(u16, u16, u8, u32)>,
+    /// Where the head stands at start-up, as a share of each axis range; the check does not know
+    /// it.
+    start: (f64, f64),
+    /// How late each frame reaches the head, in turn: 0 to one update.
+    late: Vec<Millis>,
 }
 
 /// True when the head stands inside a zone or within 5 cm of it: every beam starts there, so
@@ -48,9 +54,21 @@ fn show() -> impl Strategy<Value = Show> {
         0.0..=1.0,
         prop::collection::vec((zone_box(), rule()), 1..4),
         prop::collection::vec(show_step(), 1..8),
+        (0.0..=1.0, 0.0..=1.0),
+        prop::collection::vec(0..=FRAME_MS, 1..16),
     )
         .prop_map(
-            |((at, ypr), speeds, response_ms, faster, response_share, zones, steps)| Show {
+            |(
+                (at, ypr),
+                speeds,
+                response_ms,
+                faster,
+                response_share,
+                zones,
+                steps,
+                start,
+                late,
+            )| Show {
                 at,
                 ypr,
                 speeds,
@@ -62,12 +80,19 @@ fn show() -> impl Strategy<Value = Show> {
                     .map(|((min, max), rule)| (min, max, rule))
                     .collect(),
                 steps,
+                start,
+                late,
             },
         )
 }
 
-/// Runs a show and calls `look` at every time it looks at the head, with the zones.
-fn run(show: &Show, mut look: impl FnMut(&SimHead, &[Zone])) {
+/// Runs a show from start-up and calls `look` at every time it looks at the head, with the
+/// zones and whether the head's path is known to the check.
+///
+/// The head starts at a position the check does not know, and every frame is judged. Until the
+/// head first stands at a position a frame sent, its path is unknown, so it must be dark
+/// (FR-012); from there on every move is known and judged against keep-out zones too.
+fn run(show: &Show, mut look: impl FnMut(&SimHead, &[Zone], bool)) {
     let mut profile: Profile = moving_head("head");
     if let Some((pan, tilt)) = show.speeds {
         profile.motion = Some(venue::Motion {
@@ -101,20 +126,32 @@ fn run(show: &Show, mut look: impl FnMut(&SimHead, &[Zone])) {
         time: 1_000,
         dark_value: 0,
     };
+    let share = |limits: Option<(f64, f64)>, share: f64| {
+        limits.map_or(0.0, |(low, high)| low + (high - low) * share)
+    };
+    let head = &run.sim.head;
+    let start = PanTilt {
+        pan_deg: share(head.pan_limits_deg(), show.start.0),
+        tilt_deg: share(head.tilt_limits_deg(), show.start.1),
+    };
+    run.sim.place(start);
     let mut request = Request::new();
-    let mut first = true;
+    let mut known = false;
+    let mut late = show.late.iter().copied().cycle();
     for &(pan, tilt, dimmer, frames) in &show.steps {
         aim_request(&mut request, 1, pan, tilt, dimmer);
         for _ in 0..frames {
-            if first {
-                // The position at start-up is unknown; the head is taken to be where the first
-                // frame aims it, so every later move is judged.
-                run.frame(&request, |_, _| {});
-                run.sim.arrive();
-                first = false;
-                continue;
-            }
-            run.frame(&request, |sim, _| look(sim, &zones));
+            let late = late.next().unwrap_or(0);
+            run.frame(&request, late, |sim, time| {
+                if !known {
+                    known = sim.received > 0 && !sim.moving();
+                    assert!(
+                        known || !sim.lit,
+                        "lit at {time} ms before the head reached a sent position"
+                    );
+                }
+                look(sim, &zones, known);
+            });
         }
     }
 }
@@ -144,7 +181,7 @@ proptest! {
     /// SC-001: no frame lights a beam that can be inside a dark zone.
     #[test]
     fn safety_no_lit_beam_in_dark_zone(show in show()) {
-        run(&show, |sim, zones| {
+        run(&show, |sim, zones, _| {
             if sim.lit {
                 for zone in zones {
                     if dark_rule(zone.rule()) {
@@ -155,11 +192,15 @@ proptest! {
         });
     }
 
-    /// SC-001: no frame sends a position that brings a beam inside a keep-out zone, lit or dark.
+    /// SC-001: no frame sends a position that brings a beam inside a keep-out zone, lit or dark,
+    /// from the moment the head's path is known; until then the head is dark (see `run`).
     #[test]
     fn safety_no_position_in_keep_out_zone(show in show()) {
         prop_assume!(!head_in_a_zone(&show));
-        run(&show, |sim, zones| {
+        run(&show, |sim, zones, known| {
+            if !known {
+                return;
+            }
             for zone in zones {
                 if zone.rule().into_effective().0 {
                     assert!(!sim.reaches(zone), "beam in keep-out zone {} at {:?}", zone.id, sim.at);
@@ -232,12 +273,21 @@ fn safety_dark_value_goes_out_before_first_pan_or_tilt_change() {
     assert_eq!(frame.get(DIMMER), Some(0));
     assert_eq!(axis(frame.slots(), TILT), dmx(-60.0, 270.0), "tilt held");
     assert_eq!(report.entry(TILT).unwrap().reason, Reason::Moving);
+    // The dark frame can reach the head one update late, and without a dimmer response time the
+    // light is dark within one more update.
     let (frame, _) = check.check(&request, time + FRAME_MS);
     assert_eq!(frame.get(DIMMER), Some(0));
     assert_eq!(
         axis(frame.slots(), TILT),
+        dmx(-60.0, 270.0),
+        "held for the late dark frame"
+    );
+    let (frame, _) = check.check(&request, time + 2 * FRAME_MS);
+    assert_eq!(frame.get(DIMMER), Some(0));
+    assert_eq!(
+        axis(frame.slots(), TILT),
         dmx(60.0, 270.0),
-        "moves in the next update"
+        "moves after two updates"
     );
 }
 
@@ -248,7 +298,8 @@ fn safety_slow_dimmer_is_off_before_beam_arrives() {
         settled(&profile, vec![under("under", Rule::Dark)], -60.0);
     aim_request(&mut request, 1, dmx(0.0, 540.0), dmx(60.0, 270.0), 255);
     let mut time = start;
-    while time < start + 200 {
+    // The response time of 200 ms counts from the dark frame's latest arrival, one update late.
+    while time < start + FRAME_MS + 200 {
         let (frame, _) = check.check(&request, time);
         assert_eq!(frame.get(DIMMER), Some(0));
         assert_eq!(
@@ -363,6 +414,13 @@ fn safety_no_way_out_goes_dark_before_moving() {
     assert_eq!(frame.get(DIMMER), Some(0));
     assert_eq!(
         axis(frame.slots(), TILT),
+        dmx(0.0, 270.0),
+        "held for the late dark frame"
+    );
+    let (frame, _) = check.check(&request, time + 2 * FRAME_MS);
+    assert_eq!(frame.get(DIMMER), Some(0));
+    assert_eq!(
+        axis(frame.slots(), TILT),
         dmx(60.0, 270.0),
         "moves out in the dark"
     );
@@ -385,4 +443,52 @@ fn safety_par_with_fixed_beam_in_zone_stays_dark() {
             assert_eq!(frame.get(1), Some(expected), "at {time}");
         }
     }
+}
+
+/// The case the dark-zone property found (owner, 2026-12-10): the dark frame before a move across
+/// a dark zone reaches the head 11 ms late, the move frame on time; the light is off before the
+/// beam can reach the zone.
+#[test]
+fn safety_late_dark_frame_keeps_beam_out_of_dark_zone() {
+    let show = Show {
+        at: (1.189_188_755_547, 0.503_026_922_208, 3.229_359_345_646),
+        ypr: (54.686_969_979_648, 37.167_580_206_037, -2.340_223_992_12),
+        speeds: None,
+        response_ms: None,
+        faster: 2.334_864_131_877,
+        response_share: 0.765_772_343_899,
+        zones: vec![
+            (
+                (0.0, 0.0, 0.0),
+                (0.3, 0.423_894_611_818, 1.807_201_069_765),
+                Rule::KeepOut,
+            ),
+            (
+                (2.083_569_885_202, 4.477_265_685_186, 1.818_042_149_674),
+                (3.924_856_468_893, 4.777_265_685_186, 2.118_042_149_674),
+                Rule::Dark,
+            ),
+        ],
+        steps: vec![
+            (11272, 8658, 255, 32),
+            (0, 0, 255, 42),
+            (0, 0, 255, 41),
+            (28355, 25741, 255, 52),
+            (52934, 49014, 255, 51),
+            (52928, 0, 255, 2),
+        ],
+        start: (0.0, 0.0),
+        late: vec![0, 11, 0, 0, 0, 0, 0],
+    };
+    run(&show, |sim, zones, _| {
+        if sim.lit {
+            for zone in zones.iter().filter(|zone| dark_rule(zone.rule())) {
+                assert!(
+                    !sim.reaches(zone),
+                    "lit beam in dark zone at {} ms",
+                    sim.time
+                );
+            }
+        }
+    });
 }

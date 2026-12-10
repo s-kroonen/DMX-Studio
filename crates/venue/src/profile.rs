@@ -392,7 +392,7 @@ impl Profile {
                 problems.push(Problem::warning(
                     item(),
                     format!(
-                        "channel {} is dark at {}: the supervisor's blackout sends 0 on this \
+                        "channel {} is dark at {}: hard blackout sends 0 on this \
                          channel, which may not be dark",
                         dark.channel, dark.value
                     ),
@@ -514,6 +514,11 @@ impl Profile {
                     "channel {n}: limit {} to {} needs min <= max <= 255",
                     limit.min, limit.max
                 ));
+            }
+            if let (Some(limit), Some(off)) = (channel.limit, self.program_off_value(n))
+                && !(limit.min..=limit.max).contains(&u16::from(off))
+            {
+                reasons.push(off_value_excluded(n, limit.min, limit.max, off));
             }
         }
     }
@@ -665,6 +670,14 @@ fn check_ranges(channel: u16, ranges: &[NamedRange], reasons: &mut Vec<String>) 
             _ => reach = Some(range),
         }
     }
+}
+
+/// The reason a limit on a program channel is an error: blackout and a refused program send the
+/// off value, which the limit would forbid (owner, 2026-12-10).
+pub(crate) fn off_value_excluded(channel: u16, min: u16, max: u16, off: u8) -> String {
+    format!(
+        "channel {channel}: limit {min} to {max} excludes the off value {off}, which blackout          and a refused program send"
+    )
 }
 
 #[cfg(test)]

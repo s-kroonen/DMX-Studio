@@ -5,8 +5,8 @@
 pub enum Stage {
     /// Dimmer, shutter and program channels to their off values; every other channel held.
     Normal,
-    /// Every channel 0, except dimmer and shutter channels whose dark value is not 0, then the
-    /// device blackout command.
+    /// Every channel 0, then the device blackout command; the same as the supervisor's
+    /// (owner, 2026-12-10).
     Hard,
 }
 

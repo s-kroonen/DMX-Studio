@@ -54,15 +54,15 @@ fn safety_normal_blackout_sets_dark_and_program_off_values() {
     );
 }
 
-/// FR-020: hard blackout sends 0 on every channel, except a dimmer whose dark value is not 0.
+/// FR-021: hard blackout sends 0 on every channel, also on a dimmer whose dark value is 255
+/// (owner, 2026-12-10: the same as the supervisor).
 #[test]
-fn safety_hard_blackout_is_zero_except_non_zero_dark_values() {
+fn safety_hard_blackout_is_zero_on_every_channel() {
     let mut check = SafetyCheck::new(&two_fixtures(Vec::new()));
     check.check(&show(), 0);
     let frame = *check.blackout(Stage::Hard, Trigger::Operator, 10).slots();
     for (i, &value) in frame.iter().enumerate() {
-        let expected = if i + 1 == usize::from(DIMMER) { 255 } else { 0 };
-        assert_eq!(value, expected, "channel {}", i + 1);
+        assert_eq!(value, 0, "channel {}", i + 1);
     }
     let (sent, report) = check.check(&show(), 20);
     assert_eq!(sent.slots(), &frame);
@@ -72,7 +72,9 @@ fn safety_hard_blackout_is_zero_except_non_zero_dark_values() {
     );
 }
 
-/// FR-021: while blackout is active no request lights anything, at any stage.
+/// FR-021: while blackout is active no request changes the frame, at any stage. Normal keeps the
+/// head's inverted dimmer at its dark value 255; hard sends 0 there like everywhere else (owner,
+/// 2026-12-10), and the device blackout command darkens that light.
 #[test]
 fn safety_no_lit_value_during_blackout() {
     for stage in [Stage::Normal, Stage::Hard] {
@@ -84,7 +86,8 @@ fn safety_no_lit_value_during_blackout() {
             request.set(DIMMER, step.wrapping_mul(7));
             let (sent, _) = check.check(&request, Millis::from(step) * FRAME_MS);
             assert_eq!(sent.slots(), &frame, "{stage:?}, step {step}");
-            assert_eq!(sent.get(DIMMER), Some(255));
+            let dimmer = if stage == Stage::Hard { 0 } else { 255 };
+            assert_eq!(sent.get(DIMMER), Some(dimmer));
             assert_eq!(sent.get(11), Some(0));
         }
     }

@@ -25,6 +25,13 @@ pub(crate) struct PanTiltBox {
 }
 
 impl PanTiltBox {
+    /// The part of this box inside `other`; `None` when they do not overlap.
+    pub fn intersect(self, other: Self) -> Option<Self> {
+        let pan = (self.pan.0.max(other.pan.0), self.pan.1.min(other.pan.1));
+        let tilt = (self.tilt.0.max(other.tilt.0), self.tilt.1.min(other.tilt.1));
+        (pan.0 <= pan.1 && tilt.0 <= tilt.1).then_some(Self { pan, tilt })
+    }
+
     /// The box of one position.
     pub fn point(at: PanTilt) -> Self {
         Self {

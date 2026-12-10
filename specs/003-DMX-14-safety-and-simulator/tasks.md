@@ -106,7 +106,7 @@ positions in keep-out zones.
 - [X] T022 [US2] Add the region-against-zone test in `crates/safety/src/region.rs`: subdivision with the widened beam, fixed stack, hit on small cell, half-angle of 90 degrees or more, or depth limit (research R-4); only `aim::beam_hits_zone` decides a cell (FR-026); T020 passes
 - [X] T023 [US2] Add the effective rule per fixture and zone in `crates/safety/src/tables.rs`: `both` keeps out and darkens, no dark value on a dimmer or shutter turns `dark` into `both`, and zone protection off for the venue or the fixture gives no rule (data-model.md `Rule.keep_out`, `Rule.dark`; research R-5)
 - [X] T024 [US2] Add `HeadState` and its transitions in `crates/safety/src/head.rs`: unknown, moving, settled; dark before moving until `dark_since + dimmer_response`, pan and tilt held meanwhile; light back only when settled and clear of dark zones; no way out; a head without pan and tilt as a one-point region (data-model.md `HeadState.region`, `.target`, `.settled_at`, `.dark_since`, `.held`; research R-7)
-- [X] T025 [US2] Add the keep-out cut in `crates/safety/src/keep_out.rs`: binary search of 16 steps along the direct pan and tilt line for the furthest point whose box from the current region misses every keep-out zone (research R-6)
+- [X] T025 [US2] Add the keep-out cut in `crates/safety/src/keep_out.rs`: binary search of 16 steps (8 after the owner's choice of 2026-12-09, research R-6) along the direct pan and tilt line for the furthest point whose box from the current region misses every keep-out zone (research R-6)
 - [X] T026 [US2] Wire zones into `crates/safety/src/check.rs` after the limits: per fixture with pan and tilt, convert slots to degrees (`Head::to_degrees`), cut keep-out moves, update the head state, write the held or cut pan and tilt back as DMX values (`Head::to_dmx`), darken as the state requires, and report `DarkZone`, `KeepOut`, `Moving`, `PositionUnknown` or `NoWayOut`; zone tests only for heads whose region changed (research R-12); T017, T018 and T019 pass
 
 **Checkpoint**: US1 and US2 complete; the safety rules for zones hold on simulated heads.
@@ -162,7 +162,7 @@ program runs.
 - [X] T037 Run the `ARCH_CMD` of research R-13 by hand as in quickstart.md, including the throwaway `crates/arch-probe` that must fail; record the result and the final line in `docs/items/DMX-14.md` for the owner to put in `project.config`
 - [X] T038 Check that the check calls `crates/aim` for every beam and zone test and holds no other zone test (FR-026); record it in `docs/items/DMX-14.md`
 - [X] T039 Run `scripts/check all`; record the results, the `safety` test list and coverage in `docs/items/DMX-14.md` ("How it was verified") and update its "Next"
-- [ ] T040 Run the quickstart (`specs/003-DMX-14-safety-and-simulator/quickstart.md`) on Windows and Fedora, including `check_timing` on the venue laptop, and record the times
+- [X] T040 Run the quickstart (`specs/003-DMX-14-safety-and-simulator/quickstart.md`) on Windows and Fedora, including `check_timing` on the venue laptop, and record the times
 
 ---
 

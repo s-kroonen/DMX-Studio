@@ -349,6 +349,8 @@ pub struct SimHead {
     dark_from: Option<Millis>,
     /// Time of the last update.
     pub time: Millis,
+    /// Frames received.
+    pub received: u32,
 }
 
 impl SimHead {
@@ -373,6 +375,7 @@ impl SimHead {
             lit: false,
             dark_from: None,
             time: 0,
+            received: 0,
         }
     }
 
@@ -400,6 +403,7 @@ impl SimHead {
     /// The head receives a frame at `time`.
     pub fn receive(&mut self, slots: &[u8; 512], time: Millis, dark_value: u8) {
         self.advance(time);
+        self.received += 1;
         let pan = axis(slots, self.first);
         let tilt = axis(slots, self.first + 2);
         self.goal = self.head.to_degrees(pan, tilt).unwrap();
@@ -422,6 +426,29 @@ impl SimHead {
         self.at = self.goal;
     }
 
+    /// Puts the head at `at`, standing still, before any frame: a position the check does not
+    /// know.
+    pub fn place(&mut self, at: PanTilt) {
+        self.at = at;
+        self.goal = at;
+    }
+
+    /// True while the head moves toward its goal.
+    pub fn moving(&self) -> bool {
+        self.at != self.goal
+    }
+
+    /// The longest time, at least 1 ms, in which the moving head turns at most [`LOOK_DEG`] on
+    /// each axis.
+    fn look_step(&self) -> Millis {
+        let fastest = self.pan_speed.max(self.tilt_speed);
+        if fastest > 0.0 {
+            ((LOOK_DEG * 1000.0 / fastest).floor() as Millis).max(1)
+        } else {
+            FRAME_MS
+        }
+    }
+
     /// True when the beam at the head's position can reach the zone.
     pub fn reaches(&self, zone: &Zone) -> bool {
         let beam = self.head.beam(self.at).unwrap();
@@ -429,8 +456,13 @@ impl SimHead {
     }
 }
 
-/// Runs a check frame by frame: each request held for its number of frames; after each frame
-/// the simulated head receives it, and between frames it is looked at twice.
+/// Degrees a moving simulated head turns at most, per axis, between two looks of [`Run`]: far
+/// below the 15 degree beam, so a beam cannot cross a zone between two looks unseen.
+pub const LOOK_DEG: f64 = 1.0;
+
+/// Runs a check frame by frame: each frame reaches the simulated head up to one update late, and
+/// the head is looked at whenever it has turned [`LOOK_DEG`], when a frame arrives and at the end
+/// of each frame.
 pub struct Run {
     pub check: SafetyCheck,
     pub sim: SimHead,
@@ -439,17 +471,37 @@ pub struct Run {
 }
 
 impl Run {
-    /// One frame of a request; `look` sees the head at two times within the frame.
-    pub fn frame(&mut self, request: &Request, mut look: impl FnMut(&SimHead, Millis)) {
+    /// One frame of a request, reaching the head `late` ms after it goes out (at most
+    /// [`FRAME_MS`], so frames keep their order); `look` sees the head and the time.
+    pub fn frame(
+        &mut self,
+        request: &Request,
+        late: Millis,
+        mut look: impl FnMut(&SimHead, Millis),
+    ) {
+        assert!(late <= FRAME_MS, "a frame is at most one update late");
         let (frame, _) = self.check.check(request, self.time);
         let slots = *frame.slots();
-        self.sim.receive(&slots, self.time, self.dark_value);
-        look(&self.sim, self.time);
-        for part in [FRAME_MS / 2, FRAME_MS] {
-            self.sim.advance(self.time + part);
-            look(&self.sim, self.time + part);
-        }
+        let arrives = self.time + late;
+        self.watch(arrives, &mut look);
+        self.sim.receive(&slots, arrives, self.dark_value);
+        look(&self.sim, arrives);
         self.time += FRAME_MS;
+        self.watch(self.time, &mut look);
+    }
+
+    /// The head moves on to `until`, looked at every [`LOOK_DEG`] while it moves. A head that
+    /// stands still keeps its beam, and its light only goes out, so one look at `until` is enough.
+    fn watch(&mut self, until: Millis, look: &mut impl FnMut(&SimHead, Millis)) {
+        while self.sim.time < until {
+            let next = if self.sim.moving() {
+                (self.sim.time + self.sim.look_step()).min(until)
+            } else {
+                until
+            };
+            self.sim.advance(next);
+            look(&self.sim, next);
+        }
     }
 }
 

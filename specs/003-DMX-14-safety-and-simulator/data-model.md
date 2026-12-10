@@ -29,8 +29,10 @@ In memory: `VenueParts.safety: SafetySettings`, saved and loaded with the master
 
 New profile checks:
 - a program channel with no off value (R-9): error;
-- a dark value of a `dimmer` or `shutter` channel that is not 0: warning "the supervisor's
-  blackout sends 0 on this channel, which may not be dark" (R-10).
+- a limit on a program channel, in the profile or the fixture, that excludes its off value:
+  error, the fixture has no output (owner, 2026-12-10);
+- a dark value of a `dimmer` or `shutter` channel that is not 0: warning "hard blackout
+  sends 0 on this channel, which may not be dark" (R-10).
 
 ### Fixture: `limits`, `default_wait_ms` and `zone_protection` (optional)
 
@@ -91,8 +93,8 @@ keep-out zone (R-7).
 
 While `On`, every frame is the blackout frame of the stage; requests are recorded for the next
 frame after release, which goes through the full check with every head's position unknown when
-the stage was hard (0 on pan and tilt moved the heads). The hard frame is 0 on every slot except
-patched dimmer and shutter channels whose dark value is not 0 (R-10).
+the stage was hard (0 on pan and tilt moved the heads). The hard frame is 0 on every slot (R-10;
+owner, 2026-12-10).
 
 ## Output (`crates/output`)
 
