@@ -51,6 +51,7 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-09 | A fixture inside or within 5 cm of a keep-out zone stays dark, and the venue warns | no position keeps its beam out of the zone | owner |
 | 2026-12-09 | The safety property tests take 256 cases in a coverage build and 10,000 in every other run | coverage only records which lines run; the test and safety stages keep the full count | owner |
 | 2026-12-09 | The check time of SC-005 is decided after `check_timing` on the venue laptop | 7.6 ms on the development PC with the stress scene | owner |
+| 2026-12-10 | SC-005 stays open with the times on record (6.0 ms on the venue laptop); optimisation of the check waits for a test on real lights | the stress scene of 50 heads and 50 zones exceeds one universe and the first setup; real hardware shows which load matters | owner |
 | 2026-12-08 | The two DMX-12 profile bugs (unknown v1 `fixture_type`, contradictory profile values) stay separate items, after DMX-14 | small change (constitution VI) | owner |
 
 ## Spec
@@ -64,13 +65,15 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- Owner: number the yanked `serde` item in `TODO.md`; the fix goes on its own `fix/` branch from
-  `dev` (agentic) and this branch picks it up after the merge. Until then `scripts/check all`
+- DMX-26: the yanked `serde` fix goes on its own `fix/DMX-26-…` branch from `dev` (agentic), and
+  this branch picks it up after the merge. Until then `scripts/check all`
   fails only on security-native (`cargo deny`, How it was verified).
 - `/quality-review` of the branch, then the handover; the owner opens the PR with the label
   `test-change` (256 property cases in the coverage build).
-- T040: the quickstart on Fedora and `check_timing` on the venue laptop; then the owner decision
-  on SC-005 (7.6 ms on the development PC against the 5 ms limit).
+- T040: the quickstart on Windows (owner, later).
+- Coverage on the venue laptop: Fedora's `llvm` package (LLVM 22), then `scripts/check coverage`
+  with `LLVM_COV=/usr/bin/llvm-cov` and `LLVM_PROFDATA=/usr/bin/llvm-profdata`.
+- SC-005 optimisation: its own `TODO.md` item, after a test on real lights (Choices, 2026-12-10).
 
 ## Log
 
@@ -91,6 +94,10 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
   warnings for a fixture inside a keep-out zone and for a fixture on an undriven universe; 256
   property cases in the coverage build; `check` and `Tables::new` split under the complexity
   limit; yanked `serde` 1.0.229 on `dev` added to `TODO.md` as its own item.
+- 2026-12-10: T040 on the venue laptop: quickstart on Fedora passes, `check_timing` 6.1 ms per
+  frame on battery and 6.0 ms on mains power with the performance profile; owner keeps SC-005
+  open and moves the optimisation after a test on real lights. Owner review of the safety code
+  done; the yanked `serde` item numbered DMX-26.
 
 ## Issue
 
@@ -122,7 +129,8 @@ Closes: DMX-14
 - [ ] A target inside a keep-out zone stops at the closest allowed edge, with the reason — verified by: test tagged `safety`
 - [ ] A head with an unknown position stays dark until it has surely arrived; without a profile speed the fixture's default wait applies — verified by: test tagged `safety`
 - [ ] The simulator shows sent frames and can be slow, fail and disconnect — verified by: unit tests
-- [ ] The owner reviews the safety code line by line — verified by: owner review on the PR
+- [x] The owner reviews the safety code line by line — verified by: owner review, confirmed on
+  2026-12-10
 
 ## How it was verified
 
@@ -146,9 +154,44 @@ Closes: DMX-14
   Before the two owner choices of 2026-12-09 the show took 10.8 ms (worst 28 ms). Profiling
   showed 98% of the time in the keep-out search: the region of a head that gets a new target in
   every update grew over the whole effect, and a head parked at a keep-out edge searched again in
-  every update. SC-005 is not met on this PC; the venue laptop measures it in T040.
+  every update. SC-005 is not met on this PC.
+- Check time on the venue laptop (T040, 2026-12-10): AMD Ryzen AI 7 350, Fedora 44, rustc 1.100.0,
+  on battery with the balanced power profile; three runs of the same scene:
+
+  | Run | Start-up mean | Start-up worst | Show mean | Show worst |
+  |---|---|---|---|---|
+  | 1 (cold, right after the build) | 7.4 ms | 148 ms | 7.1 ms | 22.4 ms |
+  | 2 | 4.8 ms | 107 ms | 6.1 ms | 12.2 ms |
+  | 3 | 4.8 ms | 109 ms | 6.1 ms | 13.6 ms |
+
+  On mains power with the performance profile (platform profile, CPU governor and energy
+  preference `performance`), three runs:
+
+  | Run | Start-up mean | Start-up worst | Show mean | Show worst |
+  |---|---|---|---|---|
+  | 1 | 4.8 ms | 101 ms | 6.1 ms | 12.1 ms |
+  | 2 | 4.8 ms | 102 ms | 6.0 ms | 12.1 ms |
+  | 3 | 4.8 ms | 106 ms | 6.0 ms | 12.1 ms |
+
+  SC-005 is not met on the venue laptop: the show takes 6.0 ms per frame against the 5 ms limit,
+  on battery and on mains power alike. The power profile changes the worst show frame (12.1 ms
+  against 12.2 to 22.4 ms), not the mean. The worst start-up frame (101 to 148 ms) is the first
+  frame and exceeds one 44 Hz update (22.7 ms) in every run.
+- Quickstart on Fedora (venue laptop, 2026-12-10): `cargo test -p safety -p output`,
+  `cargo test -p venue`, the format tests and `scripts/check all` stages test (285 tests), safety
+  (128 tests), architecture, complexity, fuzz, build, lockfiles, stack-layer and docs links pass.
+  The stages coverage, security-native, quality-canary, hooks and docs lint fail on the laptop's
+  environment, not on the code: `llvm-tools-preview` is not installed, and the agent sandbox
+  blocks the network, `~/.cargo`, `~/.npm`, `~/.ssh` and writes in `tests/quality-canary`.
+  Outside the sandbox, `scripts/check all` passes every stage except two: security-native fails on
+  the yanked `serde` 1.0.229, and coverage fails because the Fedora Rust package (rustc 1.100.0,
+  LLVM 22) has no `rustup` for `llvm-tools-preview`. Hooks (248 cases), quality-canary (6 cases),
+  docs lint, the trivy scans (dependencies, licences, config) and the full-history secrets scan
+  pass; sast, canary and Vale are skipped (rule sets not vendored, Vale not installed).
 - Not verified / known gaps:
-  - SC-005: the check time above stays over 5 ms in the stress scene.
+  - SC-005: the check time stays over 5 ms in the stress scene on both machines; open by owner
+    decision (Choices, 2026-12-10).
+  - The quickstart on Windows.
 
 ## PRs labelled `agent`
 

@@ -161,7 +161,7 @@ program runs.
 - [X] T036 [P] Add doc comments to every public item of `crates/safety/src/lib.rs` and `crates/output/src/lib.rs` (the why, units, time from the caller) and to the new venue fields
 - [X] T037 Run the `ARCH_CMD` of research R-13 by hand as in quickstart.md, including the throwaway `crates/arch-probe` that must fail; record the result and the final line in `docs/items/DMX-14.md` for the owner to put in `project.config`
 - [X] T038 Check that the check calls `crates/aim` for every beam and zone test and holds no other zone test (FR-026); record it in `docs/items/DMX-14.md`
-- [ ] T039 Run `scripts/check all`; record the results, the `safety` test list and coverage in `docs/items/DMX-14.md` ("How it was verified") and update its "Next"
+- [X] T039 Run `scripts/check all`; record the results, the `safety` test list and coverage in `docs/items/DMX-14.md` ("How it was verified") and update its "Next"
 - [ ] T040 Run the quickstart (`specs/003-DMX-14-safety-and-simulator/quickstart.md`) on Windows and Fedora, including `check_timing` on the venue laptop, and record the times
 
 ---
