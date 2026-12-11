@@ -32,6 +32,8 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 | 2026-12-10 | The blackout key works in every state of the app, also while a dialog is open; the blackout button behind a dialog's backdrop stays as it is | blackout is a safety action and the key is the way that always works | owner |
 | 2026-12-10 | The blackout key choice and the zone protection switch sit in the View menu and the top bar until the venue and program settings windows exist, then move there | the settings windows are later work | owner |
 | 2026-12-10 | The panel layout is good for the basic panels; wireframes for the full layout (3D view, warnings) are their own item | the 3D view will take much of the screen | owner |
+| 2026-12-11 | Every key can be the blackout key, also one with a meaning in text fields or the system (Ctrl+C, Ctrl+V, Ctrl+Z) | the operator's choice counts more than the key's other use | owner |
+| 2026-12-11 | One click on the Blackout button switches blackout off, without a question; a hard blackout asks for confirmation before it goes off. The hard blackout is a venue setting and comes with the venue settings window | blackout off is a normal action; a venue can ask for more | owner |
 
 ## Spec
 
@@ -44,29 +46,27 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- Owner, on Fedora: the patch list and the problems list in a wide and a narrow panel, at the
-  display scale of the earlier screenshots: no text past the edge, "…" with the whole text
-  on hover, two lines per fixture in a narrow panel.
-- Owner, on Fedora: a second `cargo run -p studio` while the app runs prints "DMX Studio is
-  already running" and the running window comes to the front (GNOME may show a notice
-  instead, R-5); "Show frame time" in the View menu shows the frame time in the title.
-- Owner: `scripts/check all` on the build machine for what the sandbox blocks (coverage,
-  security-native, dependencies, config, quality-canary, hooks, docs lint). Coverage needs
-  `llvm-cov` and `llvm-profdata` of LLVM 22 (`sudo dnf install llvm`, or rustup's
-  `llvm-tools`).
-- Then T038 (owner checks of quickstart.md on Fedora and Windows, the venue laptop) and T040
-  (handover, `/quality-review`).
-- Owner, on Windows: the US3 check: Escape in a text field, a dialog and an own window; zone
-  protection question, warning and restart; a chosen blackout key after a restart.
-- Owner, on Windows: the US2 check with `cargo run -p studio` and a copy of
-  `crates/venue/tests/data/saved-on-linux/papa-kamer`: open and save as through the folder
-  dialog (no freeze), fields inside the fixture properties at a scaled display, the save
-  question on close.
-- Owner, on Windows: the US1 check with `cargo run -p studio`: an own window's title bar, and
-  docked, stacked, floating and own-window panels and the main window back after a restart, own
-  windows at their stored position (Wayland places them itself).
-- Owner, open: the Rust licence check in `deny.toml` and `SECURITY_NATIVE_CMD` (draft in
-  `specs/003-DMX-16-ui-shell/research.md` R-10).
+- Owner, before the PR: take the file-manager copy out of git, which came in with 2ee8f20 and
+  no test uses: `git rm -r --cached "crates/venue/tests/data/saved-on-linux/papa-kamer (Copy)"`
+  keeps it on disk for manual checks; `git rm -r` without `--cached` deletes it too.
+- Owner: `scripts/check all` in a shell outside the agent's sandbox, for security-native,
+  dependencies, config, quality-canary, hooks, docs lint and the changed-lines part of coverage
+  (uv writes a cache there). Results go in "How it was verified".
+- Owner, T038 on Fedora: a second `cargo run -p studio` prints "DMX Studio is already
+  running" and brings the window to the front (GNOME may show a notice instead, R-5); "Show
+  frame time" shows the frame time in the title; FR-017 with the network off.
+- Owner, T038 on Windows: the US1 check (an own window's title bar; docked, stacked, floating
+  and own-window panels and the main window back after a restart), the US2 check with a copy
+  of `crates/venue/tests/data/saved-on-linux/papa-kamer` (open and save as through the folder
+  dialog, fields at a scaled display, the save question on close), the US3 check (Escape in a
+  text field, a dialog and an own window; zone protection question, warning and restart; a
+  chosen blackout key after a restart), FR-017 with the network off.
+- Owner, T038 on the venue laptop: SC-002, SC-003 and SC-005.
+- Owner, guardrails: the Rust licence check in `deny.toml` and `SECURITY_NATIVE_CMD` (draft in
+  research.md R-10). When `crates/output`, `apps/output` and `apps/supervisor` come, their
+  package names match the `--exclude` names in `ARCH_CMD`, or `ARCH_CMD` follows them.
+- Then the PR, with the label `test-change`, and the `/quality-review` output from the session
+  handover (`docs/handover/DMX-16.md`, not in git) pasted into it.
 
 ## Log
 
@@ -142,12 +142,32 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   wrapper holds the rules; `panel_content.rs` is one sweep of every panel over widths, scales
   and a crowded venue (15 s), replacing its three tests and keeping their rules. Four planted
   faults each fail it. Test change: the PR needs the label `test-change`.
+- 2026-12-11: the old faults put back from git (the patch list table, the problems rows, fields
+  at egui's width and fields that stop short) each fail the sweep. `/quality-review`: needs
+  changes. Fixed: the sweep also checks text that starts past the panel's edge (a planted
+  label at x 3022 fails it); a test adds a fixture to a group, saves and reloads (it fails with
+  the add path removed); `crates/ui` drops the unused `thiserror`; the PR body names the open
+  checks, the sandbox failures and the guardrail change. The rest is under Next.
+- 2026-12-11: coverage 94.0 % (`crates/ui` 95.1 %, `apps/studio` 90.8 % without `main.rs`).
+  Owner: every key can be the blackout key; one click switches blackout off; the hard
+  blackout with a confirmation is a venue setting for the venue settings window. Owner:
+  `ARCH_CMD` fails when `cargo tree` fails, and lets only `output` and `supervisor` reach
+  `serial2` and `serialport`.
 
 ## Issue
 
 Closes: DMX-16
 
 ## What and why
+
+The desktop host `apps/studio` and the UI crate `crates/ui`: an own window frame, panels that
+dock, stack, float and open as own windows, and the layout kept between starts. A venue opens,
+its fixtures are edited in the patch list and the fixture properties, and it saves through
+`crates/venue`; load problems show in a problems list. The top bar holds blackout and zone
+protection, with a blackout key the operator chooses. One app runs at a time: a second start
+brings the first to the front. Every panel draws through one wrapper that keeps its content
+inside the panel, and one test sweeps every panel over sizes, scales and a crowded venue.
+Nothing here reaches the hardware: the UI holds the controls as state for the engine (DMX-15).
 
 ## Acceptance criteria
 
@@ -169,6 +189,28 @@ Closes: DMX-16
 - [ ] `scripts/check all` passes locally
 - [ ] Manual check: owner uses the app on Fedora and Windows
 - Not verified / known gaps:
+  - Owner checks of quickstart.md (T038) are open: FR-017 with the network off on Fedora and
+    Windows; SC-002, SC-003 and SC-005 on the venue laptop; the US1, US2 and US3 checks on
+    Windows (FR-005 and SC-001 restore there).
+  - Coverage: 94.0 % of all lines; `crates/ui` 95.1 %; `apps/studio` 90.8 % without
+    `main.rs`, which runs only with a window (69.9 % with it). The coverage of changed lines
+    waits for a shell outside the sandbox.
+  - `scripts/check all` in the agent's sandbox: 295 tests and 82 safety tests pass, as do
+    format, lint, architecture, complexity, fuzz, build, secrets, lockfiles, licences, docs
+    links and Vale. These stages fail there for want of network or tools, and wait for a shell
+    outside the sandbox: security-native and dependencies (crates.io and osv.dev blocked),
+    config (trivy stops at a sandbox file), quality-canary, hooks and docs lint; sast and canary
+    are skipped (rule sets not vendored). Until then the ~380 new transitive crates have no advisory scan.
+  - Rust licences are not checked: `deny.toml` has no `[licenses]` section (owner, R-10).
+  - Dragging a tab is proven by the owner's T007 check on Fedora and Windows; the UI test moves
+    tabs through egui_dock's calls, not by drag.
+  - The panel sweep draws two states, no venue and a crowded venue with every fixture selected;
+    a panel's view with a venue and no selection is covered by the other UI tests only.
+  - The hard blackout, which asks for confirmation before blackout goes off, is a venue setting
+    and is not built: it comes with the venue settings window (owner, 2026-12-11). Until then
+    one click on the Blackout button switches blackout off.
+  - Every key can be the blackout key, also Ctrl+C, Ctrl+V or Ctrl+Z; chosen as the blackout
+    key, such a key does not work in text fields (owner, 2026-12-11).
   - The blackout key choice (View menu) and the zone protection switch (top bar) are in their
     places until the venue and program settings windows exist (owner, 2026-12-10).
   - While a dialog is open, its backdrop blocks a click on the blackout button; the blackout key
@@ -185,6 +227,12 @@ Not applicable: no agent label.
 
 ## Risk
 
-- Touches guardrail files (.guardrails)? no
+- Touches guardrail files (.guardrails)? yes: `project.config` `ARCH_CMD`, the owner's
+  changes of 2026-12-08 and 2026-12-11 (FR-018). It fails when `ui` or `studio` depends on
+  `output` or `safety`, when a package other than `output` and `supervisor` depends on
+  `serial2` or `serialport`, and when `cargo tree` itself fails (`pipefail`; the earlier line
+  passed then). Checked passing on this branch, failing on a planted dependency and failing on
+  a `cargo tree` error. Until `output` and `supervisor` exist, cargo warns that the excluded
+  packages are not found.
 - Database or API contract change? no
 - Rollback: revert

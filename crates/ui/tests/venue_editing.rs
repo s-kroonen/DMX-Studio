@@ -281,6 +281,35 @@ fn edit_each_field_then_save_and_reload() {
     assert_saved_edits(&folder);
 }
 
+#[test]
+fn add_a_fixture_to_a_group_then_save_and_reload() {
+    let (_temp, folder) = common::test_venue();
+    let (mut harness, dialogs) = common::harness(Stored::default(), SIZE);
+    common::settle(&mut harness);
+    open(&mut harness, &dialogs, &folder);
+    let added = id("fixture-1");
+    let before = venue::load(&folder).unwrap();
+    assert!(
+        !before.parts().groups[0].fixtures.contains(&added),
+        "the test venue has no fixture-1 in its group"
+    );
+
+    harness.get_by_label("Add fixture").click();
+    common::settle(&mut harness);
+    harness.get_by_label("Member of All lights").click();
+    common::settle(&mut harness);
+    assert!(changed(&harness));
+    menu(&mut harness, "File", "Save");
+
+    let loaded = venue::load(&folder).unwrap();
+    let parts = loaded.parts();
+    assert!(parts.fixtures.iter().any(|f| f.id == added));
+    assert!(
+        parts.groups[0].fixtures.contains(&added),
+        "the added fixture is a member of All lights after a reload"
+    );
+}
+
 /// Sets the profile, every number field, both inverts, and takes the fixture out of its group.
 fn edit_the_rest(harness: &mut Studio, par: &str) {
     harness.get_by_label("Fixture profile").click();

@@ -29,7 +29,7 @@ so that a new session on another machine continues from the repository alone.
 | DMX-13 | feature | Aim maths: from a point in the room to pan and tilt | done | ai-assist | | `docs/items/DMX-13.md`; spec `specs/002-DMX-13-aim-maths/`; PR 9 |
 | DMX-14 | feature | Safety check and simulated output | todo | ai-assist | | `docs/items/DMX-14.md`; after the aim maths |
 | DMX-15 | feature | Engine: live control of fixtures and groups | todo | ai-assist | | `docs/items/DMX-15.md`; after the safety check |
-| DMX-16 | feature | Desktop UI shell: windows, docking and the venue | todo | ai-assist | | `docs/items/DMX-16.md`; `feat/DMX-16-ui-shell`; layout kept between starts |
+| DMX-16 | feature | Desktop UI shell: windows, docking and the venue | doing | ai-assist | | `docs/items/DMX-16.md`; `feat/DMX-16-ui-shell`; layout kept between starts |
 | DMX-17 | feature | 3D room view with aiming and zones | todo | ai-assist | | `docs/items/DMX-17.md`; after the desktop UI |
 | DMX-18 | feature | Route around keep-out zones | todo | ai-assist | | `docs/items/DMX-18.md`; after DMX-15 |
 | DMX-19 | chore | Update dev-standard to v0.4.1 | done | ai-assist | | PR 6 |

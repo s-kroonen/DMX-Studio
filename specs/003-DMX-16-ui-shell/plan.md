@@ -41,7 +41,7 @@ UI crates resolve together with one `egui` and build on Fedora in a scratch proj
 | `anyhow` | 1.0.105 | normal | `apps/studio` | error context in the binary (AGENTS.md section 7: libraries `thiserror`, binaries `anyhow`) | MIT OR Apache-2.0 |
 | `egui_kittest` | =0.38.0 | dev | `crates/ui` | headless UI tests (R-9) | MIT OR Apache-2.0 |
 
-Existing workspace crates reused: `serde`, `serde_json`, `thiserror` (DMX-12 versions);
+Existing workspace crates reused: `serde`, `serde_json` (DMX-12 versions);
 `tempfile` as a dev dependency. Transitive: about 380 crates (winit, glutin, accesskit, zbus on
 Linux); licences in R-10: they pass `cargo deny check licenses` with the draft allow list.
 
@@ -72,6 +72,8 @@ dialog in this app; dialogs close with their buttons (R-7).
 - [x] No change to guardrail files by the agent. Owner changes:
   - done 2026-12-08: `project.config` `ARCH_CMD` also fails when `ui` or `studio` depends on
     `output`, `safety`, `serial2` or `serialport` (FR-018);
+  - done 2026-12-11: `ARCH_CMD` fails when `cargo tree` fails (`pipefail`), and lets only the
+    packages `output` and `supervisor` depend on `serial2` or `serialport`;
   - open: Rust licences are not checked. `scripts/check licenses` (trivy) does not scan a
     `Cargo.lock`, and `deny.toml` has no `[licenses]` section. Draft section and the
     `SECURITY_NATIVE_CMD` change in [research.md](research.md) R-10; the planned crates pass it.
@@ -289,3 +291,5 @@ No violations.
 - **`Session::add_fixture` and `remove_selected`** hold the rules of data-model.md "Fixture
   edits", with unit tests; `Session::select` drops the field errors when another fixture comes
   first.
+- **`crates/ui` has no `thiserror`** (T040): the crate defines no error type of its own; its
+  errors come from `venue` and `std::io`. `/quality-review` found the dependency unused.

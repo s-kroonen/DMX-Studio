@@ -119,8 +119,9 @@ fn panel_rect(harness: &mut Studio) -> Rect {
         .expect("the panel")
 }
 
-/// The nodes of `roles` that start in the panel: inside its width, at or below its top (content
-/// scrolled out of view still counts).
+/// The nodes of `roles` that belong to the panel: right of its left edge, also past its right
+/// edge (a column there is a spill), and at or below its top (content scrolled out of view
+/// still counts).
 fn nodes_in<'h>(
     harness: &'h Studio,
     panel: Rect,
@@ -136,7 +137,7 @@ fn nodes_in<'h>(
             })
             .filter(move |(_, _, rect)| {
                 let start = rect.left_top() + egui::vec2(1.0, 1.0);
-                panel.x_range().contains(start.x) && start.y >= panel.top()
+                start.x >= panel.left() && start.y >= panel.top()
             })
     })
 }
