@@ -266,10 +266,27 @@ fn edit_each_field_then_save_and_reload() {
         harness.query_by_label("Front left").is_some(),
         "the patch list shows the change"
     );
+    edit_the_rest(&mut harness, &par);
+
+    // Remove Beamz, add a new fixture.
+    select(&mut harness, "Beamz");
+    harness.get_by_label("Remove fixture").click();
+    common::settle(&mut harness);
+    assert!(harness.query_by_label("Beamz").is_none());
+    harness.get_by_label("Add fixture").click();
+    common::settle(&mut harness);
+
+    menu(&mut harness, "File", "Save");
+    assert!(!changed(&harness));
+    assert_saved_edits(&folder);
+}
+
+/// Sets the profile, every number field, both inverts, and takes the fixture out of its group.
+fn edit_the_rest(harness: &mut Studio, par: &str) {
     harness.get_by_label("Fixture profile").click();
     harness.run();
-    harness.get_by_label(&par).click();
-    common::settle(&mut harness);
+    harness.get_by_label(par).click();
+    common::settle(harness);
     for (field, value) in [
         ("Universe", "2"),
         ("Channel", "100"),
@@ -282,27 +299,19 @@ fn edit_each_field_then_save_and_reload() {
         ("Pan offset (°)", "-5"),
         ("Tilt offset (°)", "7.5"),
     ] {
-        set(&mut harness, field, value);
+        set(harness, field, value);
     }
     harness.get_by_label("Invert pan").click();
     harness.get_by_label("Invert tilt").click();
-    common::settle(&mut harness);
+    common::settle(harness);
     // Out of the group.
     harness.get_by_label("Member of All lights").click();
-    common::settle(&mut harness);
+    common::settle(harness);
+}
 
-    // Remove Beamz, add a new fixture.
-    select(&mut harness, "Beamz");
-    harness.get_by_label("Remove fixture").click();
-    common::settle(&mut harness);
-    assert!(harness.query_by_label("Beamz").is_none());
-    harness.get_by_label("Add fixture").click();
-    common::settle(&mut harness);
-
-    menu(&mut harness, "File", "Save");
-    assert!(!changed(&harness));
-
-    let loaded = venue::load(&folder).unwrap();
+/// The saved venue has every edit of `edit_each_field_then_save_and_reload`.
+fn assert_saved_edits(folder: &std::path::Path) {
+    let loaded = venue::load(folder).unwrap();
     let parts = loaded.parts();
     let front = parts
         .fixtures
@@ -401,6 +410,13 @@ fn problems_list_and_selecting_a_problem_selects_its_fixture() {
             .next()
             .is_some()
     );
+    // The reasons wrap under their rows: scroll to the problem as the operator does.
+    harness
+        .query_all_by_label_contains("fixture fx-7bfa7442")
+        .next()
+        .expect("a problem of Beamz")
+        .scroll_to_me();
+    common::settle(&mut harness);
     harness
         .query_all_by_label_contains("fixture fx-7bfa7442")
         .next()

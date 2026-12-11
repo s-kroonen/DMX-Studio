@@ -24,11 +24,13 @@ pub struct Picked {
     pub panel: Option<Panel>,
     /// "Blackout key…" in the View menu.
     pub blackout_key: bool,
+    /// "Show frame time" in the View menu: switch it.
+    pub frame_time: bool,
 }
 
 /// Draws the menu bar; `open` lists the panels that are open, docked or in an own window, and
-/// `has_venue` enables the save items.
-pub fn show(ui: &mut egui::Ui, open: &[Panel], has_venue: bool) -> Picked {
+/// `has_venue` enables the save items, `frame_time` marks "Show frame time".
+pub fn show(ui: &mut egui::Ui, open: &[Panel], has_venue: bool, frame_time: bool) -> Picked {
     let mut picked = Picked::default();
     egui::Panel::top("top_bar").show(ui, |ui| {
         egui::MenuBar::new().ui(ui, |ui| {
@@ -56,6 +58,11 @@ pub fn show(ui: &mut egui::Ui, open: &[Panel], has_venue: bool) -> Picked {
                 ui.separator();
                 if ui.button("Blackout key…").clicked() {
                     picked.blackout_key = true;
+                    ui.close();
+                }
+                let button = egui::Button::selectable(frame_time, "Show frame time");
+                if ui.add(button).clicked() {
+                    picked.frame_time = true;
                     ui.close();
                 }
             });

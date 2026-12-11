@@ -140,7 +140,7 @@ pub(super) fn show(ui: &mut egui::Ui, session: &mut Session, form: &mut Form) {
         }
     });
     let Some(fixture) = fixture else {
-        ui.label("Select a fixture in the patch list.");
+        super::message(ui, "Select a fixture in the patch list.");
         return;
     };
     let id = fixture.id.clone();
@@ -154,7 +154,7 @@ pub(super) fn show(ui: &mut egui::Ui, session: &mut Session, form: &mut Form) {
     let label_width = ["Fixture profile", "Name", "Universe", "Channel"]
         .into_iter()
         .chain(NUMBERS.iter().map(|n| n.1))
-        .map(|text| text_width(ui, text))
+        .map(|text| super::text_width(ui, text))
         .fold(0.0, f32::max);
     row(ui, label_width, |ui| {
         let label = label_cell(ui, "Fixture profile", label_width);
@@ -255,7 +255,10 @@ pub(super) fn show(ui: &mut egui::Ui, session: &mut Session, form: &mut Form) {
             Level::Error => ("Error", ui.visuals().error_fg_color),
             Level::Warning => ("Warning", ui.visuals().warn_fg_color),
         };
-        ui.colored_label(color, format!("{text}: {reason}"));
+        super::message(
+            ui,
+            egui::RichText::new(format!("{text}: {reason}")).color(color),
+        );
     }
 }
 
@@ -288,7 +291,10 @@ impl Field<'_> {
                     .add(egui::TextEdit::singleline(&mut text).desired_width(width))
                     .labelled_by(label_id);
                 if let Some(error) = &error {
-                    ui.colored_label(ui.visuals().error_fg_color, error);
+                    super::message(
+                        ui,
+                        egui::RichText::new(error).color(ui.visuals().error_fg_color),
+                    );
                 }
                 response
             })
@@ -345,18 +351,6 @@ fn label_cell(ui: &mut egui::Ui, text: &str, width: f32) -> egui::Id {
         egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend),
     )
     .id
-}
-
-fn text_width(ui: &egui::Ui, text: &str) -> f32 {
-    egui::WidgetText::from(text)
-        .into_galley(
-            ui,
-            Some(egui::TextWrapMode::Extend),
-            f32::INFINITY,
-            egui::TextStyle::Body,
-        )
-        .size()
-        .x
 }
 
 /// The narrowest a field gets beside its label; a narrower panel puts the label above it.

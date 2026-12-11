@@ -17,7 +17,7 @@ pub(super) fn show(ui: &mut egui::Ui, session: &Session) {
         .filter(|f| session.selection().contains(&f.id))
         .collect();
     if selected.is_empty() {
-        ui.label("Select fixtures in the patch list.");
+        super::message(ui, "Select fixtures in the patch list.");
         return;
     }
     for fixture in selected {

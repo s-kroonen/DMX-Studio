@@ -98,7 +98,10 @@ pub struct Controls { pub blackout: bool, pub zone_protection: bool }
   hands the answer over a channel; the desktop portal on Linux waits for the answer, which on
   the drawing thread stopped the app.
 - A second start while the first runs: writes `studio.wake`, prints one line ("DMX Studio is
-  already running"), exits with code 0.
+  already running"), exits with code 0. The first app reads `studio.wake` every 250 ms on a
+  thread of its own and sends `ViewportCommand::Focus`.
+- "Show frame time" in the View menu adds the mean time of the last 30 frames to the title
+  ("16.7 ms, 60 fps") and redraws every frame while it is on (SC-005).
 - The app opens no network connection and listens on no port (FR-017).
 
 ## Settings folder
@@ -114,7 +117,7 @@ pub struct Controls { pub blackout: bool, pub zone_protection: bool }
 | `settings.json` | the app | data-model.md "Settings": the blackout key |
 | `app.ron` | eframe (`persistence`) | main window position, size, maximised |
 | `studio.lock` | the app | empty; held locked while the app runs |
-| `studio.wake` | a second start | empty; its time stamp is the request |
+| `studio.wake` | a second start | a time stamp and the process id as text; a new text is the request |
 
 No file holds personal data or a secret; `last_venue` is a folder path the operator chose.
 

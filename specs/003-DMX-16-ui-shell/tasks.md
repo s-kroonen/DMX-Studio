@@ -135,10 +135,10 @@ protection state stay visible; the blackout key works with focus in a text field
 
 **Purpose**: one app at a time, frame time, manual checks, and the definition of done
 
-- [ ] T034 [P] Tests for FR-019 as unit tests in `apps/studio/src/single_instance.rs` (a program crate has no library for a `tests/` file to use), in a `tempfile` settings folder: a second claim in the same settings folder fails while the first holds it, writes `studio.wake`, and the watcher of the first sees the new time stamp; a claim after the first is dropped succeeds
-- [ ] T035 Implement the single-instance claim and the wake watcher (research R-5) in `apps/studio/src/single_instance.rs`; the second start prints "DMX Studio is already running" and exits with code 0; the first sends `ViewportCommand::Focus`
-- [ ] T036 [P] Add "Show frame time" to the View menu, shown in the title bar (SC-005), in `crates/ui/src/shell/menu.rs` and `crates/ui/src/shell/title_bar.rs`
-- [ ] T037 Review for FR-016 and FR-018: no rule in `crates/ui` acts on `Controls`; `cargo tree -p ui -p studio -e normal` lists no `output`, `safety`, `serial2` or `serialport`; record both in the handover
+- [X] T034 [P] Tests for FR-019 as unit tests in `apps/studio/src/single_instance.rs` (a program crate has no library for a `tests/` file to use), in a `tempfile` settings folder: a second claim in the same settings folder fails while the first holds it, writes `studio.wake`, and the watcher of the first sees the new time stamp; a claim after the first is dropped succeeds
+- [X] T035 Implement the single-instance claim and the wake watcher (research R-5) in `apps/studio/src/single_instance.rs`; the second start prints "DMX Studio is already running" and exits with code 0; the first sends `ViewportCommand::Focus`
+- [X] T036 [P] Add "Show frame time" to the View menu, shown in the title bar (SC-005), in `crates/ui/src/shell/menu.rs` and `crates/ui/src/shell/title_bar.rs`
+- [X] T037 Review for FR-016 and FR-018: no rule in `crates/ui` acts on `Controls`; `cargo tree -p ui -p studio -e normal` lists no `output`, `safety`, `serial2` or `serialport`; record both in the handover
 - [ ] T038 Manual checks of quickstart.md by the owner on Fedora (Wayland) and Windows: FR-001, FR-003, FR-005 and SC-001, FR-006 with the second monitor off, FR-017 with the network off, FR-019, SC-002, SC-003 and SC-005 on the venue laptop; results in the handover and `docs/items/DMX-16.md`
 - [ ] T039 Run `scripts/check all` and `scripts/check safety`; coverage of `crates/ui` and `apps/studio` at least 80 % (code that only runs with a window, such as `main.rs`, is listed in the handover)
 - [ ] T040 Update `docs/items/DMX-16.md` (Next, Log, How it was verified) and record every departure from the plan in plan.md "Departures during build"; write the handover (`/handover`) and run `/quality-review`

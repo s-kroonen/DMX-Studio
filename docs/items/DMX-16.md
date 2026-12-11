@@ -44,7 +44,18 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- `/speckit-implement` continues with T034 (Polish). US3 passes on Fedora (2026-12-10).
+- Owner, on Fedora: the patch list and the problems list in a wide and a narrow panel, at the
+  display scale of the earlier screenshots: no text past the edge, "…" with the whole text
+  on hover, two lines per fixture in a narrow panel.
+- Owner, on Fedora: a second `cargo run -p studio` while the app runs prints "DMX Studio is
+  already running" and the running window comes to the front (GNOME may show a notice
+  instead, R-5); "Show frame time" in the View menu shows the frame time in the title.
+- Owner: `scripts/check all` on the build machine for what the sandbox blocks (coverage,
+  security-native, dependencies, config, quality-canary, hooks, docs lint). Coverage needs
+  `llvm-cov` and `llvm-profdata` of LLVM 22 (`sudo dnf install llvm`, or rustup's
+  `llvm-tools`).
+- Then T038 (owner checks of quickstart.md on Fedora and Windows, the venue laptop) and T040
+  (handover, `/quality-review`).
 - Owner, on Windows: the US3 check: Escape in a text field, a dialog and an own window; zone
   protection question, warning and restart; a chosen blackout key after a restart.
 - Owner, on Windows: the US2 check with `cargo run -p studio` and a copy of
@@ -115,6 +126,22 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   window; F2 and Ctrl+B as the key, also after a restart; the zone protection warning, and on
   again after a restart. Owner choices: the key works in every state; the places of the key
   choice and the switch are temporary; layout wireframes as their own item.
+- 2026-12-10: T034 to T037 built: one app at a time (`studio.lock`, `studio.wake`, 4 tests seen
+  failing first), "Show frame time" (1 UI test, 3 unit tests). T037: `cargo tree -p ui -p
+  studio -e normal` lists no `output`, `safety`, `serial2` or `serialport`; `Controls` changes
+  only on the operator's action and no rule in `crates/ui` acts on it. T039 in part:
+  `scripts/check all` passes format, lint, test (293 tests), safety (82), architecture,
+  complexity, fuzz, build, licences and Vale; complexity found `StudioUi::show` and one
+  test over the limit, both split.
+- 2026-12-11: owner, on Fedora: the patch list text does not all show. Its columns ran past the
+  panel's edge behind a sideways scroll bar shown only on hover; the problems list the same.
+  Both fit their panel: the patch list shortens long texts and stacks in a narrow panel, the
+  problems list wraps the reason. New test `text_stays_inside_its_panel` (every text, every
+  panel, every size and scale), seen failing first; the problems test scrolls to its row.
+- 2026-12-11: owner: one set of rules for every panel instead of a test per state. The panel
+  wrapper holds the rules; `panel_content.rs` is one sweep of every panel over widths, scales
+  and a crowded venue (15 s), replacing its three tests and keeping their rules. Four planted
+  faults each fail it. Test change: the PR needs the label `test-change`.
 
 ## Issue
 

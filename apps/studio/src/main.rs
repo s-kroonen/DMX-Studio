@@ -3,7 +3,6 @@
 
 mod dialogs;
 mod settings_dir;
-#[allow(dead_code)] // TODO(DMX-16): the single-instance claim (T035).
 mod single_instance;
 mod stored_files;
 
@@ -30,6 +29,17 @@ fn main() -> anyhow::Result<()> {
     std::fs::create_dir_all(&settings)
         .with_context(|| format!("cannot create the settings folder {}", settings.display()))?;
 
+    // One app at a time (FR-019): a second start wakes the first and ends.
+    let instance = match single_instance::claim(&settings)
+        .with_context(|| format!("cannot claim the settings folder {}", settings.display()))?
+    {
+        single_instance::Claim::First(instance) => instance,
+        single_instance::Claim::Running => {
+            println!("DMX Studio is already running");
+            return Ok(());
+        }
+    };
+
     let layout_path = settings.join(LAYOUT_FILE);
     let layout = stored_files::read_limited(&layout_path, ui::LAYOUT_LIMIT);
     let settings_path = settings.join(SETTINGS_FILE);
@@ -48,7 +58,12 @@ fn main() -> anyhow::Result<()> {
     eframe::run_native(
         "DMX Studio",
         options,
-        Box::new(move |_creation| {
+        Box::new(move |creation| {
+            let context = creation.egui_ctx.clone();
+            instance.watch(move || {
+                context.send_viewport_cmd(eframe::egui::ViewportCommand::Focus);
+                context.request_repaint();
+            });
             let stored = ui::Stored {
                 layout: layout.as_deref(),
                 settings: stored_settings.as_deref(),
@@ -57,6 +72,7 @@ fn main() -> anyhow::Result<()> {
                 ui: ui::StudioUi::new(stored, Box::new(dialogs::SystemDialogs::default())),
                 layout_path,
                 settings_path,
+                _instance: instance,
             }))
         }),
     )
@@ -67,6 +83,8 @@ struct App {
     ui: ui::StudioUi,
     layout_path: PathBuf,
     settings_path: PathBuf,
+    /// Holds `studio.lock` while the app runs.
+    _instance: single_instance::Instance,
 }
 
 impl App {

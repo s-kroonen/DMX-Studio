@@ -136,3 +136,44 @@ fn copy_dir(from: &Path, to: &Path) {
         }
     }
 }
+
+/// A copy of the test venue crowded with what makes panels spill: 40 fixtures with names far
+/// wider than a screen, ids of 64 characters, four groups with long names that hold every
+/// fixture, and addresses that overlap, so every fixture has a problem.
+pub fn crowded_venue() -> (tempfile::TempDir, PathBuf) {
+    let (temp, folder) = test_venue();
+    let long = "on the upper truss far stage left behind the second curtain near rigging point";
+    let fixtures: Vec<serde_json::Value> = (1..=40)
+        .map(|n| {
+            serde_json::json!({
+                "id": format!("fx-crowded-{n:02}-{}", "x".repeat(49)),
+                "name": format!("Fixture {n:02} {long} {long} {long} {n:02}"),
+                "profile": "generic-rgbw-moving-head-14ch",
+                "address": { "universe": 1, "channel": 1 + (n % 10) * 5 },
+                "position": { "x": 1.0, "y": 1.0, "z": 1.0 },
+                "orientation": { "yaw_deg": 0.0, "pitch_deg": 0.0, "roll_deg": 0.0 },
+                "invert_pan": false,
+                "invert_tilt": false,
+                "pan_offset_deg": 0.0,
+                "tilt_offset_deg": 0.0
+            })
+        })
+        .collect();
+    let ids: Vec<&serde_json::Value> = fixtures.iter().map(|f| &f["id"]).collect();
+    let groups: Vec<serde_json::Value> = (1..=4)
+        .map(|n| {
+            serde_json::json!({
+                "id": format!("group-{n}"),
+                "name": format!("Group {n} of every fixture {long} {long}"),
+                "color": "#ff0000",
+                "fixtures": ids
+            })
+        })
+        .collect();
+    let write = |name: &str, value: &Vec<serde_json::Value>| {
+        std::fs::write(folder.join(name), serde_json::to_vec_pretty(value).unwrap()).unwrap();
+    };
+    write("fixtures.json", &fixtures);
+    write("groups.json", &groups);
+    (temp, folder)
+}

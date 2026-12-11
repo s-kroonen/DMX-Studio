@@ -232,19 +232,32 @@ No violations.
   on the drawing thread that wait stopped the app (owner's US2 check on Fedora, 2026-12-10).
   While the dialog is open, a window covers the workspace and the app looks for the answer
   every 100 ms.
-- **Every control keeps the height of one row, and the fixture fields use the panel's width**,
-  at 1600 × 1000, 1280 × 800 and 640 × 400 (`crates/ui/tests/panel_content.rs`, over every
-  panel). The profile list wrapped its label a letter per line and grew to the height of that
-  label (owner's US2 check on Fedora); a problem row with a long reason grew to two lines.
-  The test runs on displays of 1, 1.5 and 2 pixels per point, and also fails when a field, list
-  or check box runs past its panel's right edge. What keeps them inside:
-  - egui_dock's own scroll area per tab is off (`scroll_bars`); each panel scrolls itself: lists
-    (patch list, problems) both ways with rows of one line, forms (fixture properties) up and
-    down only.
+- **Every panel keeps one set of layout rules, checked by one sweep**
+  (`crates/ui/tests/panel_content.rs`). The owner's checks on Fedora found the profile list
+  wrapping a letter per line, fields past the panel's edge, and the patch list's columns past
+  the edge behind a sideways scroll bar that egui shows only on hover. A test per state misses
+  the next state, so the rules sit in one place and one test sweeps them:
+  - `panels::show` draws every panel, docked, floating and in an own window. The panel fills
+    its rect, scrolls up and down only, and text ends in "…" at the edge unless it is a message
+    the operator reads whole, which wraps (`panels::message`).
+  - The sweep draws every panel of `Panel::ALL` alone at window widths 260 to 1600 points on
+    displays of 1, 1.5 and 2 pixels per point, with no venue and with a crowded venue (40
+    fixtures with names wider than a screen, long ids and group names, a problem per fixture,
+    every fixture selected). A panel's content sees only its rect, so the widths stand for
+    every arrangement. Rules: no text past the right edge (the text inside a field is left
+    out: the field clips it), every control one row high, fields end at the panel's edge, a
+    scroll bar along the right edge and none sideways, and the mouse wheel reaches the last
+    line. A new panel joins through `Panel::ALL`; a new rule is one function in `check`.
+  - Four planted faults each fail the sweep: a sideways scroll area, a panel that shrinks to
+    its content, a panel without a scroll area, a label that extends past the edge.
+  - The patch list sizes its columns to the panel: the address and the "No output" mark keep
+    their width, and name, profile and groups shorten, the widest first, with the whole text on
+    hover. Below 64 points for each of those three, every fixture takes two lines.
+  - A problem is a row of one line with its level and item, to select, and its reason wrapped
+    under it, whole.
   - Each field row has the labels at the width of the longest and the field over the rest; a
-    panel too narrow for both puts the label above the field. The profile list cuts a long
-    name instead of growing to fit it.
-  - Panel content sets no minimum size of its own; the dock keeps the minimum (`keep_min_sizes`).
+    panel too narrow for both puts the label above the field. Panel content sets no minimum
+    size of its own; the dock keeps the minimum (`keep_min_sizes`).
 - **Only Escape and the F keys are free as a blackout key on their own** (T030). FR-020 lists
   letters, digits, Space, Enter, Tab, Backspace, Delete and the arrows; Home, End, Page Up and
   Down and the punctuation keys move or type in a text field as well, so every other key needs
@@ -265,6 +278,14 @@ No violations.
   the patch list's cells.
 - **A failed write of `settings.json` is reported on the console**, like `layout.json`; the next
   start then has Escape and says so.
+- **`studio.wake` holds the time stamp as text** (T035), with the process id: R-5 reads the
+  file's time stamp, which some file systems keep to the second or coarser. The first app
+  compares the text.
+- **The frame time redraws every frame while it is on** (T036): egui draws only after input, so
+  a time between idle frames says nothing about drawing.
+- **`StudioUi::show` and `edit_each_field_then_save_and_reload` are split into helpers**
+  (T039): `scripts/check complexity` (cognitive complexity 15) found both at 16. The test keeps
+  every step and assertion; its saved-venue checks are in `assert_saved_edits`.
 - **`Session::add_fixture` and `remove_selected`** hold the rules of data-model.md "Fixture
   edits", with unit tests; `Session::select` drops the field errors when another fixture comes
   first.

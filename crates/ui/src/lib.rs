@@ -3,6 +3,7 @@
 
 mod controls;
 mod dock;
+mod frame_time;
 mod layout;
 mod own_windows;
 mod panels;
@@ -81,6 +82,8 @@ pub struct StudioUi {
     /// While the operator chooses the blackout key: the last refused key, if any.
     choosing_key: Option<Option<String>>,
     protection_question: bool,
+    /// The frame time in the title bar, while switched on (SC-005).
+    frame_times: Option<frame_time::FrameTimes>,
     notices: Vec<String>,
     dialogs: Box<dyn Dialogs>,
     question: Option<shell::ask::Then>,
@@ -110,6 +113,7 @@ impl StudioUi {
             settings_changed: false,
             choosing_key: None,
             protection_question: false,
+            frame_times: None,
             notices: notice.into_iter().chain(settings_notice).collect(),
             dialogs,
             question: None,
@@ -137,40 +141,8 @@ impl StudioUi {
         if take_blackout_key(ui, self.settings.blackout_key) {
             self.controls.blackout = true;
         }
-        if shell::title_bar::show(ui, &self.title()) == shell::title_bar::TitleAction::Close {
-            self.close_now = true;
-        }
-        if self.close_now || ui.input(|input| input.viewport().close_requested()) {
-            if self.may_close() {
-                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-            } else {
-                ui.ctx()
-                    .send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            }
-            self.close_now = false;
-        }
-
-        let open: Vec<Panel> = Panel::ALL
-            .into_iter()
-            .filter(|panel| self.is_open(*panel))
-            .collect();
-        let picked = shell::menu::show(ui, &open, self.session.venue().is_some());
-        if let Some(panel) = picked.panel {
-            self.open_panel(panel);
-        }
-        if let Some(action) = picked.file {
-            self.file_action(action);
-        }
-        if picked.blackout_key {
-            self.choosing_key = Some(None);
-        }
-        let key = self.settings.blackout_key.label();
-        match shell::top_bar::show(ui, &self.controls, &key) {
-            Some(shell::top_bar::Action::Blackout(on)) => self.controls.blackout = on,
-            Some(shell::top_bar::Action::ProtectionOn) => self.controls.zone_protection = true,
-            Some(shell::top_bar::Action::AskProtectionOff) => self.protection_question = true,
-            None => {}
-        }
+        self.title_bar(ui);
+        self.menu_and_top_bar(ui);
         self.poll_dialog(ui.ctx());
         self.ask(ui.ctx());
         self.show_notice(ui);
@@ -223,6 +195,66 @@ impl StudioUi {
             own_windows::focus(ui.ctx(), window);
         }
         self.notices.extend(self.session.take_notices());
+    }
+
+    /// The title bar, with the frame time while it is on, and the close of the main window.
+    fn title_bar(&mut self, ui: &mut egui::Ui) {
+        let mut title = self.title();
+        if let Some(times) = &mut self.frame_times {
+            times.record(ui.input(|input| input.unstable_dt));
+            title = format!("{title} · {}", times.label());
+            // Measure every frame, not only frames after input.
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(1));
+        }
+        if shell::title_bar::show(ui, &title) == shell::title_bar::TitleAction::Close {
+            self.close_now = true;
+        }
+        if self.close_now || ui.input(|input| input.viewport().close_requested()) {
+            if self.may_close() {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            } else {
+                ui.ctx()
+                    .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            }
+            self.close_now = false;
+        }
+    }
+
+    /// The menu bar and the top bar with blackout and zone protection.
+    fn menu_and_top_bar(&mut self, ui: &mut egui::Ui) {
+        let open: Vec<Panel> = Panel::ALL
+            .into_iter()
+            .filter(|panel| self.is_open(*panel))
+            .collect();
+        let picked = shell::menu::show(
+            ui,
+            &open,
+            self.session.venue().is_some(),
+            self.frame_times.is_some(),
+        );
+        if picked.frame_time {
+            self.frame_times = match self.frame_times {
+                Some(_) => None,
+                None => Some(frame_time::FrameTimes::default()),
+            };
+        }
+        if let Some(panel) = picked.panel {
+            self.open_panel(panel);
+        }
+        if let Some(action) = picked.file {
+            self.file_action(action);
+        }
+        if picked.blackout_key {
+            self.choosing_key = Some(None);
+        }
+        let key = self.settings.blackout_key.label();
+        match shell::top_bar::show(ui, &self.controls, &key) {
+            Some(shell::top_bar::Action::Blackout(on)) => self.controls.blackout = on,
+            Some(shell::top_bar::Action::ProtectionOn) => self.controls.zone_protection = true,
+            Some(shell::top_bar::Action::AskProtectionOff) => self.protection_question = true,
+            None => {}
+        }
     }
 
     /// The text of the title bar: the app, the venue and the changed mark (FR-012).
@@ -480,6 +512,24 @@ impl StudioUi {
     /// `layout.json` to write after a panel moved into or out of an own window, once.
     pub fn take_layout_bytes(&mut self) -> Option<Vec<u8>> {
         std::mem::take(&mut self.layout_changed).then(|| self.layout_bytes())
+    }
+
+    /// For tests only: selects every fixture of the open venue, as a Ctrl-click on each does.
+    #[doc(hidden)]
+    pub fn select_every_fixture(&mut self) {
+        let every = self
+            .session
+            .venue()
+            .map(|venue| {
+                venue
+                    .parts()
+                    .fixtures
+                    .iter()
+                    .map(|f| f.id.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.session.select(every);
     }
 
     /// For tests only: the dock, to dock, stack and float panels the way a drag does.

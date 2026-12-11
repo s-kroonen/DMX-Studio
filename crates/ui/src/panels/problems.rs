@@ -4,8 +4,8 @@ use venue::{Item, Level};
 
 use crate::session::Session;
 
-/// Draws every problem of the open venue with its level, item and reason. Selecting a problem
-/// of a fixture selects that fixture.
+/// Draws every problem of the open venue with its level, item and reason, inside the width of
+/// the panel. Selecting a problem of a fixture selects that fixture.
 pub(super) fn show(ui: &mut egui::Ui, session: &mut Session) {
     if session.venue().is_none() {
         super::no_venue(ui);
@@ -23,21 +23,25 @@ pub(super) fn show(ui: &mut egui::Ui, session: &mut Session) {
             Item::Fixture(id) => session.selection().first() == Some(id),
             _ => false,
         };
-        let text = egui::RichText::new(format!("{level} · {} · {}", problem.item, problem.reason))
-            .color(match problem.level {
-                Level::Error => ui.visuals().error_fg_color,
-                Level::Warning => ui.visuals().warn_fg_color,
-            });
-        // One line per problem; a long reason scrolls sideways instead of making a tall row.
-        let row = egui::Button::selectable(selected, text).wrap_mode(egui::TextWrapMode::Extend);
-        if ui.add(row).clicked()
+        let head = format!("{level} · {}", problem.item);
+        let text = egui::RichText::new(&head).color(match problem.level {
+            Level::Error => ui.visuals().error_fg_color,
+            Level::Warning => ui.visuals().warn_fg_color,
+        });
+        // The level and item on one line to select; the reason wraps under it, whole.
+        let row = egui::Button::selectable(selected, text).truncate();
+        if ui.add(row).on_hover_text(&head).clicked()
             && let Item::Fixture(id) = &problem.item
         {
             picked = Some(id.clone());
         }
+        ui.indent(("reason", &head, &problem.reason), |ui| {
+            super::message(ui, problem.reason.as_str());
+        });
+        ui.add_space(ui.spacing().item_spacing.y);
     }
     if !any {
-        ui.label("No problems.");
+        super::message(ui, "No problems.");
     }
     if let Some(fixture) = picked {
         session.select(vec![fixture]);

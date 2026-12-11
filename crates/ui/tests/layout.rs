@@ -297,3 +297,25 @@ fn own_window_has_the_window_buttons_of_the_main_window() {
         assert_eq!(count(&harness, name), 2, "{name} in the own window");
     }
 }
+
+#[test]
+fn frame_time_shows_in_the_title_from_the_view_menu() {
+    let (mut harness, _dialogs) = common::harness(Stored::default(), [1280.0, 800.0]);
+    common::settle(&mut harness);
+    assert!(harness.query_by_label_contains(" fps").is_none());
+
+    for on in [true, false] {
+        harness.get_by_label("View").click();
+        common::settle(&mut harness);
+        harness.get_by_label("Show frame time").click();
+        for _ in 0..5 {
+            harness.step();
+        }
+        common::settle(&mut harness);
+        assert_eq!(
+            harness.query_by_label_contains(" fps").is_some(),
+            on,
+            "frame time in the title: {on}"
+        );
+    }
+}
