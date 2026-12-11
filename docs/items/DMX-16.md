@@ -49,9 +49,8 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 - Owner, before the PR: take the file-manager copy out of git, which came in with 2ee8f20 and
   no test uses: `git rm -r --cached "crates/venue/tests/data/saved-on-linux/papa-kamer (Copy)"`
   keeps it on disk for manual checks; `git rm -r` without `--cached` deletes it too.
-- Owner: `scripts/check all` in a shell outside the agent's sandbox, for security-native,
-  dependencies, config, quality-canary, hooks, docs lint and the changed-lines part of coverage
-  (uv writes a cache there). Results go in "How it was verified".
+- Owner: `scripts/setup` vendors the open rule sets, so that sast and canary run in
+  `scripts/check all` too; both skip on this machine.
 - Owner, T038 on Fedora: a second `cargo run -p studio` prints "DMX Studio is already
   running" and brings the window to the front (GNOME may show a notice instead, R-5); "Show
   frame time" shows the frame time in the title; FR-017 with the network off.
@@ -153,6 +152,9 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   blackout with a confirmation is a venue setting for the venue settings window. Owner:
   `ARCH_CMD` fails when `cargo tree` fails, and lets only `output` and `supervisor` reach
   `serial2` and `serialport`.
+- 2026-12-11: `scripts/check all` from RustRover outside the sandbox: every stage passes, sast
+  and canary skip. The check run configurations use `/bin/bash` (Fedora) instead of Git Bash;
+  "scripts/check all" sets `LLVM_COV` and `LLVM_PROFDATA` for Fedora's LLVM tools.
 
 ## Issue
 
@@ -186,21 +188,20 @@ Nothing here reaches the hardware: the UI holds the controls as state for the en
 
 ## How it was verified
 
-- [ ] `scripts/check all` passes locally
+- [x] `scripts/check all` passes locally, on Fedora outside the agent's sandbox (run from
+  RustRover, 2026-12-11): every stage passes, sast and canary skip (rule sets not vendored)
 - [ ] Manual check: owner uses the app on Fedora and Windows
 - Not verified / known gaps:
   - Owner checks of quickstart.md (T038) are open: FR-017 with the network off on Fedora and
     Windows; SC-002, SC-003 and SC-005 on the venue laptop; the US1, US2 and US3 checks on
     Windows (FR-005 and SC-001 restore there).
-  - Coverage: 94.0 % of all lines; `crates/ui` 95.1 %; `apps/studio` 90.8 % without
-    `main.rs`, which runs only with a window (69.9 % with it). The coverage of changed lines
-    waits for a shell outside the sandbox.
-  - `scripts/check all` in the agent's sandbox: 295 tests and 82 safety tests pass, as do
-    format, lint, architecture, complexity, fuzz, build, secrets, lockfiles, licences, docs
-    links and Vale. These stages fail there for want of network or tools, and wait for a shell
-    outside the sandbox: security-native and dependencies (crates.io and osv.dev blocked),
-    config (trivy stops at a sandbox file), quality-canary, hooks and docs lint; sast and canary
-    are skipped (rule sets not vendored). Until then the ~380 new transitive crates have no advisory scan.
+  - Coverage: 94.0 % of all lines, and the changed lines against `dev` pass the 80 % gate;
+    `crates/ui` 95.1 %; `apps/studio` 90.8 % without `main.rs`, which runs only with a
+    window (69.9 % with it).
+  - `scripts/check all`: 296 tests and 82 safety tests; security-native, dependencies (no
+    advisory, no malicious package), licences (trivy, HIGH and CRITICAL), config,
+    quality-canary (6 planted cases caught) and hooks (248 cases) pass. sast and canary skip
+    until `scripts/setup` vendors their rule sets.
   - Rust licences are not checked: `deny.toml` has no `[licenses]` section (owner, R-10).
   - Dragging a tab is proven by the owner's T007 check on Fedora and Windows; the UI test moves
     tabs through egui_dock's calls, not by drag.

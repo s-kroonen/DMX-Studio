@@ -140,7 +140,7 @@ protection state stay visible; the blackout key works with focus in a text field
 - [X] T036 [P] Add "Show frame time" to the View menu, shown in the title bar (SC-005), in `crates/ui/src/shell/menu.rs` and `crates/ui/src/shell/title_bar.rs`
 - [X] T037 Review for FR-016 and FR-018: no rule in `crates/ui` acts on `Controls`; `cargo tree -p ui -p studio -e normal` lists no `output`, `safety`, `serial2` or `serialport`; record both in the handover
 - [ ] T038 Manual checks of quickstart.md by the owner on Fedora (Wayland) and Windows: FR-001, FR-003, FR-005 and SC-001, FR-006 with the second monitor off, FR-017 with the network off, FR-019, SC-002, SC-003 and SC-005 on the venue laptop; results in the handover and `docs/items/DMX-16.md`
-- [ ] T039 Run `scripts/check all` and `scripts/check safety`; coverage of `crates/ui` and `apps/studio` at least 80 % (code that only runs with a window, such as `main.rs`, is listed in the handover)
+- [X] T039 Run `scripts/check all` and `scripts/check safety`; coverage of `crates/ui` and `apps/studio` at least 80 % (code that only runs with a window, such as `main.rs`, is listed in the handover)
 - [ ] T040 Update `docs/items/DMX-16.md` (Next, Log, How it was verified) and record every departure from the plan in plan.md "Departures during build"; write the handover (`/handover`) and run `/quality-review`
 
 ---
