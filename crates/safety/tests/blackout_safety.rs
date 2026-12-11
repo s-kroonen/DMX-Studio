@@ -1,0 +1,175 @@
+//! Blackout stages, the latch and its release (FR-020, FR-021, FR-023).
+
+#![cfg(test)]
+
+mod common;
+
+use common::*;
+use safety::{Millis, Reason, Request, SafetyCheck, Stage, Trigger};
+use venue::{Rule, Venue};
+
+/// A head at channel 1 whose dimmer is dark at 255, and a PAR at channel 11 dark at 0.
+fn two_fixtures(zones: Vec<venue::Zone>) -> Venue {
+    let head = inverted_dimmer_head("head");
+    let lamp = par("par");
+    let fixtures = vec![
+        hanging("head", &head, 1),
+        placed("lamp", &lamp, 11, (2.0, 0.0, 3.0), (0.0, 180.0, 0.0)),
+    ];
+    venue(vec![head, lamp], fixtures, zones)
+}
+
+/// Head lit (dimmer 0 is dark, so 100), program 50, reset 0; PAR at full in white.
+fn show() -> Request {
+    let mut request = Request::new();
+    aim_request(&mut request, 1, 30_000, 20_000, 100);
+    request.set(PROGRAM, 50);
+    for channel in 11..=14 {
+        request.set(channel, 255);
+    }
+    request
+}
+
+/// FR-020: normal blackout sets dimmer, shutter and program channels to their off values and
+/// holds every other channel.
+#[test]
+fn safety_normal_blackout_sets_dark_and_program_off_values() {
+    let mut check = SafetyCheck::new(&two_fixtures(Vec::new()));
+    let before = *check.check(&show(), 0).0.slots();
+    assert_eq!(before[usize::from(PROGRAM) - 1], 50);
+    let frame = *check.blackout(Stage::Normal, Trigger::Operator, 10).slots();
+    assert_eq!(frame[usize::from(DIMMER) - 1], 255, "head dimmer dark");
+    assert_eq!(frame[usize::from(PROGRAM) - 1], 0, "program off");
+    assert_eq!(frame[usize::from(RESET) - 1], 0, "reset off");
+    assert_eq!(frame[10], 0, "PAR dimmer dark");
+    for channel in [1u16, 2, 3, 4, 12, 13, 14] {
+        let i = usize::from(channel) - 1;
+        assert_eq!(frame[i], before[i], "channel {channel} held");
+    }
+    let (sent, report) = check.check(&show(), 20);
+    assert_eq!(sent.slots(), &frame);
+    assert_eq!(
+        report.entry(DIMMER).map(|e| e.reason),
+        Some(Reason::Blackout(Stage::Normal))
+    );
+}
+
+/// FR-021: hard blackout sends 0 on every channel, also on a dimmer whose dark value is 255
+/// (owner, 2026-12-10: the same as the supervisor).
+#[test]
+fn safety_hard_blackout_is_zero_on_every_channel() {
+    let mut check = SafetyCheck::new(&two_fixtures(Vec::new()));
+    check.check(&show(), 0);
+    let frame = *check.blackout(Stage::Hard, Trigger::Operator, 10).slots();
+    for (i, &value) in frame.iter().enumerate() {
+        assert_eq!(value, 0, "channel {}", i + 1);
+    }
+    let (sent, report) = check.check(&show(), 20);
+    assert_eq!(sent.slots(), &frame);
+    assert_eq!(
+        report.entry(11).map(|e| e.reason),
+        Some(Reason::Blackout(Stage::Hard))
+    );
+}
+
+/// FR-021: while blackout is active no request changes the frame, at any stage. Normal keeps the
+/// head's inverted dimmer at its dark value 255; hard sends 0 there like everywhere else (owner,
+/// 2026-12-10), and the device blackout command darkens that light.
+#[test]
+fn safety_no_lit_value_during_blackout() {
+    for stage in [Stage::Normal, Stage::Hard] {
+        let mut check = SafetyCheck::new(&two_fixtures(Vec::new()));
+        check.check(&show(), 0);
+        let frame = *check.blackout(stage, Trigger::Operator, 10).slots();
+        for step in 1..200u8 {
+            let mut request = Request::from_slots([step; 512]);
+            request.set(DIMMER, step.wrapping_mul(7));
+            let (sent, _) = check.check(&request, Millis::from(step) * FRAME_MS);
+            assert_eq!(sent.slots(), &frame, "{stage:?}, step {step}");
+            let dimmer = if stage == Stage::Hard { 0 } else { 255 };
+            assert_eq!(sent.get(DIMMER), Some(dimmer));
+            assert_eq!(sent.get(11), Some(0));
+        }
+    }
+}
+
+/// A request that lights the head at pan 0 and tilt 0; dark is 255.
+fn lit() -> Request {
+    let mut request = Request::new();
+    aim_request(&mut request, 1, dmx(0.0, 540.0), dmx(0.0, 270.0), 100);
+    request
+}
+
+/// Runs frames until the head is lit; the time.
+fn settle(check: &mut SafetyCheck, from: Millis) -> Millis {
+    let mut now = from;
+    while check.check(&lit(), now).0.get(DIMMER) != Some(100) {
+        assert!(now < from + 20_000, "still dark after 20 s");
+        now += FRAME_MS;
+    }
+    now
+}
+
+/// FR-023: after a hard blackout every position is unknown, because 0 on pan and tilt moved the
+/// heads; after a normal blackout, which held pan and tilt, the position stays known.
+#[test]
+fn safety_hard_blackout_release_makes_positions_unknown() {
+    let mut check = SafetyCheck::new(&two_fixtures(vec![aside("aside", Rule::Dark)]));
+    let now = settle(&mut check, 0);
+
+    check.blackout(Stage::Normal, Trigger::Operator, now + FRAME_MS);
+    check.release();
+    let (frame, _) = check.check(&lit(), now + 2 * FRAME_MS);
+    assert_eq!(frame.get(DIMMER), Some(100), "lit after a normal blackout");
+
+    check.blackout(Stage::Hard, Trigger::Operator, now + 3 * FRAME_MS);
+    check.release();
+    let (frame, report) = check.check(&lit(), now + 4 * FRAME_MS);
+    assert_eq!(frame.get(DIMMER), Some(255), "dark after a hard blackout");
+    assert_eq!(
+        report.entry(DIMMER).map(|e| e.reason),
+        Some(Reason::PositionUnknown)
+    );
+}
+
+/// FR-023: requests that come back lift only a normal blackout that a stopped source caused;
+/// any other blackout waits for the operator.
+#[test]
+fn safety_source_returned_lifts_only_normal_blackout_from_stopped_source() {
+    let cases = [
+        (vec![(Stage::Normal, Trigger::SourceStopped)], true),
+        (vec![(Stage::Hard, Trigger::SourceStopped)], false),
+        (vec![(Stage::Normal, Trigger::Operator)], false),
+        (vec![(Stage::Normal, Trigger::OutputFault)], false),
+        (
+            vec![
+                (Stage::Normal, Trigger::SourceStopped),
+                (Stage::Normal, Trigger::Operator),
+            ],
+            false,
+        ),
+        (
+            vec![
+                (Stage::Normal, Trigger::SourceStopped),
+                (Stage::Hard, Trigger::SourceStopped),
+            ],
+            false,
+        ),
+    ];
+    for (blackouts, lifts) in cases {
+        let mut check = SafetyCheck::new(&two_fixtures(Vec::new()));
+        check.check(&show(), 0);
+        for &(stage, trigger) in &blackouts {
+            check.blackout(stage, trigger, 10);
+        }
+        let stage = check.blackout_stage();
+        check.source_returned();
+        if lifts {
+            assert_eq!(check.blackout_stage(), None, "{blackouts:?}");
+        } else {
+            assert_eq!(check.blackout_stage(), stage, "{blackouts:?}");
+            check.release();
+            assert_eq!(check.blackout_stage(), None);
+        }
+    }
+}

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::{FORMAT_VERSION, Refused};
-use crate::Id;
+use crate::{Id, SafetySettings};
 
 /// The name of the master file.
 pub(crate) const MASTER: &str = "venue.json";
@@ -21,6 +21,9 @@ pub(crate) struct Master {
     pub id: Id,
     pub name: String,
     pub files: Vec<Entry>,
+    /// Left out of the file for a new venue's settings, so older folders keep their bytes.
+    #[serde(default, skip_serializing_if = "SafetySettings::is_default")]
+    pub safety: SafetySettings,
 }
 
 /// One file of the venue folder.

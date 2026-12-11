@@ -41,6 +41,7 @@ pub fn load(folder: &Path) -> Result<Venue, Refused> {
         groups: Vec::new(),
         room: None,
         zones: None,
+        safety: master.safety,
     };
     let mut seen_kinds = BTreeSet::new();
     for entry in &master.files {
@@ -118,6 +119,7 @@ pub(crate) fn needs_backup(copy: &Path) -> bool {
         groups: Vec::new(),
         room: None,
         zones: None,
+        safety: master.safety,
     };
     master
         .files

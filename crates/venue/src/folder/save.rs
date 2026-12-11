@@ -379,6 +379,7 @@ fn write_copy(
         id: parts.id.clone(),
         name: parts.name.clone(),
         files: entries,
+        safety: parts.safety,
     };
     let master_path = target.join(MASTER);
     let bytes = to_json(&master).map_err(|e| SaveError {
