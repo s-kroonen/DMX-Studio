@@ -46,21 +46,14 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- Owner, before the PR: take the file-manager copy out of git, which came in with 2ee8f20 and
-  no test uses: `git rm -r --cached "crates/venue/tests/data/saved-on-linux/papa-kamer (Copy)"`
-  keeps it on disk for manual checks; `git rm -r` without `--cached` deletes it too.
 - Owner: `scripts/setup` vendors the open rule sets, so that sast and canary run in
   `scripts/check all` too; both skip on this machine.
-- Owner, T038 on Fedora: on a second start, does GNOME show a "DMX Studio is ready" notice
-  (R-5)? The window does not come to the front; "Show frame time" shows the frame time in the
-  title; FR-017 with the network off: open a venue, edit it and save.
 - Owner, T038 on Windows: the US1 check (an own window's title bar; docked, stacked, floating
   and own-window panels and the main window back after a restart), the US2 check with a copy
   of `crates/venue/tests/data/saved-on-linux/papa-kamer` (open and save as through the folder
   dialog, fields at a scaled display, the save question on close), the US3 check (Escape in a
   text field, a dialog and an own window; zone protection question, warning and restart; a
   chosen blackout key after a restart), FR-017 with the network off.
-- Owner, T038 on the venue laptop: SC-002, SC-003 and SC-005.
 - Owner, guardrails: when `crates/output`, `apps/output` and `apps/supervisor` come, their
   package names match the `--exclude` names in `ARCH_CMD`, or `ARCH_CMD` follows them.
 - Then the PR, with the label `test-change`, and the `/quality-review` output from the session
@@ -165,6 +158,19 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   and the blackout and zone protection controls work; a second start ends with the message,
   and the running window does not come to the front. FR-006 (monitor off) waits for Windows.
   `.run/run-studio.run.xml` runs `cargo run -p studio --release`.
+- 2026-12-11: owner, on Fedora: "Show frame time" shows 165 fps in the title; with the network
+  off, a venue opens, takes an edit and saves (FR-017 on Fedora).
+- 2026-12-11: owner, on the venue laptop (Fedora): SC-002 (main window with the last venue
+  within 2 s), SC-003 (address change and save under 30 s) and SC-005 (panels move, dock and
+  resize without stutter, 165 fps in the title) pass. Owner: the file-manager copy
+  `crates/venue/tests/data/saved-on-linux/papa-kamer (Copy)` stays in git until the owner
+  removes it; no test uses it. A `DMX-?` item in `TODO.md` covers end-to-end UI tests.
+- 2026-12-11: FR-019 on GNOME: winit 0.30 ignores `ViewportCommand::Focus` on Wayland
+  (`focus_window` is empty), so a second start changed nothing on screen. The wake sends
+  `RequestUserAttention` too (`single_instance::bring_forward`), with a unit test seen failing
+  against the Focus-only version first.
+- 2026-12-11: owner, on Fedora (GNOME, Wayland) with the release build: a second start brings
+  the running window to the front, without a notice (FR-019 on Fedora).
 
 ## Issue
 
@@ -185,16 +191,16 @@ Nothing here reaches the hardware: the UI holds the controls as state for the en
 
 - [ ] Docking, floating windows and forms work on Fedora (Wayland) and Windows — verified by: by
   hand, first task of the item
-- [ ] At the first start the patch list, the fixture properties and the live controls are open —
+- [x] At the first start the patch list, the fixture properties and the live controls are open —
   verified by: UI test
-- [ ] Open windows, their docking and their positions come back after a restart; a missing or
+- [x] Open windows, their docking and their positions come back after a restart; a missing or
   broken layout file gives the first-start layout — verified by: UI test
-- [ ] Open, edit and save a venue; load problems are shown — verified by: UI test
-- [ ] Zone protection off is visible at all times and asks for confirmation — verified by: UI test
-- [ ] Blackout is one key and one always visible button; the operator chooses the key, Escape by
+- [x] Open, edit and save a venue; load problems are shown — verified by: UI test
+- [x] Zone protection off is visible at all times and asks for confirmation — verified by: UI test
+- [x] Blackout is one key and one always visible button; the operator chooses the key, Escape by
   default — verified by: UI test
 - [ ] The app starts and runs without a network (ASR-8) — verified by: by hand with the network off
-- [ ] The UI never depends on the output crate — verified by: `ARCH_CMD`
+- [x] The UI never depends on the output crate — verified by: `ARCH_CMD`
 
 ## How it was verified
 
@@ -204,12 +210,13 @@ Nothing here reaches the hardware: the UI holds the controls as state for the en
 - Not verified / known gaps:
   - FR-019 on Fedora, scripted: with the release build running, a second start prints "DMX
     Studio is already running" and ends with exit 0 within 2 ms; the first keeps running. By
-    hand (owner): the running window does not come to the front on GNOME (Wayland); whether
-    GNOME shows the notice of R-5 instead is open.
+    hand (owner, GNOME on Wayland): the running window comes to the front. winit ignores
+    `Focus` on Wayland; the attention request of the wake brings it forward.
   - FR-017 on Fedora, scripted: in a network namespace with only `lo`, the release build starts
-    and runs 6 s without an error. Open, edit and save without a network wait for the owner.
-  - Owner checks of quickstart.md (T038) are open: FR-017 with the network off on Fedora (open,
-    edit, save) and Windows; SC-002, SC-003 and SC-005 on the venue laptop; the US1, US2 and US3 checks on
+    and runs 6 s without an error. By hand (owner): with the network off, a venue opens, takes an
+    edit and saves.
+  - Owner checks of quickstart.md (T038) are open: FR-017 with the network off on Windows;
+    the US1, US2 and US3 checks on
     Windows (FR-005 and SC-001 restore there).
   - Coverage: 94.0 % of all lines, and the changed lines against `dev` pass the 80 % gate;
     `crates/ui` 95.1 %; `apps/studio` 90.8 % without `main.rs`, which runs only with a

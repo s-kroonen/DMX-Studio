@@ -118,6 +118,18 @@ impl Instance {
     }
 }
 
+/// Brings the main window to the front after a second start. Windows and X11 take `Focus`.
+/// Wayland lets no app raise its own window, and winit 0.30 ignores `Focus` there; the attention
+/// request activates the window with a token of its own, and GNOME shows "DMX Studio is ready"
+/// instead (R-5).
+pub fn bring_forward(context: &eframe::egui::Context) {
+    context.send_viewport_cmd(eframe::egui::ViewportCommand::Focus);
+    context.send_viewport_cmd(eframe::egui::ViewportCommand::RequestUserAttention(
+        eframe::egui::UserAttentionType::Informational,
+    ));
+    context.request_repaint();
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Claim, claim};
@@ -170,5 +182,21 @@ mod tests {
     fn missing_folder_is_an_error() {
         let folder = tempfile::tempdir().unwrap();
         assert!(claim(&folder.path().join("missing")).is_err());
+    }
+
+    #[test]
+    fn a_wake_asks_for_focus_and_for_attention() {
+        use eframe::egui::{Context, UserAttentionType, ViewportCommand, ViewportId};
+        let context = Context::default();
+        let mut output = context.run_pass(Default::default(), super::bring_forward);
+        output.textures_delta.clear(); // no renderer here to take the font texture
+        let commands = &output.viewport_output[&ViewportId::ROOT].commands;
+        assert!(commands.contains(&ViewportCommand::Focus), "{commands:?}");
+        assert!(
+            commands.contains(&ViewportCommand::RequestUserAttention(
+                UserAttentionType::Informational
+            )),
+            "Wayland ignores Focus: {commands:?}"
+        );
     }
 }

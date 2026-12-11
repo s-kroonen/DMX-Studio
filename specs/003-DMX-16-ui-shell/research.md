@@ -107,8 +107,10 @@ Windows and Linux. Polling one file time stamp four times a second costs nothing
 **Alternatives**: a local socket (`interprocess` crate): a new dependency for one message; a
 localhost TCP port: a listening service, which constitution VIII keeps for the control surface.
 
-**Limit**: on Wayland, `Focus` asks the compositor for attention; GNOME may show a notice instead
-of raising the window. The owner checks it (FR-019 proof).
+**Limit**: winit 0.30 ignores `Focus` on Wayland (`focus_window` is empty there). The wake sends
+`RequestUserAttention` too: winit activates the window with an xdg-activation token of its own,
+and GNOME brings the window to the front (owner check on Fedora, 2026-12-11). Windows and X11 take
+`Focus`.
 
 ## R-6: Folder picker (FR-008)
 

@@ -60,10 +60,7 @@ fn main() -> anyhow::Result<()> {
         options,
         Box::new(move |creation| {
             let context = creation.egui_ctx.clone();
-            instance.watch(move || {
-                context.send_viewport_cmd(eframe::egui::ViewportCommand::Focus);
-                context.request_repaint();
-            });
+            instance.watch(move || single_instance::bring_forward(&context));
             let stored = ui::Stored {
                 layout: layout.as_deref(),
                 settings: stored_settings.as_deref(),
