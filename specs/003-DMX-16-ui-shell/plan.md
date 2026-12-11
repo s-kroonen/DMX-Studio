@@ -74,9 +74,9 @@ dialog in this app; dialogs close with their buttons (R-7).
     `output`, `safety`, `serial2` or `serialport` (FR-018);
   - done 2026-12-11: `ARCH_CMD` fails when `cargo tree` fails (`pipefail`), and lets only the
     packages `output` and `supervisor` depend on `serial2` or `serialport`;
-  - open: Rust licences are not checked. `scripts/check licenses` (trivy) does not scan a
-    `Cargo.lock`, and `deny.toml` has no `[licenses]` section. Draft section and the
-    `SECURITY_NATIVE_CMD` change in [research.md](research.md) R-10; the planned crates pass it.
+  - done 2026-12-11: Rust licences are checked. `scripts/check licenses` (trivy) does not scan
+    a `Cargo.lock`; `deny.toml` has the `[licenses]` allow list of [research.md](research.md)
+    R-10, and `SECURITY_NATIVE_CMD` runs `cargo deny check ... licenses`.
 - [x] Every input from the Security & Data section has a validation step: typed fields parse
   first (data-model.md "Fixture edits"), then `Venue::build` checks them; venue folders through
   `venue::load` with its limits; `layout.json` (1 MiB) and `settings.json` (64 KiB) with size

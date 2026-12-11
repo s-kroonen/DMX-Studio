@@ -9,7 +9,7 @@ built with them).
 | UI and unit tests | `cargo test -p ui -p studio --locked` | all pass headless, no window opens |
 | Safety tests | `scripts/check safety` | the blackout and zone protection tests (names contain `safety`) are listed and pass |
 | Crate graph | `scripts/check fast` (runs `ARCH_CMD`) | pass; `cargo tree -p ui -e normal` lists no `output`, `safety`, `serial2` or `serialport` |
-| Licences | `cargo deny check licenses` (after the owner adds the `[licenses]` section, research R-10) | pass |
+| Licences | `cargo deny check licenses` (`[licenses]` in `deny.toml`, research R-10) | pass |
 | Everything CI runs | `scripts/check all` | pass |
 
 ## Manual checks, on Fedora (Wayland) and Windows

@@ -51,9 +51,9 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   keeps it on disk for manual checks; `git rm -r` without `--cached` deletes it too.
 - Owner: `scripts/setup` vendors the open rule sets, so that sast and canary run in
   `scripts/check all` too; both skip on this machine.
-- Owner, T038 on Fedora: a second `cargo run -p studio` prints "DMX Studio is already
-  running" and brings the window to the front (GNOME may show a notice instead, R-5); "Show
-  frame time" shows the frame time in the title; FR-017 with the network off.
+- Owner, T038 on Fedora: on a second start, does GNOME show a "DMX Studio is ready" notice
+  (R-5)? The window does not come to the front; "Show frame time" shows the frame time in the
+  title; FR-017 with the network off: open a venue, edit it and save.
 - Owner, T038 on Windows: the US1 check (an own window's title bar; docked, stacked, floating
   and own-window panels and the main window back after a restart), the US2 check with a copy
   of `crates/venue/tests/data/saved-on-linux/papa-kamer` (open and save as through the folder
@@ -61,8 +61,7 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   text field, a dialog and an own window; zone protection question, warning and restart; a
   chosen blackout key after a restart), FR-017 with the network off.
 - Owner, T038 on the venue laptop: SC-002, SC-003 and SC-005.
-- Owner, guardrails: the Rust licence check in `deny.toml` and `SECURITY_NATIVE_CMD` (draft in
-  research.md R-10). When `crates/output`, `apps/output` and `apps/supervisor` come, their
+- Owner, guardrails: when `crates/output`, `apps/output` and `apps/supervisor` come, their
   package names match the `--exclude` names in `ARCH_CMD`, or `ARCH_CMD` follows them.
 - Then the PR, with the label `test-change`, and the `/quality-review` output from the session
   handover (`docs/handover/DMX-16.md`, not in git) pasted into it.
@@ -155,6 +154,17 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 - 2026-12-11: `scripts/check all` from RustRover outside the sandbox: every stage passes, sast
   and canary skip. The check run configurations use `/bin/bash` (Fedora) instead of Git Bash;
   "scripts/check all" sets `LLVM_COV` and `LLVM_PROFDATA` for Fedora's LLVM tools.
+- 2026-12-11: owner: `deny.toml` has a `[licenses]` allow list (research.md R-10) and
+  `SECURITY_NATIVE_CMD` runs `cargo deny check ... licenses`, so Rust licences are checked.
+  `cargo deny check advisories bans sources licenses` passes on this branch; with `MIT` left
+  out of the list, 81 crates are rejected.
+- 2026-12-11: T038 in part, scripted on Fedora with the release build: FR-019, a second start
+  ends with the message and the first keeps running; FR-017, the app starts and runs with only
+  `lo` (`unshare --map-current-user --net`).
+- 2026-12-11: owner, on Fedora: the layout comes back after a restart (FR-005, SC-001); save as
+  and the blackout and zone protection controls work; a second start ends with the message,
+  and the running window does not come to the front. FR-006 (monitor off) waits for Windows.
+  `.run/run-studio.run.xml` runs `cargo run -p studio --release`.
 
 ## Issue
 
@@ -192,8 +202,14 @@ Nothing here reaches the hardware: the UI holds the controls as state for the en
   RustRover, 2026-12-11): every stage passes, sast and canary skip (rule sets not vendored)
 - [ ] Manual check: owner uses the app on Fedora and Windows
 - Not verified / known gaps:
-  - Owner checks of quickstart.md (T038) are open: FR-017 with the network off on Fedora and
-    Windows; SC-002, SC-003 and SC-005 on the venue laptop; the US1, US2 and US3 checks on
+  - FR-019 on Fedora, scripted: with the release build running, a second start prints "DMX
+    Studio is already running" and ends with exit 0 within 2 ms; the first keeps running. By
+    hand (owner): the running window does not come to the front on GNOME (Wayland); whether
+    GNOME shows the notice of R-5 instead is open.
+  - FR-017 on Fedora, scripted: in a network namespace with only `lo`, the release build starts
+    and runs 6 s without an error. Open, edit and save without a network wait for the owner.
+  - Owner checks of quickstart.md (T038) are open: FR-017 with the network off on Fedora (open,
+    edit, save) and Windows; SC-002, SC-003 and SC-005 on the venue laptop; the US1, US2 and US3 checks on
     Windows (FR-005 and SC-001 restore there).
   - Coverage: 94.0 % of all lines, and the changed lines against `dev` pass the 80 % gate;
     `crates/ui` 95.1 %; `apps/studio` 90.8 % without `main.rs`, which runs only with a
@@ -202,7 +218,6 @@ Nothing here reaches the hardware: the UI holds the controls as state for the en
     advisory, no malicious package), licences (trivy, HIGH and CRITICAL), config,
     quality-canary (6 planted cases caught) and hooks (248 cases) pass. sast and canary skip
     until `scripts/setup` vendors their rule sets.
-  - Rust licences are not checked: `deny.toml` has no `[licenses]` section (owner, R-10).
   - Dragging a tab is proven by the owner's T007 check on Fedora and Windows; the UI test moves
     tabs through egui_dock's calls, not by drag.
   - The panel sweep draws two states, no venue and a crowded venue with every fixture selected;
