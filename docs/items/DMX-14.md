@@ -70,15 +70,10 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- DMX-26: the yanked `serde` fix goes on its own `fix/DMX-26-…` branch from `dev` (agentic), and
-  this branch picks it up after the merge. Until then `scripts/check all`
-  fails only on security-native (`cargo deny`, How it was verified).
-- Owner: line-by-line review of the safety code changed after `d051d84` (the review fixes of
-  2026-12-10, handover), then the commit and push to the open PR; the PR gets the label
-  `test-change`.
+- Owner: push to the open PR; the PR gets the label `test-change`.
 - `/quality-review` again on the pushed branch; its answer goes into the PR text.
-- Coverage on the venue laptop: Fedora's `llvm` package (LLVM 22), then `scripts/check coverage`
-  with `LLVM_COV=/usr/bin/llvm-cov` and `LLVM_PROFDATA=/usr/bin/llvm-profdata`.
+- Owner: `scripts/update-rules` vendors the opengrep rule sets, so that sast and canary run in
+  `scripts/check all`.
 - SC-005 optimisation: its own `TODO.md` item, after a test on real lights (Choices, 2026-12-10).
 
 ## Log
@@ -125,6 +120,9 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
   tests expect the move one update later (label `test-change`).
 - 2026-12-10: the changes after `d051d84` were lost from the working tree in a pull and restored
   from the RustRover shelf of 19:45; `scripts/check all` ran again on the restored tree.
+- 2026-12-17: `dev` with DMX-26 merged into the branch. Owner review of the safety code after
+  `d051d84` done; owner review of QA-2 and ASR-3 done: both state what holds with zone protection
+  off. `scripts/setup` in the worktree; `scripts/check all` and coverage pass on the venue laptop.
 
 ## Issue
 
@@ -145,7 +143,7 @@ Closes: DMX-14
 - [x] A built-in program starts when the venue has no zones, or zone protection is off for the venue or the fixture; otherwise it is refused with the reason — verified by: test tagged `safety` with the fixtures in use (`safety_program_runs_without_zones`, `safety_program_runs_with_protection_off`, `safety_program_runs_on_fixture_with_protection_off`, `safety_program_refused_with_zones_and_protection_on`)
 - [x] Zone protection is on by default for the venue and each fixture, only a person on the host switches it off, no zone rule acts where it is off, channel limits and blackout stay active, and each one switched off gives a warning — verified by: test tagged `safety` (`safety_protection_on_by_default`, `safety_remote_cannot_switch_protection_off`, `safety_remote_cannot_switch_fixture_protection_off`, `safety_fixture_protection_off_ignores_zones_for_that_fixture_only`, `safety_limits_and_blackout_stay_active_with_protection_off`, `safety_protection_off_warns_for_venue_and_fixture`)
 - [x] Switching protection on, or adding a zone, stops running programs and keeps those lights dark until their position is certain — verified by: test tagged `safety` (`safety_protection_on_stops_programs_and_darkens_until_certain`, `safety_fixture_protection_on_stops_its_program`, `safety_added_zone_stops_programs_and_darkens_until_certain`)
-- [ ] QA-2 and ASR-3 say what holds with zone protection off — verified by: owner review of the quality attributes
+- [x] QA-2 and ASR-3 say what holds with zone protection off — verified by: owner review of the quality attributes (2026-12-17)
 - [x] A fixture without a dimmer or shutter treats every zone as keep out; no setting turns that into dark, and only zone protection off for the venue or the fixture lifts it — verified by: test tagged `safety` (`safety_no_dimmer_or_shutter_turns_dark_zone_into_keep_out`, `safety_venue_protection_off_lifts_keep_out_of_fixture_without_dimmer`)
 - [x] No way out: the light goes dark first, and moves only after that — verified by: test tagged `safety` (`safety_no_way_out_goes_dark_before_moving`)
 - [x] The operator sees which zone acts on which light and why — verified by: unit test on the reported reason (`every_reason_names_fixture_zone_and_limit`, `report_of_a_frame_describes_each_entry`)
@@ -156,13 +154,13 @@ Closes: DMX-14
 - [x] A target inside a keep-out zone stops at the closest allowed edge, with the reason — verified by: test tagged `safety` (`safety_target_in_keep_out_stops_at_edge_on_direct_path`, `safety_target_behind_keep_out_stops_at_edge`)
 - [x] A head with an unknown position stays dark until it has surely arrived; without a profile speed the fixture's default wait applies — verified by: test tagged `safety` (`safety_start_up_is_dark_until_travel_time`, `safety_without_motion_uses_fixture_default_wait`, `safety_reset_value_makes_position_unknown`, and the start-up assertion of both zone properties)
 - [x] The simulator shows sent frames and can be slow, fail and disconnect — verified by: unit tests (`frames_and_device_commands_come_back_in_order_with_their_times`, `slow_mode_stamps_records_later`, `fail_and_disconnected_return_errors_and_record_nothing`)
-- [ ] The owner reviews the safety code line by line — verified by: owner review, confirmed on
-  2026-12-10 for the code of `d051d84`; the changes after it (Log, 2026-12-10) wait for review
+- [x] The owner reviews the safety code line by line — verified by: owner review, confirmed on
+  2026-12-10 for the code of `d051d84` and on 2026-12-17 for the changes after it (Log, 2026-12-10)
 
 ## How it was verified
 
-- [ ] `scripts/check all` passes locally: every stage passes except security-native, which fails
-  on the yanked `serde` 1.0.229 of `dev`'s `Cargo.lock` (its own item in `TODO.md`)
+- [x] `scripts/check all` passes locally (venue laptop, Fedora, 2026-12-17, after the merge of
+  `dev` with DMX-26); sast and canary skip, because the opengrep rule sets are not vendored
 - Architecture: the `ARCH_CMD` of research R-13 in `project.config` passes; a probe crate that
   depends on `output`, and one that depends on `safety` alone, each make it fail
 - Quickstart on Windows 11 (T040, development PC): every row passes except the timing row
@@ -170,7 +168,9 @@ Closes: DMX-14
 - Tests: 291 in the workspace, 133 of them tagged `safety`; the two zone properties and the limit
   property run 10,000 cases each in the test and safety stages
 - Coverage: 96.0% of all lines, changed lines over the 80% minimum; the coverage build runs the
-  property tests with 256 cases (owner, 2026-12-09)
+  property tests with 256 cases (owner, 2026-12-09). On the venue laptop (2026-12-17) with
+  Fedora's LLVM 22 (`LLVM_COV=/usr/bin/llvm-cov`, `LLVM_PROFDATA=/usr/bin/llvm-profdata`):
+  95.9% of all lines, `scripts/check coverage dev` passes
 - Zone properties (SC-001): a random start position unknown to the check, judged from the first
   frame; each frame 0 to 23 ms late; a look at most every degree of head travel. A light at an
   unknown position and a check that takes frames as never late each make them fail; they found
@@ -220,7 +220,9 @@ Closes: DMX-14
   the yanked `serde` 1.0.229, and coverage fails because the Fedora Rust package (rustc 1.100.0,
   LLVM 22) has no `rustup` for `llvm-tools-preview`. Hooks (248 cases), quality-canary (6 cases),
   docs lint, the trivy scans (dependencies, licences, config) and the full-history secrets scan
-  pass; sast, canary and Vale are skipped (rule sets not vendored, Vale not installed).
+  pass; sast, canary and Vale are skipped (rule sets not vendored, Vale not installed). On
+  2026-12-17 `scripts/setup` installed the tools in the worktree and `scripts/check all` passes,
+  coverage and security-native included.
 - Not verified / known gaps:
   - SC-005: the check time stays over 5 ms in the stress scene on both machines; open by owner
     decision (Choices, 2026-12-10).
