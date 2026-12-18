@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::room::check_outline;
+use crate::room::{check_outline, inside};
 use crate::{Id, Item, Point2, Point3, Problem};
 
 /// The smallest size of a zone along any axis, in metres (1 mm).
@@ -123,6 +123,34 @@ impl Zone {
         problems
     }
 
+    /// True when the point lies inside the zone or within `margin` metres of it.
+    pub(crate) fn near(&self, point: Point3, margin: f64) -> bool {
+        let within = |v: f64, low: f64, high: f64| v >= low - margin && v <= high + margin;
+        match &self.shape {
+            Shape::Box { min, max } => {
+                within(point.x, min.x, max.x)
+                    && within(point.y, min.y, max.y)
+                    && within(point.z, min.z, max.z)
+            }
+            Shape::Prism {
+                floor,
+                z_min,
+                z_max,
+            } => {
+                let flat = Point2 {
+                    x: point.x,
+                    y: point.y,
+                };
+                within(point.z, *z_min, *z_max)
+                    && (inside(floor, flat)
+                        || (0..floor.len()).any(|i| {
+                            let (a, b) = (floor[i], floor[(i + 1) % floor.len()]);
+                            distance_to_edge(flat, a, b) <= margin
+                        }))
+            }
+        }
+    }
+
     fn shape_fault(&self) -> Option<String> {
         match &self.shape {
             Shape::Box { min, max } => {
@@ -148,6 +176,18 @@ impl Zone {
             }
         }
     }
+}
+
+/// The distance from a point to the segment from `a` to `b`, in metres.
+fn distance_to_edge(p: Point2, a: Point2, b: Point2) -> f64 {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let length = dx * dx + dy * dy;
+    let t = if length > 0.0 {
+        (((p.x - a.x) * dx + (p.y - a.y) * dy) / length).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (p.x - (a.x + t * dx)).hypot(p.y - (a.y + t * dy))
 }
 
 #[cfg(test)]

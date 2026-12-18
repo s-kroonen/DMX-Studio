@@ -100,6 +100,9 @@ fn fixture_strategy() -> impl Strategy<Value = Fixture> {
             invert_tilt: !invert,
             pan_offset_deg: yaw / 2.0,
             tilt_offset_deg: 0.0,
+            limits: Vec::new(),
+            default_wait_ms: venue::DEFAULT_WAIT_MS,
+            zone_protection: true,
         })
 }
 
