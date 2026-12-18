@@ -173,3 +173,73 @@ fn safety_source_returned_lifts_only_normal_blackout_from_stopped_source() {
         }
     }
 }
+
+/// A PAR in white at full: dimmer, red, green and blue at 255 from `first`.
+fn white_par(first: u16) -> Request {
+    let mut request = Request::new();
+    for channel in first..first + 4 {
+        request.set(channel, 255);
+    }
+    request
+}
+
+/// The venue of one PAR at a channel.
+fn par_at(channel: u16) -> Venue {
+    let lamp = par("par");
+    let fixture = placed("lamp", &lamp, channel, (2.0, 0.0, 3.0), (0.0, 180.0, 0.0));
+    venue(vec![lamp], vec![fixture], Vec::new())
+}
+
+/// FR-020 with FR-023: a venue change during a normal blackout keeps the lights of the new venue
+/// dark. The PAR moves from channel 1 to channel 2, so its dimmer lands on the slot where the old
+/// patch held red at 255.
+#[test]
+fn safety_venue_change_during_normal_blackout_keeps_new_dimmer_dark() {
+    let mut check = SafetyCheck::new(&par_at(1));
+    check.check(&white_par(1), 0);
+    check.blackout(Stage::Normal, Trigger::Operator, 10);
+    check.update_venue(&par_at(2));
+    let (frame, _) = check.check(&white_par(2), 20);
+    assert_eq!(frame.get(2), Some(0), "dimmer of the re-patched PAR");
+    assert_eq!(check.blackout_stage(), Some(Stage::Normal));
+}
+
+/// FR-004 with FR-023: after a venue change during a normal blackout, a slot that no fixture owns
+/// is 0. The PAR moves from channel 1 to channel 11; red, green and blue held at 255 stay behind.
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_slots_without_fixture() {
+    let mut check = SafetyCheck::new(&par_at(1));
+    check.check(&white_par(1), 0);
+    check.blackout(Stage::Normal, Trigger::Operator, 10);
+    check.update_venue(&par_at(11));
+    let (frame, _) = check.check(&white_par(11), 20);
+    for channel in 1..=4 {
+        assert_eq!(
+            frame.get(channel),
+            Some(0),
+            "channel {channel} has no fixture"
+        );
+    }
+}
+
+/// FR-020 across a venue change: a fixture with the same profile and address keeps its held
+/// values; only the dark and program-off values change (owner, 2026-12-17). A second PAR joins
+/// the venue at channel 11; the first PAR keeps red, green and blue at 255, dimmer dark.
+#[test]
+fn safety_venue_change_during_normal_blackout_keeps_unchanged_fixture_held() {
+    let lamp = par("par");
+    let first = placed("lamp", &lamp, 1, (2.0, 0.0, 3.0), (0.0, 180.0, 0.0));
+    let second = placed("other", &lamp, 11, (-2.0, 0.0, 3.0), (0.0, 180.0, 0.0));
+    let mut check = SafetyCheck::new(&par_at(1));
+    check.check(&white_par(1), 0);
+    check.blackout(Stage::Normal, Trigger::Operator, 10);
+    check.update_venue(&venue(vec![lamp], vec![first, second], Vec::new()));
+    let (frame, _) = check.check(&white_par(1), 20);
+    assert_eq!(frame.get(1), Some(0), "dimmer dark");
+    for channel in 2..=4 {
+        assert_eq!(frame.get(channel), Some(255), "channel {channel} held");
+    }
+    for channel in 11..=14 {
+        assert_eq!(frame.get(channel), Some(0), "new PAR channel {channel}");
+    }
+}

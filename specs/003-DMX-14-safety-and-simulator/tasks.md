@@ -163,6 +163,7 @@ program runs.
 - [X] T038 Check that the check calls `crates/aim` for every beam and zone test and holds no other zone test (FR-026); record it in `docs/items/DMX-14.md`
 - [X] T039 Run `scripts/check all`; record the results, the `safety` test list and coverage in `docs/items/DMX-14.md` ("How it was verified") and update its "Next"
 - [X] T040 Run the quickstart (`specs/003-DMX-14-safety-and-simulator/quickstart.md`) on Windows and Fedora, including `check_timing` on the venue laptop, and record the times
+- [X] T041 Fix the quality review findings F1 and F2 of 2026-12-17 in `crates/safety/src/check.rs`, tests first: `update_venue` during a normal blackout rebuilds the frame (`safety_venue_change_during_normal_blackout_keeps_new_dimmer_dark`, `safety_venue_change_during_normal_blackout_zeroes_slots_without_fixture`, `safety_venue_change_during_normal_blackout_keeps_unchanged_fixture_held` in `blackout_safety.rs`); `set_zone_protection` restarts each head it switches on from the pan and tilt last sent (`safety_protection_on_does_not_move_lit_head_to_old_position` in `programs_safety.rs`) (FR-019, FR-020)
 
 ---
 

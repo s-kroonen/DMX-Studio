@@ -332,3 +332,62 @@ fn safety_fixture_protection_on_stops_its_program() {
     assert_eq!(program, (0, Some(Reason::ProgramRefused)));
     assert_eq!(dimmer, (0, Some(Reason::PositionUnknown)));
 }
+
+/// Pan and tilt sent for the head at channel 1, and its dimmer.
+fn aimed(check: &mut SafetyCheck, pan: u16, tilt: u16, now: Millis) -> ((u16, u16), u8) {
+    let mut request = Request::new();
+    aim_request(&mut request, 1, pan, tilt, 255);
+    let (frame, _) = check.check(&request, now);
+    let slots = frame.slots();
+    (
+        (axis(slots, PAN), axis(slots, TILT)),
+        slots[usize::from(DIMMER) - 1],
+    )
+}
+
+/// FR-009, FR-011 with FR-019: switching zone protection on keeps pan and tilt where the last
+/// frame sent them until the dark value has gone out. With protection off the head followed the
+/// request to a second position; the first frame after the switch must not send it back to the
+/// position from before protection went off while the light is still on.
+#[test]
+fn safety_protection_on_does_not_move_lit_head_to_old_position() {
+    let (_, _, venue) = one_head(vec![aside("aside", Rule::Dark)], SafetySettings::default());
+    let mut check = SafetyCheck::new(&venue);
+    let first = (dmx(0.0, 540.0), dmx(0.0, 270.0));
+    let second = (dmx(0.0, 540.0), dmx(20.0, 270.0));
+    let mut now = 0;
+    // Start-up: the position is unknown and the head needs up to 1.5 s to arrive.
+    for _ in 0..100 {
+        aimed(&mut check, first.0, first.1, now);
+        now += FRAME_MS;
+    }
+    assert_eq!(
+        aimed(&mut check, first.0, first.1, now),
+        (first, 255),
+        "lit at the first position"
+    );
+    now += FRAME_MS;
+
+    check
+        .set_zone_protection(Scope::Venue, false, Origin::Host)
+        .unwrap();
+    let mut last = (first, 255);
+    for _ in 0..10 {
+        last = aimed(&mut check, second.0, second.1, now);
+        now += FRAME_MS;
+    }
+    assert_eq!(
+        last,
+        (second, 255),
+        "lit at the second position with protection off"
+    );
+
+    check
+        .set_zone_protection(Scope::Venue, true, Origin::Host)
+        .unwrap();
+    let (sent, dimmer) = aimed(&mut check, second.0, second.1, now);
+    assert_eq!(
+        sent, second,
+        "pan and tilt stay where the last lit frame put them (dimmer in this frame: {dimmer})"
+    );
+}

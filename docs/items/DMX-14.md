@@ -56,6 +56,7 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-10 | Hard blackout from the output process sends 0 on every channel, the same as the supervisor; dark values other than 0 (a reverse dimmer) belong to the normal blackout. Replaces the choice of 2026-12-08 | one meaning of hard blackout everywhere | owner |
 | 2026-12-10 | A limit on a program channel that excludes its off value is a venue error; the fixture has no output | the check never chooses between the limit and the off value at run time | owner |
 | 2026-12-10 | Before a move that needs the light dark, pan and tilt wait one update for a late dark frame plus the dimmer response time (one update without one) | the zone property with late frames found a lit beam in a dark zone when the dark frame came late and the move frame on time | owner |
+| 2026-12-17 | A venue change during a normal blackout: a slot keeps its held value only where the same fixture, with the same profile and address, owns it in both venues, within the new limits; every other slot is 0 | a held value that lands on another fixture's dimmer lights it during blackout (quality review F1) | owner |
 | 2026-12-10 | SC-005 stays open with the times on record (6.0 ms on the venue laptop); optimisation of the check waits for a test on real lights | the stress scene of 50 heads and 50 zones exceeds one universe and the first setup; real hardware shows which load matters | owner |
 | 2026-12-08 | The two DMX-12 profile bugs (unknown v1 `fixture_type`, contradictory profile values) stay separate items, after DMX-14 | small change (constitution VI) | owner |
 
@@ -70,8 +71,11 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- Owner: push to the open PR; the PR gets the label `test-change`.
+- `scripts/check all` on the fixes of F1 and F2, then the push to the open PR; the PR gets the
+  label `test-change`.
 - `/quality-review` again on the pushed branch; its answer goes into the PR text.
+- Owner: the decision on F3 of the quality review of 2026-12-17 (dark values and a switched-off
+  fixture against channel limits); F4 to F11 fixed or answered in the PR text.
 - Owner: `scripts/update-rules` vendors the opengrep rule sets, so that sast and canary run in
   `scripts/check all`.
 - SC-005 optimisation: its own `TODO.md` item, after a test on real lights (Choices, 2026-12-10).
@@ -123,6 +127,13 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 - 2026-12-17: `dev` with DMX-26 merged into the branch. Owner review of the safety code after
   `d051d84` done; owner review of QA-2 and ASR-3 done: both state what holds with zone protection
   off. `scripts/setup` in the worktree; `scripts/check all` and coverage pass on the venue laptop.
+- 2026-12-17: `/quality-review`: needs changes, 11 findings. F1: `update_venue` during a normal
+  blackout kept the frame of the old venue, so a re-patch lit a fixture and left values on slots
+  without a fixture. F2: switching zone protection on started the head from the pan and tilt held
+  before protection went off, so it moved while the light was still on. Four tests tagged
+  `safety`; three fail before the fixes. Owner chose 0 for every slot an unchanged fixture does
+  not own (Choices). F3 to F11 open (Next).
+- 2026-12-18: owner review of the fixes of F1 and F2, line by line.
 
 ## Issue
 
@@ -142,7 +153,7 @@ Closes: DMX-14
 - [x] The safety check does not trust the route planner: a wrong route is stopped or dark — verified by: test tagged `safety` with a planted wrong route (`safety_wrong_route_is_stopped_or_dark`)
 - [x] A built-in program starts when the venue has no zones, or zone protection is off for the venue or the fixture; otherwise it is refused with the reason — verified by: test tagged `safety` with the fixtures in use (`safety_program_runs_without_zones`, `safety_program_runs_with_protection_off`, `safety_program_runs_on_fixture_with_protection_off`, `safety_program_refused_with_zones_and_protection_on`)
 - [x] Zone protection is on by default for the venue and each fixture, only a person on the host switches it off, no zone rule acts where it is off, channel limits and blackout stay active, and each one switched off gives a warning — verified by: test tagged `safety` (`safety_protection_on_by_default`, `safety_remote_cannot_switch_protection_off`, `safety_remote_cannot_switch_fixture_protection_off`, `safety_fixture_protection_off_ignores_zones_for_that_fixture_only`, `safety_limits_and_blackout_stay_active_with_protection_off`, `safety_protection_off_warns_for_venue_and_fixture`)
-- [x] Switching protection on, or adding a zone, stops running programs and keeps those lights dark until their position is certain — verified by: test tagged `safety` (`safety_protection_on_stops_programs_and_darkens_until_certain`, `safety_fixture_protection_on_stops_its_program`, `safety_added_zone_stops_programs_and_darkens_until_certain`)
+- [x] Switching protection on, or adding a zone, stops running programs and keeps those lights dark until their position is certain — verified by: test tagged `safety` (`safety_protection_on_stops_programs_and_darkens_until_certain`, `safety_fixture_protection_on_stops_its_program`, `safety_added_zone_stops_programs_and_darkens_until_certain`, `safety_protection_on_does_not_move_lit_head_to_old_position`)
 - [x] QA-2 and ASR-3 say what holds with zone protection off — verified by: owner review of the quality attributes (2026-12-17)
 - [x] A fixture without a dimmer or shutter treats every zone as keep out; no setting turns that into dark, and only zone protection off for the venue or the fixture lifts it — verified by: test tagged `safety` (`safety_no_dimmer_or_shutter_turns_dark_zone_into_keep_out`, `safety_venue_protection_off_lifts_keep_out_of_fixture_without_dimmer`)
 - [x] No way out: the light goes dark first, and moves only after that — verified by: test tagged `safety` (`safety_no_way_out_goes_dark_before_moving`)
@@ -150,12 +161,14 @@ Closes: DMX-14
 - [x] An unknown position, an invalid number or a missing profile counts as unsafe, and a slot without a fixture stays 0 — verified by: tests tagged `safety` (`safety_start_up_is_dark_until_travel_time`, `safety_mounting_value_not_finite_is_dark`, `safety_missing_profile_is_dark`, `safety_slot_without_fixture_stays_zero`)
 - [x] A failed output or a stopped source leads to blackout within 1 s on the simulator (ASR-4) — verified by: test tagged `safety` (`safety_new_venue_output_failure_reaches_hard_blackout_within_1s`, `safety_stopped_source_reaches_venue_stage_within_1s`, `safety_disconnect_reaches_blackout_after_reconnect_first`)
 - [x] Normal blackout sets dimmer, shutter and program channels to their off value; hard blackout sets every channel to 0 and sends the device blackout command — verified by: tests tagged `safety` on the simulator (`safety_normal_blackout_sets_dark_and_program_off_values`, `safety_hard_blackout_is_zero_on_every_channel`, `safety_hard_blackout_sends_device_command_after_frame`, `safety_no_lit_value_during_blackout`)
+- [x] A venue change during a normal blackout lights nothing: an unchanged fixture keeps its held values, every other slot is 0 — verified by: tests tagged `safety` (`safety_venue_change_during_normal_blackout_keeps_new_dimmer_dark`, `safety_venue_change_during_normal_blackout_zeroes_slots_without_fixture`, `safety_venue_change_during_normal_blackout_keeps_unchanged_fixture_held`)
 - [x] A fault uses the venue's blackout stage, hard by default — verified by: test tagged `safety` (`safety_new_venue_uses_hard_blackout_on_a_fault`, `safety_new_venue_output_failure_reaches_hard_blackout_within_1s`)
 - [x] A target inside a keep-out zone stops at the closest allowed edge, with the reason — verified by: test tagged `safety` (`safety_target_in_keep_out_stops_at_edge_on_direct_path`, `safety_target_behind_keep_out_stops_at_edge`)
 - [x] A head with an unknown position stays dark until it has surely arrived; without a profile speed the fixture's default wait applies — verified by: test tagged `safety` (`safety_start_up_is_dark_until_travel_time`, `safety_without_motion_uses_fixture_default_wait`, `safety_reset_value_makes_position_unknown`, and the start-up assertion of both zone properties)
 - [x] The simulator shows sent frames and can be slow, fail and disconnect — verified by: unit tests (`frames_and_device_commands_come_back_in_order_with_their_times`, `slow_mode_stamps_records_later`, `fail_and_disconnected_return_errors_and_record_nothing`)
 - [x] The owner reviews the safety code line by line — verified by: owner review, confirmed on
-  2026-12-10 for the code of `d051d84` and on 2026-12-17 for the changes after it (Log, 2026-12-10)
+  2026-12-10 for the code of `d051d84`, on 2026-12-17 for the changes after it (Log, 2026-12-10)
+  and on 2026-12-18 for the fixes of F1 and F2
 
 ## How it was verified
 
@@ -165,8 +178,9 @@ Closes: DMX-14
   depends on `output`, and one that depends on `safety` alone, each make it fail
 - Quickstart on Windows 11 (T040, development PC): every row passes except the timing row
   (SC-005)
-- Tests: 291 in the workspace, 133 of them tagged `safety`; the two zone properties and the limit
-  property run 10,000 cases each in the test and safety stages
+- Tests: 291 in the workspace, 133 of them tagged `safety`, before the 4 tests of F1 and F2;
+  the two zone properties and the limit property run 10,000 cases each in the test and safety
+  stages
 - Coverage: 96.0% of all lines, changed lines over the 80% minimum; the coverage build runs the
   property tests with 256 cases (owner, 2026-12-09). On the venue laptop (2026-12-17) with
   Fedora's LLVM 22 (`LLVM_COV=/usr/bin/llvm-cov`, `LLVM_PROFDATA=/usr/bin/llvm-profdata`):

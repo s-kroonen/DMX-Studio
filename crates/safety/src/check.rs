@@ -231,10 +231,47 @@ impl SafetyCheck {
     /// and their lights stay dark until their position is certain (FR-019). The zone protection
     /// and the fault stage come from the venue.
     pub fn update_venue(&mut self, venue: &Venue) {
-        self.tables = Tables::new(venue);
+        let old = std::mem::replace(&mut self.tables, Tables::new(venue));
+        if self.latch.is_some_and(|l| l.stage == Stage::Normal) {
+            self.renew_normal_blackout(&old);
+        }
         self.venue_protection = self.tables.protection;
         self.fixture_protection = self.tables.fixtures.iter().map(|f| f.protection).collect();
         self.heads = self.fresh_heads();
+    }
+
+    /// A normal blackout across a venue change (FR-004, FR-020): a slot keeps its held value only
+    /// where the same fixture, with the same profile and address and allowed output, owns it in
+    /// both venues, within the new channel limits; every other slot is 0 (owner, 2026-12-17).
+    /// Then the dark and program-off values of every fixture of the new venue.
+    fn renew_normal_blackout(&mut self, old: &Tables) {
+        let held = *self.frame.slots();
+        let mut slots = [0; SLOTS];
+        for table in &self.tables.fixtures {
+            let same = table.usage == Use::On
+                && old.fixtures.iter().any(|before| {
+                    before.usage == Use::On
+                        && before.id == table.id
+                        && before.profile == table.profile
+                        && before.slots == table.slots
+                });
+            if same {
+                for slot in table.slots.clone() {
+                    let (min, max) = self.tables.limits[slot];
+                    slots[slot] = held[slot].clamp(min, max.max(min));
+                }
+            }
+        }
+        let mut reasons = [None; SLOTS];
+        for table in &self.tables.fixtures {
+            darken(
+                table,
+                &mut slots,
+                &mut reasons,
+                Reason::Blackout(Stage::Normal),
+            );
+        }
+        *self.frame.slots_mut() = slots;
     }
 
     fn clock(&mut self, now: Millis) -> Millis {
@@ -396,12 +433,19 @@ impl SafetyCheck {
                 if on && !was { vec![index] } else { Vec::new() }
             }
         };
+        // Each head starts again from the pan and tilt last sent, not from the state it had before
+        // protection went off: those values are the ones the head follows, so it moves only
+        // after the dark value has acted (FR-009, FR-011).
+        let slots = self.frame.slots();
         for index in concerned {
-            if let (Some(head), Some(Some(state))) = (
-                self.tables.fixtures[index].head.as_ref(),
-                self.heads.get_mut(index),
-            ) {
-                state.forget(head);
+            let table = &self.tables.fixtures[index];
+            if let (Some(head), Some(Some(state))) =
+                (table.head.as_ref(), self.heads.get_mut(index))
+            {
+                let read =
+                    |axis: Option<crate::tables::AxisSlots>| axis.map_or(0, |a| a.read(slots));
+                let held = self.sent_any.then(|| (read(table.pan), read(table.tilt)));
+                state.restart(head, held);
             }
         }
         Ok(())

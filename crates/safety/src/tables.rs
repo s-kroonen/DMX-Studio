@@ -122,6 +122,8 @@ impl ProgramSlot {
 pub(crate) struct FixtureTable {
     pub id: Id,
     pub name: String,
+    /// The profile the venue names for it.
+    pub profile: Id,
     /// Its slots; empty when its profile or address is unusable.
     pub slots: Range<usize>,
     pub usage: Use,
@@ -242,6 +244,7 @@ impl Tables {
         let mut table = FixtureTable {
             id: fixture.id.clone(),
             name: fixture.name.clone(),
+            profile: fixture.profile.clone(),
             slots,
             usage,
             head,
