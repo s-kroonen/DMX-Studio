@@ -241,8 +241,9 @@ impl SafetyCheck {
     }
 
     /// A normal blackout across a venue change (FR-004, FR-020): a slot keeps its held value only
-    /// where the same fixture, with the same profile and address and allowed output, owns it in
-    /// both venues, within the new channel limits; every other slot is 0 (owner, 2026-12-17).
+    /// where the same fixture, with a profile of the same content, the same address and output in
+    /// both venues, owns it, within the new channel limits; every other slot is 0 (owner,
+    /// 2026-12-17 and 2026-12-18).
     /// Then the dark and program-off values of every fixture of the new venue.
     fn renew_normal_blackout(&mut self, old: &Tables) {
         let held = *self.frame.slots();
@@ -413,14 +414,15 @@ impl SafetyCheck {
         if !on && origin == Origin::Remote {
             return Err(Refused::RemoteSwitchOff);
         }
-        let concerned: Vec<usize> = match &scope {
+        // A range, not a list: a switch happens during a show and allocates nothing.
+        let concerned = match &scope {
             Scope::Venue => {
                 let switched_on = on && !self.venue_protection;
                 self.venue_protection = on;
                 if switched_on {
-                    (0..self.tables.fixtures.len()).collect()
+                    0..self.tables.fixtures.len()
                 } else {
-                    Vec::new()
+                    0..0
                 }
             }
             Scope::Fixture(id) => {
@@ -430,7 +432,7 @@ impl SafetyCheck {
                     .ok_or_else(|| Refused::UnknownFixture(id.clone()))?;
                 let was = self.fixture_protection[index];
                 self.fixture_protection[index] = on;
-                if on && !was { vec![index] } else { Vec::new() }
+                if on && !was { index..index + 1 } else { 0..0 }
             }
         };
         // Each head starts again from the pan and tilt last sent, not from the state it had before

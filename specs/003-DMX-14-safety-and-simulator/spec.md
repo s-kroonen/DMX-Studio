@@ -198,7 +198,14 @@ output report each one.
 - A beam test that cannot decide hit or miss: a hit (DMX-13, FR-008).
 - A re-patch during a normal blackout: a held value that lands on another fixture's dimmer would
   light it, so only an unchanged fixture keeps its held values and every other slot is 0 (FR-020;
-  owner, 2026-12-17).
+  owner, 2026-12-17). A profile edited under the same identifier counts as another profile
+  (owner, 2026-12-18).
+- A dark value outside its channel limit (a dimmer limited to 20 to 255 with dark value 0): the
+  dark value goes out; a blackout and a dark light come before a limit (FR-002; owner,
+  2026-12-18).
+- A fixture a person switches off on purpose does not exist yet. When it comes, it gets a normal
+  blackout for that fixture: dark and program-off values, the rest held within its limits (owner,
+  2026-12-18).
 - Zone protection switched on after the head moved with protection off: the check knows only the
   pan and tilt last sent, so it holds those until the light is dark (FR-019).
 - A program channel value inside a program range on a light with zones and protection on: refused
@@ -219,8 +226,14 @@ output report each one.
 - **FR-002**: The check MUST keep every channel value within the limits of that channel. A
   profile MAY give a minimum and a maximum per channel; a fixture MAY narrow them further and MUST
   NOT widen them. Without limits a channel has its full range. A fixture limit outside the profile
-  limit is an error in the fixture, and the fixture has no output.
-- **FR-003**: A fixture the venue has switched off MUST get its dark values in every frame.
+  limit is an error in the fixture, and the fixture has no output. Limits guard what a program
+  sends; they never block a blackout or a dark light: a dark value goes out even outside its
+  limit, a hard blackout sends 0 on every channel, and where the check cannot keep a value within
+  its limits the light goes dark. A normal blackout keeps held values within the limits (owner,
+  2026-12-18).
+- **FR-003**: A fixture the venue has switched off MUST get its dark values in every frame, and 0
+  on its other channels: every reason the venue switches a fixture off is an error or a laser
+  (owner, 2026-12-18).
 - **FR-004**: An unknown position, a mounting or profile value that is not a finite number in
   range, or a missing profile MUST count as unsafe: the fixture is dark and the report names the
   reason. A slot that belongs to no fixture MUST be 0 in every frame, and a request value on it
@@ -263,8 +276,8 @@ output report each one.
   the head moves only after the dark value has acted (FR-009, FR-011).
 - **FR-020**: Normal blackout MUST set the dimmer, the shutter and the program channels of every
   fixture to their off values. A venue change during a normal blackout MUST keep the held value
-  of a slot only where the same fixture, with the same profile and address and with output in
-  both venues, owns it, within the new channel limits; every other slot MUST be 0, and the off
+  of a slot only where the same fixture, with a profile of the same content, the same address and
+  output in both venues, owns it, within the new channel limits; every other slot MUST be 0, and the off
   values of the new venue apply (owner, 2026-12-17).
 - **FR-021**: Hard blackout MUST set every channel of the universe to 0 and MUST send the device
   blackout command, the same as the supervisor, which holds no profiles (ADR 0003; owner,
@@ -355,7 +368,7 @@ output report each one.
 | ID | How it is proven | Kind (test / manual / review) |
 |----|------------------|-------------------------------|
 | FR-001 | compile-fail test: a frame built outside the check does not compile; `ARCH_CMD` | test |
-| FR-002 | property test tagged `safety`: random values stay within the profile and fixture limits; a fixture limit wider than the profile limit is an error and the fixture has no output | test |
+| FR-002 | property test tagged `safety`: random values stay within the profile and fixture limits; a fixture limit wider than the profile limit is an error and the fixture has no output; a dark value outside its limit goes out in a normal blackout and at an unknown position | test |
 | FR-003 | test tagged `safety`: a switched-off fixture gets its dark values for any request | test |
 | FR-004 | tests tagged `safety`: unknown position, a mounting value that is not a finite number and a missing profile give a dark fixture and the reason; a slot without a fixture stays 0 and is reported | test |
 | FR-005 | property test tagged `safety`: dark zones on simulated heads with lag | test |
@@ -373,7 +386,7 @@ output report each one.
 | FR-017 | tests tagged `safety`: protection on by default for the venue and each fixture, off only from the host, no zone rule with it off, limits and blackout active with it off; warning test for each one switched off | test |
 | FR-018 | test tagged `safety`: a program starts without zones or with protection off for the venue or the fixture, and is refused otherwise | test |
 | FR-019 | test tagged `safety`: protection on or a new zone stops programs; lights stay dark until the position is certain; protection on does not move a lit head back to its position from before protection went off | test |
-| FR-020 | test tagged `safety`: normal blackout sets dimmer, shutter and program channels to their off values; a venue change during a normal blackout keeps held values only for an unchanged fixture and sends 0 on every other slot | test |
+| FR-020 | test tagged `safety`: normal blackout sets dimmer, shutter and program channels to their off values; a venue change during a normal blackout keeps held values only for an unchanged fixture and sends 0 on every other slot: a re-patched fixture, a fixture without output, a profile with other content; held values come back within the new limits | test |
 | FR-021 | test tagged `safety`: hard blackout gives 0 on every slot, a dimmer whose dark value is 255 included, then the device blackout command | test |
 | FR-022 | test tagged `safety`: each fault reaches the venue's stage within 1 s; hard on a new venue | test |
 | FR-023 | tests tagged `safety`: no lit value during blackout until it is released; normal after a stopped source lifts when requests return; hard and other faults wait for the operator | test |
@@ -398,6 +411,6 @@ output report each one.
   check itself and the frame type that only the check creates (FR-001). Switching zone protection
   off is limited to the host (FR-017).
 - **Secrets and personal data** touched: none.
-- **New dependencies**: none planned. `proptest` comes with the venue crate (DMX-12); the
-  compile-fail test uses a doc test (`cargo test --doc`) unless the plan names a reason for a
-  library.
+- **New dependencies**: `allocation-counter` 0.8.1, a dev-dependency of `crates/safety` for the
+  no-allocation test (plan, New dependencies). `proptest` comes with the venue crate (DMX-12); the
+  compile-fail test uses a doc test (`cargo test --doc`).

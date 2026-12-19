@@ -345,12 +345,11 @@ fn aimed(check: &mut SafetyCheck, pan: u16, tilt: u16, now: Millis) -> ((u16, u1
     )
 }
 
-/// FR-009, FR-011 with FR-019: switching zone protection on keeps pan and tilt where the last
-/// frame sent them until the dark value has gone out. With protection off the head followed the
-/// request to a second position; the first frame after the switch must not send it back to the
-/// position from before protection went off while the light is still on.
-#[test]
-fn safety_protection_on_does_not_move_lit_head_to_old_position() {
+/// FR-009, FR-011 with FR-019: switching zone protection on, for `scope`, keeps pan and tilt
+/// where the last frame sent them and sends the dark value. With protection off the head followed
+/// the request to a second position; the first frame after the switch must not send it back to
+/// the position from before protection went off.
+fn protection_on_keeps_last_sent_position(off: Scope, on: Scope) {
     let (_, _, venue) = one_head(vec![aside("aside", Rule::Dark)], SafetySettings::default());
     let mut check = SafetyCheck::new(&venue);
     let first = (dmx(0.0, 540.0), dmx(0.0, 270.0));
@@ -368,9 +367,7 @@ fn safety_protection_on_does_not_move_lit_head_to_old_position() {
     );
     now += FRAME_MS;
 
-    check
-        .set_zone_protection(Scope::Venue, false, Origin::Host)
-        .unwrap();
+    check.set_zone_protection(off, false, Origin::Host).unwrap();
     let mut last = (first, 255);
     for _ in 0..10 {
         last = aimed(&mut check, second.0, second.1, now);
@@ -382,12 +379,20 @@ fn safety_protection_on_does_not_move_lit_head_to_old_position() {
         "lit at the second position with protection off"
     );
 
-    check
-        .set_zone_protection(Scope::Venue, true, Origin::Host)
-        .unwrap();
-    let (sent, dimmer) = aimed(&mut check, second.0, second.1, now);
+    check.set_zone_protection(on, true, Origin::Host).unwrap();
     assert_eq!(
-        sent, second,
-        "pan and tilt stay where the last lit frame put them (dimmer in this frame: {dimmer})"
+        aimed(&mut check, second.0, second.1, now),
+        (second, 0),
+        "pan and tilt stay where the last lit frame put them, and the light goes dark"
     );
+}
+
+#[test]
+fn safety_protection_on_does_not_move_lit_head_to_old_position() {
+    protection_on_keeps_last_sent_position(Scope::Venue, Scope::Venue);
+}
+
+#[test]
+fn safety_fixture_protection_on_does_not_move_lit_head_to_old_position() {
+    protection_on_keeps_last_sent_position(Scope::Fixture(id("head")), Scope::Fixture(id("head")));
 }

@@ -676,7 +676,7 @@ fn check_ranges(channel: u16, ranges: &[NamedRange], reasons: &mut Vec<String>) 
 /// off value, which the limit would forbid (owner, 2026-12-10).
 pub(crate) fn off_value_excluded(channel: u16, min: u16, max: u16, off: u8) -> String {
     format!(
-        "channel {channel}: limit {min} to {max} excludes the off value {off}, which blackout          and a refused program send"
+        "channel {channel}: limit {min} to {max} excludes the off value {off}, which blackout and a refused program send"
     )
 }
 

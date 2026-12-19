@@ -6,7 +6,7 @@ mod common;
 
 use common::*;
 use safety::{Millis, Reason, Request, SafetyCheck, Stage, Trigger};
-use venue::{Rule, Venue};
+use venue::{FixtureLimit, Limit, Rule, Venue};
 
 /// A head at channel 1 whose dimmer is dark at 255, and a PAR at channel 11 dark at 0.
 fn two_fixtures(zones: Vec<venue::Zone>) -> Venue {
@@ -242,4 +242,82 @@ fn safety_venue_change_during_normal_blackout_keeps_unchanged_fixture_held() {
     for channel in 11..=14 {
         assert_eq!(frame.get(channel), Some(0), "new PAR channel {channel}");
     }
+}
+
+/// White PAR at channel 1 in a normal blackout, then the venue changes to `after`; the frame of
+/// the PAR's four slots.
+fn par_frame_after(after: &Venue) -> [u8; 4] {
+    let mut check = SafetyCheck::new(&par_at(1));
+    check.check(&white_par(1), 0);
+    check.blackout(Stage::Normal, Trigger::Operator, 10);
+    check.update_venue(after);
+    let (frame, _) = check.check(&white_par(1), 20);
+    [1, 2, 3, 4].map(|channel| frame.get(channel).unwrap_or(0))
+}
+
+/// FR-020: a fixture that loses its output in the new venue keeps nothing held. A mounting value
+/// that is not a finite number switches the PAR off; profile and address stay the same.
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_without_output() {
+    let lamp = par("par");
+    let mut fixture = placed("lamp", &lamp, 1, (2.0, 0.0, 3.0), (0.0, 180.0, 0.0));
+    fixture.position.x = f64::NAN;
+    let after = venue(vec![lamp], vec![fixture.clone()], Vec::new());
+    assert!(!after.has_output(&fixture.id));
+    assert_eq!(par_frame_after(&after), [0, 0, 0, 0]);
+}
+
+/// FR-020: the same profile identifier with other content counts as another profile (owner,
+/// 2026-12-18). Red and green swap places, so no held value stays.
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_with_changed_profile() {
+    let mut lamp = par("par");
+    let red = lamp.channels[1].function;
+    lamp.channels[1].function = lamp.channels[2].function;
+    lamp.channels[2].function = red;
+    let fixture = placed("lamp", &lamp, 1, (2.0, 0.0, 3.0), (0.0, 180.0, 0.0));
+    let after = venue(vec![lamp], vec![fixture], Vec::new());
+    assert_eq!(par_frame_after(&after), [0, 0, 0, 0]);
+}
+
+/// FR-002 with FR-020: an unchanged fixture keeps its held values within the limits of the new
+/// venue. A fixture limit of 0 to 100 on red brings the held 255 down to 100.
+#[test]
+fn safety_venue_change_during_normal_blackout_keeps_held_values_within_new_limits() {
+    let lamp = par("par");
+    let mut fixture = placed("lamp", &lamp, 1, (2.0, 0.0, 3.0), (0.0, 180.0, 0.0));
+    fixture.limits = vec![FixtureLimit {
+        channel: 2,
+        min: 0,
+        max: 100,
+    }];
+    let after = venue(vec![lamp], vec![fixture.clone()], Vec::new());
+    assert!(after.has_output(&fixture.id));
+    assert_eq!(par_frame_after(&after), [0, 100, 255, 255]);
+}
+
+/// FR-002 with FR-020 and FR-012: a dark value outside its channel limit still goes out; a
+/// blackout and a dark light come before a limit (owner, 2026-12-18). A PAR whose dimmer is
+/// limited to 20 to 255 sends 0 in a normal blackout; a head whose dimmer is dark at 255 and
+/// limited to 0 to 200 sends 255 at start-up, while its position is unknown and a zone protects
+/// it.
+#[test]
+fn safety_dark_value_outside_its_limit_goes_out() {
+    let mut lamp = par("par");
+    lamp.channels[0].limit = Some(Limit { min: 20, max: 255 });
+    let mut head = inverted_dimmer_head("head");
+    head.channels[4].limit = Some(Limit { min: 0, max: 200 });
+    let fixtures = vec![
+        placed("lamp", &lamp, 1, (2.0, 0.0, 3.0), (0.0, 180.0, 0.0)),
+        hanging("head", &head, 11),
+    ];
+    let zones = vec![aside("aside", Rule::Dark)];
+    let mut check = SafetyCheck::new(&venue(vec![lamp, head], fixtures, zones));
+    let mut request = white_par(1);
+    aim_request(&mut request, 11, 30_000, 20_000, 100);
+    let (frame, _) = check.check(&request, 0);
+    assert_eq!(frame.get(1), Some(255), "PAR dimmer lit within its limit");
+    assert_eq!(frame.get(15), Some(255), "head dark at start-up");
+    let frame = *check.blackout(Stage::Normal, Trigger::Operator, 10).slots();
+    assert_eq!(frame[0], 0, "PAR dimmer dark in normal blackout");
 }

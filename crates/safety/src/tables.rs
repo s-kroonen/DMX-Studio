@@ -122,8 +122,9 @@ impl ProgramSlot {
 pub(crate) struct FixtureTable {
     pub id: Id,
     pub name: String,
-    /// The profile the venue names for it.
-    pub profile: Id,
+    /// Its profile as the venue holds it, compared by content across a venue change (owner,
+    /// 2026-12-18); `None` when the profile is missing.
+    pub profile: Option<Profile>,
     /// Its slots; empty when its profile or address is unusable.
     pub slots: Range<usize>,
     pub usage: Use,
@@ -244,7 +245,7 @@ impl Tables {
         let mut table = FixtureTable {
             id: fixture.id.clone(),
             name: fixture.name.clone(),
-            profile: fixture.profile.clone(),
+            profile: profile.cloned(),
             slots,
             usage,
             head,

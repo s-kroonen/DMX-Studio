@@ -263,7 +263,7 @@ mod tests {
         let table = FixtureTable {
             id: Id::new("fx").unwrap(),
             name: "fx".into(),
-            profile: Id::new("profile").unwrap(),
+            profile: None,
             slots: 0..5,
             usage: Use::On,
             head: Some(head),

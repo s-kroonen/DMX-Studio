@@ -7,11 +7,11 @@
 mod common;
 
 use common::*;
-use safety::{Request, SafetyCheck, Stage, Trigger};
+use safety::{Origin, Request, SafetyCheck, Scope, Stage, Trigger};
 use venue::Rule;
 
 #[test]
-fn check_blackout_and_release_allocate_nothing() {
+fn check_blackout_release_and_protection_switch_allocate_nothing() {
     let head = fast_head("head", 180.0, 90.0, 40);
     let slow = moving_head("slow");
     let lamp = par("lamp");
@@ -52,6 +52,12 @@ fn check_blackout_and_release_allocate_nothing() {
             }
             if frame % 200 == 150 {
                 check.release();
+            }
+            if frame % 250 == 50 {
+                let _ = check.set_zone_protection(Scope::Venue, false, Origin::Host);
+            }
+            if frame % 250 == 80 {
+                let _ = check.set_zone_protection(Scope::Venue, true, Origin::Host);
             }
         }
     });

@@ -42,7 +42,7 @@ default wait and the venue's safety settings ([research.md](research.md)).
 | III. Proven | every FR and SC has a test, except FR-026 and SC-004 (review), SC-005 (timing on the venue laptop) and SC-006 (owner review) | pass |
 | IV. Secure by default | every request value is checked at the check; non-finite numbers, unknown fixtures and missing profiles make a fixture dark (FR-004); new venue fields are checked on load | pass |
 | V. Transparent AI use | no watermarks | pass |
-| VI. Small and simple | two crates the ADR already names; no new package; one region model for moving and unknown heads (R-3) | pass |
+| VI. Small and simple | two crates the ADR already names; one new dev-dependency for a test (`allocation-counter`); one region model for moving and unknown heads (R-3) | pass |
 | VII. Physical safety | the check is the one place on the output side; undecided zone tests count as hits; `safety` tests for every rule; the owner reviews every line (SC-006) | pass |
 | VIII. Control surface | no API in this item; `Origin::Remote` cannot switch protection off, ready for the API | pass |
 
@@ -54,6 +54,7 @@ field is optional (R-11).
 1. R-6: without a route (DMX-18) the head stops at the edge on the direct path. Accepted.
 2. R-10: hard blackout sends the dark value on dimmer and shutter channels whose dark value is not
    0, and 0 elsewhere; the supervisor, without profiles, sends 0 everywhere. FR-021 changed to match.
+   Replaced on 2026-12-10: hard blackout sends 0 on every channel, the same as the supervisor.
 3. R-10: a normal blackout from a stopped source lifts when requests return; hard blackout and
    other faults wait for the operator. FR-023 changed to match.
 

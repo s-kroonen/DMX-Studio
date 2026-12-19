@@ -46,7 +46,7 @@ pub struct SafetySettings {
 pub enum BlackoutStage {
     /// Dimmer, shutter and program channels to their off values; the rest held.
     Normal,
-    /// Every channel to 0, dark values other than 0 kept, and the device blackout command.
+    /// Every channel to 0 and the device blackout command.
     #[default]
     Hard,
 }
