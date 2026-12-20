@@ -30,11 +30,23 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Waits for DMX-14.
+- Owner: review the criteria below (branch `feat/DMX-15-live-engine` from `dev` at `956d3cb`).
+- Owner: `scripts/repo-settings apply`, so that the ruleset on `main` and `dev` requires signed
+  commits (`verify` reports `rule missing: required_signatures`).
+- Then `/speckit-specify` for `specs/004-DMX-15-live-engine/`, from the criteria below and the two
+  open questions. DMX-32 (fixture defaults) touches what the engine sends for an undriven
+  fixture: the owner decides whether it joins this spec.
 
 ## Log
 
 - 2026-12-01: drafted; numbered on the owner's request; the criteria wait for owner review.
+- 2026-12-20: DMX-14 merged (PR 14). Checks on `dev` at `956d3cb`: `scripts/check all` passes
+  (310 tests, 152 tagged `safety`; sast and canary skipped, DMX-38); `scripts/check
+  standard-version` passes (v0.4.1); `scripts/repo-settings verify` fails on the missing
+  `required_signatures` rule, while GitHub verifies the signatures of `956d3cb`, `15e13d2` and
+  `bd6a521`. In `TODO.md` on the owner's request: DMX-14 `done`, DMX-15 `doing`, the open items
+  numbered DMX-27 to DMX-44, and `docs/items/draft-standard-gaps.md` renamed to
+  `docs/items/DMX-27.md`.
 
 ## Issue
 

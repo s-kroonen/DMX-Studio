@@ -83,12 +83,10 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- Owner: `scripts/check all`, the commit and the push. The PR has the label `test-change` and
-  its body is this record from "Issue" down with the four quality reviews; then the merge.
-- Owner: the times of the perf row in `TODO.md` (first review F10).
-- Owner: `scripts/update-rules` vendors the opengrep rule sets, so that sast and canary run in
-  `scripts/check all`.
-- SC-005 optimisation: its own `TODO.md` item, after a test on real lights (Choices, 2026-12-10).
+- None: merged in PR 14. Open work continues in its own items: DMX-31 (SC-005 check time),
+  DMX-32 (fixture defaults), DMX-33 (`compile_fail` examples), DMX-34 (`ARCH_CMD`), DMX-35
+  (`scripts/check proof`), DMX-36 (fixture without a dimmer or shutter), DMX-37 (the rules on
+  real lights) and DMX-38 (sast and canary locally).
 
 ## Log
 
@@ -173,6 +171,8 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
   `6bb2353` are the owner's.
 - 2026-12-20: owner review of the safety code of `bd6a521` (`renew_normal_blackout` and
   `zone_rules` in `check.rs`), line by line; DMX-26 set to `done` in `TODO.md`.
+- 2026-12-20: merged into `dev` (PR 14, `956d3cb`); `scripts/check all` passes on `dev`. The
+  follow-up items numbered DMX-31 to DMX-38; DMX-14 set to `done` in `TODO.md`.
 
 ## Issue
 
