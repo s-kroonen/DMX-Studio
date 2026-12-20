@@ -5,7 +5,7 @@
 mod common;
 
 use common::*;
-use safety::{Millis, Reason, Request, SafetyCheck, Stage, Trigger};
+use safety::{Millis, Origin, Reason, Request, SafetyCheck, Scope, Stage, Trigger};
 use venue::{FixtureLimit, Limit, Rule, SafetySettings, Venue};
 
 /// A head at channel 1 whose dimmer is dark at 255, and a PAR at channel 11 dark at 0.
@@ -378,6 +378,56 @@ fn safety_venue_change_during_normal_blackout_zeroes_fixture_when_protection_goe
     let before = par_venue((2.0, 0.0, 3.0), zones(), true);
     let after = par_venue((2.0, 0.0, 3.0), zones(), false);
     assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// The PAR venue of `par_venue` with the fixture's own zone protection set, venue protection on
+/// and a keep-out wall.
+fn par_venue_fixture_protection(protection: bool) -> Venue {
+    let lamp = par("par");
+    let mut fixture = placed("lamp", &lamp, 1, (2.0, 0.0, 3.0), (0.0, 180.0, 0.0));
+    fixture.zone_protection = protection;
+    venue(
+        vec![lamp],
+        vec![fixture],
+        vec![aside("wall", Rule::KeepOut)],
+    )
+}
+
+/// FR-020 with FR-017: the fixture's own zone protection switched on by the new venue makes zone
+/// rules apply that did not apply before, so it keeps nothing held (owner, 2026-12-19).
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_when_its_protection_comes_on() {
+    let before = par_venue_fixture_protection(false);
+    let after = par_venue_fixture_protection(true);
+    assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// FR-020 with FR-017: the fixture's own zone protection switched off by the new venue changes the
+/// zone rules that act on it, so it keeps nothing held (owner, 2026-12-19).
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_when_its_protection_goes_off() {
+    let before = par_venue_fixture_protection(true);
+    let after = par_venue_fixture_protection(false);
+    assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// FR-020 with FR-017: the comparison takes the zone protection in force, not the stored one. The
+/// host switches venue protection off during the blackout; the reloaded venue, the same as
+/// before, stores it on, so zone rules apply again and the PAR keeps nothing held.
+#[test]
+fn safety_venue_change_during_normal_blackout_compares_protection_switched_at_the_host() {
+    let zones = || vec![aside("wall", Rule::KeepOut)];
+    let before = par_venue((2.0, 0.0, 3.0), zones(), true);
+    let mut check = SafetyCheck::new(&before);
+    check.check(&white_par(1), 0);
+    check.blackout(Stage::Normal, Trigger::Operator, 10);
+    check
+        .set_zone_protection(Scope::Venue, false, Origin::Host)
+        .unwrap();
+    check.update_venue(&par_venue((2.0, 0.0, 3.0), zones(), true));
+    let (frame, _) = check.check(&white_par(1), 20);
+    let slots = [1, 2, 3, 4].map(|channel| frame.get(channel).unwrap_or(0));
+    assert_eq!(slots, [0, 0, 0, 0]);
 }
 
 /// FR-020: the same zones, rules, mounting and protection keep the held values; the comparison

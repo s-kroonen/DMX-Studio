@@ -8,8 +8,9 @@ output code. A simulated output makes the app usable without an interface.
 ## Scope
 
 - In: `crates/safety` (limits, no-go zones), the output trait and simulator in `crates/output`, blackout.
-  `ARCH_CMD` narrowed to the layout of ADR 0003: only `crates/output` depends on `serial2`, only
-  `apps/output` and `apps/supervisor` link `crates/output`, and `apps/studio` does not.
+  `ARCH_CMD` narrowed to the crates of ADR 0003 that exist: only `crates/output` depends on
+  `serial2` and on `crates/safety`, and no crate depends on `crates/output` yet. Allowing
+  `apps/output` and `apps/supervisor` to link it is a `TODO.md` item, before either app exists.
 - Out: the route around a keep-out zone (DMX-18; until it exists the head stops before the zone), DMX4ALL driver, latency timer (DMX-10), supervisor and port ownership (DMX-11).
 
 ## Research
@@ -66,6 +67,9 @@ output code. A simulated output makes the app usable without an interface.
 | 2026-12-18 | A changed value without a recorded reason keeps the fallback reason "outside range" in the report | first review F8 | owner |
 | 2026-12-18 | The `compile_fail` examples stay; rustdoc checks their error codes only on nightly. Looked at again when it matters | first review F4; `ARCH_CMD` guards the crate graph | owner |
 | 2026-12-18 | `set_zone_protection` allocates nothing, like `release` | a switch happens during a show (second review N3) | owner |
+| 2026-12-20 | Zone protection switched on during a latched normal blackout keeps the held frame until the release, and a fixture without a dimmer or shutter keeps 0 as its safe state within this item: a known gap. What a blackout or a safety rule does to a moving head without a dimmer (0 on pan and tilt can aim it somewhere worse) and a virtual intensity that drops the colour channels are a new item, decided after a test on real lights | 0 on pan and tilt is not always the safe aim for a lit head; real hardware shows which reaction holds (fourth review, finding 3) | owner |
+| 2026-12-20 | Every safety rule of this item gets a test on real lights, as its own item | the simulator proves logic only | owner |
+| 2026-12-20 | `.run/build-debug.run.xml` stays in this PR | RustRover adds the dev build profile when the run configuration is saved | owner |
 | 2026-12-19 | A venue change during a normal blackout also compares the mounting and the zone rules that act on a fixture: the shape and rule of each zone in venue order, none while zone protection is off; any change, zone protection switched on or off included, gives 0 on its slots. A zone's id and name are left out | a fixture without a dimmer or shutter stays lit in a normal blackout, and its held pan and tilt could aim the beam into a new or moved zone (third review, finding 2) | owner |
 
 ## Spec
@@ -79,15 +83,9 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
 
 ## Next
 
-- Owner: line-by-line review of the safety code changed for the third review
-  (`renew_normal_blackout` and `zone_rules` in `check.rs`), then `scripts/check all`, the commit
-  and the push; the PR gets the label `test-change`.
-- `/quality-review` a fourth time on the pushed branch; its answer goes into the PR text.
-- Follow-ups outside this item, as `TODO.md` items: `ARCH_CMD` allows `apps/output` and
-  `apps/supervisor` to link `crates/output` (third review, finding 6), and `scripts/check proof`
-  reads Proof cells with an apostrophe whole, a dev-standard fix (finding 7).
-- Owner: `TODO.md`, DMX-26 to `done` (it is merged on `dev`) and the times of the perf row (first
-  review F10).
+- Owner: `scripts/check all`, the commit and the push. The PR has the label `test-change` and
+  its body is this record from "Issue" down with the four quality reviews; then the merge.
+- Owner: the times of the perf row in `TODO.md` (first review F10).
 - Owner: `scripts/update-rules` vendors the opengrep rule sets, so that sast and canary run in
   `scripts/check all`.
 - SC-005 optimisation: its own `TODO.md` item, after a test on real lights (Choices, 2026-12-10).
@@ -156,7 +154,8 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
   fails its own test. The check "output in the old venue" has no test that can fail: a fixture
   without output sends only 0 and its dark values, the same in both cases; it matters once a
   fixture can be switched off on purpose. F6, F7, F9 and F11 fixed, F5 a known gap.
-- 2026-12-19: owner review of the safety code of `1875474`, line by line.
+- 2026-12-19: owner review of the safety code of `1875474`, line by line; `bd6a521` committed
+  and pushed with the answers to the third review.
 - 2026-12-19: third `/quality-review`: needs a person's decision. Every earlier finding fixed,
   accepted or a known gap, except F10 (owner). Finding 2: the FR-020 rule did not compare the
   mounting or the zones, so a fixture without a dimmer or shutter, lit in a normal blackout,
@@ -164,6 +163,16 @@ five stories, FR-001 to FR-026, SC-001 to SC-006, written from the criteria belo
   (Choices). Seven tests tagged `safety`; six fail before the fix, the seventh proves the same
   zones keep the held values. The allocation test asserts each protection switch; the FR-003
   proof row, the test count and the order of the Choices are brought up to date.
+- 2026-12-20: fourth `/quality-review` at `bd6a521`: needs a person's decision. The protection
+  terms of the FR-020 comparison had a test for the venue's protection only: dropping the
+  fixture's own protection in either venue, or comparing the stored protection in place of the
+  one switched at the host, left every test passing (mutation run). Three tests tagged `safety`
+  close it. Zone protection switched on during a latched normal blackout keeps a fixture without
+  a dimmer or shutter lit at its held aim; owner chose a known gap and a new item, with what a
+  blackout does to such a head (Choices). The `.run` file and the `draft-standard-gaps.md` row of
+  `6bb2353` are the owner's.
+- 2026-12-20: owner review of the safety code of `bd6a521` (`renew_normal_blackout` and
+  `zone_rules` in `check.rs`), line by line; DMX-26 set to `done` in `TODO.md`.
 
 ## Issue
 
@@ -199,14 +208,15 @@ output side, and a fault ends in blackout.
 - [x] An unknown position, an invalid number or a missing profile counts as unsafe, and a slot without a fixture stays 0 — verified by: tests tagged `safety` (`safety_start_up_is_dark_until_travel_time`, `safety_mounting_value_not_finite_is_dark`, `safety_missing_profile_is_dark`, `safety_slot_without_fixture_stays_zero`)
 - [x] A failed output or a stopped source leads to blackout within 1 s on the simulator (ASR-4) — verified by: test tagged `safety` (`safety_new_venue_output_failure_reaches_hard_blackout_within_1s`, `safety_stopped_source_reaches_venue_stage_within_1s`, `safety_disconnect_reaches_blackout_after_reconnect_first`)
 - [x] Normal blackout sets dimmer, shutter and program channels to their off value; hard blackout sets every channel to 0 and sends the device blackout command — verified by: tests tagged `safety` on the simulator (`safety_normal_blackout_sets_dark_and_program_off_values`, `safety_hard_blackout_is_zero_on_every_channel`, `safety_hard_blackout_sends_device_command_after_frame`, `safety_no_lit_value_during_blackout`)
-- [x] A venue change during a normal blackout lights nothing: an unchanged fixture keeps its held values, every other slot is 0 — verified by: tests tagged `safety` (`safety_venue_change_during_normal_blackout_keeps_new_dimmer_dark`, `safety_venue_change_during_normal_blackout_zeroes_slots_without_fixture`, `safety_venue_change_during_normal_blackout_keeps_unchanged_fixture_held`, `safety_venue_change_during_normal_blackout_zeroes_fixture_without_output`, `safety_venue_change_during_normal_blackout_zeroes_fixture_with_changed_profile`, `safety_venue_change_during_normal_blackout_keeps_held_values_within_new_limits`, `safety_venue_change_during_normal_blackout_zeroes_moved_fixture`, `safety_venue_change_during_normal_blackout_zeroes_fixture_with_new_zone`, `safety_venue_change_during_normal_blackout_zeroes_fixture_with_moved_zone`, `safety_venue_change_during_normal_blackout_zeroes_fixture_with_changed_zone_rule`, `safety_venue_change_during_normal_blackout_zeroes_fixture_when_protection_comes_on`, `safety_venue_change_during_normal_blackout_zeroes_fixture_when_protection_goes_off`, `safety_venue_change_during_normal_blackout_keeps_fixture_with_same_zones`)
+- [x] A venue change during a normal blackout lights nothing: an unchanged fixture keeps its held values, every other slot is 0 — verified by: tests tagged `safety` (`safety_venue_change_during_normal_blackout_keeps_new_dimmer_dark`, `safety_venue_change_during_normal_blackout_zeroes_slots_without_fixture`, `safety_venue_change_during_normal_blackout_keeps_unchanged_fixture_held`, `safety_venue_change_during_normal_blackout_zeroes_fixture_without_output`, `safety_venue_change_during_normal_blackout_zeroes_fixture_with_changed_profile`, `safety_venue_change_during_normal_blackout_keeps_held_values_within_new_limits`, `safety_venue_change_during_normal_blackout_zeroes_moved_fixture`, `safety_venue_change_during_normal_blackout_zeroes_fixture_with_new_zone`, `safety_venue_change_during_normal_blackout_zeroes_fixture_with_moved_zone`, `safety_venue_change_during_normal_blackout_zeroes_fixture_with_changed_zone_rule`, `safety_venue_change_during_normal_blackout_zeroes_fixture_when_protection_comes_on`, `safety_venue_change_during_normal_blackout_zeroes_fixture_when_protection_goes_off`, `safety_venue_change_during_normal_blackout_keeps_fixture_with_same_zones`, `safety_venue_change_during_normal_blackout_zeroes_fixture_when_its_protection_comes_on`, `safety_venue_change_during_normal_blackout_zeroes_fixture_when_its_protection_goes_off`, `safety_venue_change_during_normal_blackout_compares_protection_switched_at_the_host`)
 - [x] A fault uses the venue's blackout stage, hard by default — verified by: test tagged `safety` (`safety_new_venue_uses_hard_blackout_on_a_fault`, `safety_new_venue_output_failure_reaches_hard_blackout_within_1s`)
 - [x] A target inside a keep-out zone stops at the closest allowed edge, with the reason — verified by: test tagged `safety` (`safety_target_in_keep_out_stops_at_edge_on_direct_path`, `safety_target_behind_keep_out_stops_at_edge`)
 - [x] A head with an unknown position stays dark until it has surely arrived; without a profile speed the fixture's default wait applies — verified by: test tagged `safety` (`safety_start_up_is_dark_until_travel_time`, `safety_without_motion_uses_fixture_default_wait`, `safety_reset_value_makes_position_unknown`, and the start-up assertion of both zone properties)
 - [x] The simulator shows sent frames and can be slow, fail and disconnect — verified by: unit tests (`frames_and_device_commands_come_back_in_order_with_their_times`, `slow_mode_stamps_records_later`, `fail_and_disconnected_return_errors_and_record_nothing`)
 - [x] The owner reviews the safety code line by line — verified by: owner review, confirmed on
-  2026-12-10 for the code of `d051d84`, on 2026-12-17 for the changes after it (Log, 2026-12-10)
-  on 2026-12-18 for the fixes of F1 and F2, and on 2026-12-19 for the code of `1875474`
+  2026-12-10 for the code of `d051d84` (Log, 2026-12-10), on 2026-12-17 for the changes after it,
+  on 2026-12-18 for the fixes of F1 and F2, on 2026-12-19 for the code of `1875474`, and on
+  2026-12-20 for the code of `bd6a521`
 
 ## How it was verified
 
@@ -221,12 +231,17 @@ output side, and a fault ends in blackout.
 - Answers to the third review (2026-12-19, scratch copy of the branch at `1875474`):
   `cargo test --workspace` 307 passed, 0 failed; clippy clean; mutation run on `check.rs`:
   dropping the mounting check, the zone-rule check, the zone shape or the zone rule, or ignoring
-  zone protection in the old or the new venue, each fails a named test
+  the venue's zone protection in the old or the new venue, each fails a named test
+- Answers to the fourth review (2026-12-20, scratch copy of the branch at `bd6a521`):
+  `cargo test --workspace` 310 passed, 0 failed; clippy clean; mutation run on `check.rs`:
+  dropping the fixture's own protection in the old or the new venue, dropping the venue's
+  protection in either, or comparing the stored protection in place of the one in force, each
+  fails a named test
 - Architecture: the `ARCH_CMD` of research R-13 in `project.config` passes; a probe crate that
   depends on `output`, and one that depends on `safety` alone, each make it fail
 - Quickstart on Windows 11 (T040, development PC): every row passes except the timing row
   (SC-005)
-- Tests: 307 in the workspace, 150 of them tagged `safety` (2026-12-19); the two zone properties and the limit property run 10,000 cases each in the test and safety
+- Tests: 310 in the workspace, 153 of them tagged `safety` (2026-12-20); the two zone properties and the limit property run 10,000 cases each in the test and safety
   stages
 - Coverage: 96.0% of all lines, changed lines over the 80% minimum; the coverage build runs the
   property tests with 256 cases (owner, 2026-12-09). On the venue laptop (2026-12-17) with
@@ -304,6 +319,12 @@ output side, and a fault ends in blackout.
     (E0451, E0599) only on nightly, so on stable any compile error passes; E0599 proves only that
     `from_slots` does not exist (owner, 2026-12-18: accepted, looked at again when it matters).
   - The FR-020 condition "output in the old venue" has no test that can fail (Log, 2026-12-18).
+  - Zone protection switched on during a latched normal blackout changes only the head state:
+    the held frame stays until the release, so a fixture without a dimmer or shutter stays lit
+    at its held aim. A venue change with the same effect gives 0 (owner, 2026-12-20: a new item).
+  - The venue-change tests use a PAR with a dimmer; no test shows a lit fixture without a dimmer
+    or shutter across a venue change. Its safe state is part of the new item.
+  - No safety rule has been tried on real lights; that test is its own item.
 
 ## PRs labelled `agent`
 
