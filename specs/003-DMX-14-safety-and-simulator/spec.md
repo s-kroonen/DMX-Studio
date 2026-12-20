@@ -200,6 +200,10 @@ output report each one.
   light it, so only an unchanged fixture keeps its held values and every other slot is 0 (FR-020;
   owner, 2026-12-17). A profile edited under the same identifier counts as another profile
   (owner, 2026-12-18).
+- A fixture moved or a zone added, moved or changed during a normal blackout: a fixture without
+  a dimmer or shutter stays lit, and its held pan and tilt could aim the beam into a zone, so a
+  change of its mounting or of the zone rules that act on it gives 0 on its slots (FR-020; owner,
+  2026-12-19). Zone protection switched on or off by the venue changes those rules too.
 - A dark value outside its channel limit (a dimmer limited to 20 to 255 with dark value 0): the
   dark value goes out; a blackout and a dark light come before a limit (FR-002; owner,
   2026-12-18).
@@ -276,9 +280,11 @@ output report each one.
   the head moves only after the dark value has acted (FR-009, FR-011).
 - **FR-020**: Normal blackout MUST set the dimmer, the shutter and the program channels of every
   fixture to their off values. A venue change during a normal blackout MUST keep the held value
-  of a slot only where the same fixture, with a profile of the same content, the same address and
-  output in both venues, owns it, within the new channel limits; every other slot MUST be 0, and the off
-  values of the new venue apply (owner, 2026-12-17).
+  of a slot only where the same fixture, with a profile of the same content, the same address,
+  the same mounting, the same zone rules and output in both venues, owns it, within the new
+  channel limits; every other slot MUST be 0, and the off values of the new venue apply (owner,
+  2026-12-17 and 2026-12-19). The zone rules are the shape and rule of each zone that acts on the
+  fixture, in venue order: none while zone protection is off for the venue or the fixture.
 - **FR-021**: Hard blackout MUST set every channel of the universe to 0 and MUST send the device
   blackout command, the same as the supervisor, which holds no profiles (ADR 0003; owner,
   2026-12-10). Dark values that differ from 0 belong to the normal blackout.
@@ -369,7 +375,7 @@ output report each one.
 |----|------------------|-------------------------------|
 | FR-001 | compile-fail test: a frame built outside the check does not compile; `ARCH_CMD` | test |
 | FR-002 | property test tagged `safety`: random values stay within the profile and fixture limits; a fixture limit wider than the profile limit is an error and the fixture has no output; a dark value outside its limit goes out in a normal blackout and at an unknown position | test |
-| FR-003 | test tagged `safety`: a switched-off fixture gets its dark values for any request | test |
+| FR-003 | test tagged `safety`: a switched-off fixture gets its dark values and 0 on its other channels for any request | test |
 | FR-004 | tests tagged `safety`: unknown position, a mounting value that is not a finite number and a missing profile give a dark fixture and the reason; a slot without a fixture stays 0 and is reported | test |
 | FR-005 | property test tagged `safety`: dark zones on simulated heads with lag | test |
 | FR-006 | property test tagged `safety`: keep-out zones, lit and dark | test |
@@ -386,7 +392,7 @@ output report each one.
 | FR-017 | tests tagged `safety`: protection on by default for the venue and each fixture, off only from the host, no zone rule with it off, limits and blackout active with it off; warning test for each one switched off | test |
 | FR-018 | test tagged `safety`: a program starts without zones or with protection off for the venue or the fixture, and is refused otherwise | test |
 | FR-019 | test tagged `safety`: protection on or a new zone stops programs; lights stay dark until the position is certain; protection on does not move a lit head back to its position from before protection went off | test |
-| FR-020 | test tagged `safety`: normal blackout sets dimmer, shutter and program channels to their off values; a venue change during a normal blackout keeps held values only for an unchanged fixture and sends 0 on every other slot: a re-patched fixture, a fixture without output, a profile with other content; held values come back within the new limits | test |
+| FR-020 | test tagged `safety`: normal blackout sets dimmer, shutter and program channels to their off values; a venue change during a normal blackout keeps held values only for an unchanged fixture and sends 0 on every other slot: a re-patched fixture, a fixture without output, a profile with other content, a moved fixture, a zone added, moved or with another rule, zone protection switched on or off; the same zones keep the held values; held values come back within the new limits | test |
 | FR-021 | test tagged `safety`: hard blackout gives 0 on every slot, a dimmer whose dark value is 255 included, then the device blackout command | test |
 | FR-022 | test tagged `safety`: each fault reaches the venue's stage within 1 s; hard on a new venue | test |
 | FR-023 | tests tagged `safety`: no lit value during blackout until it is released; normal after a stopped source lifts when requests return; hard and other faults wait for the operator | test |

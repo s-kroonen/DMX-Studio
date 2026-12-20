@@ -6,7 +6,7 @@ mod common;
 
 use common::*;
 use safety::{Millis, Reason, Request, SafetyCheck, Stage, Trigger};
-use venue::{FixtureLimit, Limit, Rule, Venue};
+use venue::{FixtureLimit, Limit, Rule, SafetySettings, Venue};
 
 /// A head at channel 1 whose dimmer is dark at 255, and a PAR at channel 11 dark at 0.
 fn two_fixtures(zones: Vec<venue::Zone>) -> Venue {
@@ -247,7 +247,13 @@ fn safety_venue_change_during_normal_blackout_keeps_unchanged_fixture_held() {
 /// White PAR at channel 1 in a normal blackout, then the venue changes to `after`; the frame of
 /// the PAR's four slots.
 fn par_frame_after(after: &Venue) -> [u8; 4] {
-    let mut check = SafetyCheck::new(&par_at(1));
+    par_frame_across(&par_at(1), after)
+}
+
+/// White PAR at channel 1 of `before` in a normal blackout, then the venue changes to `after`;
+/// the frame of the PAR's four slots.
+fn par_frame_across(before: &Venue, after: &Venue) -> [u8; 4] {
+    let mut check = SafetyCheck::new(before);
     check.check(&white_par(1), 0);
     check.blackout(Stage::Normal, Trigger::Operator, 10);
     check.update_venue(after);
@@ -294,6 +300,94 @@ fn safety_venue_change_during_normal_blackout_keeps_held_values_within_new_limit
     let after = venue(vec![lamp], vec![fixture.clone()], Vec::new());
     assert!(after.has_output(&fixture.id));
     assert_eq!(par_frame_after(&after), [0, 100, 255, 255]);
+}
+
+/// The PAR at channel 1, mounted at `position`, with `zones` and the venue's zone protection.
+fn par_venue(position: (f64, f64, f64), zones: Vec<venue::Zone>, protection: bool) -> Venue {
+    let lamp = par("par");
+    let fixture = placed("lamp", &lamp, 1, position, (0.0, 180.0, 0.0));
+    let safety = SafetySettings {
+        zone_protection: protection,
+        ..SafetySettings::default()
+    };
+    venue_with(vec![lamp], vec![fixture], zones, safety)
+}
+
+/// FR-020: a fixture mounted elsewhere in the new venue keeps nothing held; its held values
+/// could aim the beam somewhere else (owner, 2026-12-19). The PAR moves from (2, 0, 3) to
+/// (-2, 0, 3); profile and address stay the same.
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_moved_fixture() {
+    let before = par_venue((2.0, 0.0, 3.0), Vec::new(), true);
+    let after = par_venue((-2.0, 0.0, 3.0), Vec::new(), true);
+    assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// FR-020: a fixture with a zone rule the old venue did not have keeps nothing held (owner,
+/// 2026-12-19). The new venue adds a keep-out zone.
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_with_new_zone() {
+    let before = par_venue((2.0, 0.0, 3.0), Vec::new(), true);
+    let after = par_venue((2.0, 0.0, 3.0), vec![aside("wall", Rule::KeepOut)], true);
+    assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// FR-020: a zone with the same id and rule but another shape counts as a changed zone rule
+/// (owner, 2026-12-19).
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_with_moved_zone() {
+    let zone = |min, max| vec![box_zone("wall", min, max, Rule::KeepOut)];
+    let before = par_venue(
+        (2.0, 0.0, 3.0),
+        zone((4.0, -0.5, 0.0), (5.0, 0.5, 1.0)),
+        true,
+    );
+    let after = par_venue(
+        (2.0, 0.0, 3.0),
+        zone((1.5, -0.5, 0.0), (2.5, 0.5, 1.0)),
+        true,
+    );
+    assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// FR-020 with FR-017: zone protection switched on by the new venue makes zone rules apply that
+/// did not apply before, so the fixture keeps nothing held (owner, 2026-12-19).
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_when_protection_comes_on() {
+    let zones = || vec![aside("wall", Rule::KeepOut)];
+    let before = par_venue((2.0, 0.0, 3.0), zones(), false);
+    let after = par_venue((2.0, 0.0, 3.0), zones(), true);
+    assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// FR-020: a zone with the same id and shape but another rule counts as a changed zone rule
+/// (owner, 2026-12-19). The wall turns from keep out into dark.
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_with_changed_zone_rule() {
+    let before = par_venue((2.0, 0.0, 3.0), vec![aside("wall", Rule::KeepOut)], true);
+    let after = par_venue((2.0, 0.0, 3.0), vec![aside("wall", Rule::Dark)], true);
+    assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// FR-020 with FR-017: zone protection switched off by the new venue changes the zone rules that
+/// act on the fixture too, so it keeps nothing held: every change of those rules counts, in either
+/// direction (owner, 2026-12-19).
+#[test]
+fn safety_venue_change_during_normal_blackout_zeroes_fixture_when_protection_goes_off() {
+    let zones = || vec![aside("wall", Rule::KeepOut)];
+    let before = par_venue((2.0, 0.0, 3.0), zones(), true);
+    let after = par_venue((2.0, 0.0, 3.0), zones(), false);
+    assert_eq!(par_frame_across(&before, &after), [0, 0, 0, 0]);
+}
+
+/// FR-020: the same zones, rules, mounting and protection keep the held values; the comparison
+/// does not throw away a blackout for nothing.
+#[test]
+fn safety_venue_change_during_normal_blackout_keeps_fixture_with_same_zones() {
+    let zones = || vec![aside("wall", Rule::KeepOut)];
+    let before = par_venue((2.0, 0.0, 3.0), zones(), true);
+    let after = par_venue((2.0, 0.0, 3.0), zones(), true);
+    assert_eq!(par_frame_across(&before, &after), [0, 255, 255, 255]);
 }
 
 /// FR-002 with FR-020 and FR-012: a dark value outside its channel limit still goes out; a

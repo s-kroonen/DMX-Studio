@@ -54,10 +54,12 @@ fn check_blackout_release_and_protection_switch_allocate_nothing() {
                 check.release();
             }
             if frame % 250 == 50 {
-                let _ = check.set_zone_protection(Scope::Venue, false, Origin::Host);
+                let switched = check.set_zone_protection(Scope::Venue, false, Origin::Host);
+                assert!(switched.is_ok(), "protection off refused");
             }
             if frame % 250 == 80 {
-                let _ = check.set_zone_protection(Scope::Venue, true, Origin::Host);
+                let switched = check.set_zone_protection(Scope::Venue, true, Origin::Host);
+                assert!(switched.is_ok(), "protection on refused");
             }
         }
     });

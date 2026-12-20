@@ -8,7 +8,7 @@ use crate::blackout::{Latch, Stage, Trigger};
 use crate::frame::{CheckedFrame, Millis, Request, SLOTS};
 use crate::head::HeadState;
 use crate::report::{Cause, Entry, Reason, Report};
-use crate::tables::{FixtureTable, Tables, Use, ZoneTable};
+use crate::tables::{FixtureTable, Rule, Tables, Use, ZoneTable};
 
 /// Where a person or a program asks from (FR-017).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -241,20 +241,29 @@ impl SafetyCheck {
     }
 
     /// A normal blackout across a venue change (FR-004, FR-020): a slot keeps its held value only
-    /// where the same fixture, with a profile of the same content, the same address and output in
-    /// both venues, owns it, within the new channel limits; every other slot is 0 (owner,
-    /// 2026-12-17 and 2026-12-18).
+    /// where the same fixture, with a profile of the same content, the same address, the same
+    /// mounting, the same zone rules and output in both venues, owns it, within the new channel
+    /// limits; every other slot is 0 (owner, 2026-12-17, 2026-12-18 and 2026-12-19).
     /// Then the dark and program-off values of every fixture of the new venue.
     fn renew_normal_blackout(&mut self, old: &Tables) {
         let held = *self.frame.slots();
         let mut slots = [0; SLOTS];
+        let protected_before = |index: usize| {
+            self.venue_protection && self.fixture_protection.get(index).copied().unwrap_or(true)
+        };
         for table in &self.tables.fixtures {
+            let zones_now = || {
+                let protected = self.tables.protection && table.protection;
+                zone_rules(&self.tables, table, protected)
+            };
             let same = table.usage == Use::On
-                && old.fixtures.iter().any(|before| {
+                && old.fixtures.iter().enumerate().any(|(index, before)| {
                     before.usage == Use::On
                         && before.id == table.id
                         && before.profile == table.profile
                         && before.slots == table.slots
+                        && before.head == table.head
+                        && zone_rules(old, before, protected_before(index)).eq(zones_now())
                 });
             if same {
                 for slot in table.slots.clone() {
@@ -530,4 +539,20 @@ impl SafetyCheck {
             Reason::Blackout(Stage::Hard) => format!("{fixture}: hard blackout"),
         }
     }
+}
+
+/// The zones that act on a fixture, as shape and rule in venue order: none while zone protection
+/// is off for the venue or the fixture (FR-017). Compared across a venue change (FR-020); a zone's
+/// id and name do not change where a beam may go, so they are left out.
+fn zone_rules<'a>(
+    tables: &'a Tables,
+    table: &'a FixtureTable,
+    protected: bool,
+) -> impl Iterator<Item = (&'a venue::Shape, Rule)> {
+    tables
+        .zones
+        .iter()
+        .zip(&table.rules)
+        .filter(move |(_, rule)| protected && **rule != Rule::default())
+        .map(|(zone, rule)| (&zone.shape, *rule))
 }
