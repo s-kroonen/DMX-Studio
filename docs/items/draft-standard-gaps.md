@@ -22,6 +22,7 @@ fixes them and the workarounds in this project can go.
 | The Rust profile's `TEST_CMD` skips doc tests (`--all-targets`), so a `compile_fail` test never runs | DMX-5, planted broken doc test | `TEST_CMD` in `project.config` adds `cargo test --doc` | new |
 | The Rust profile's `FORMAT_FILE_CMD` fixes edition 2021 | `check.config` | `FORMAT_FILE_CMD` with edition 2024 | new |
 | The git policy hook reads `--branch` of `git clone` and `gh` as creating a branch, and blocks reads | DMX-5 | read through `gh api` or by commit | close to issue 4 |
+| An agent may not open the branch for an ai-assist item, though it never commits there; work lands on the checked-out branch | DMX-12 and DMX-23, 2026-12-07 | a person opens `feat/` and `chore/` branches | [issue 36](https://github.com/s-kroonen/dev-standard/issues/36); related to issue 24 |
 
 ## Choices
 
