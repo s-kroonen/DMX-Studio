@@ -6,8 +6,10 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Scope
 
-- In: `crates/engine`: selection, live values, groups, edit and show mode, update loop on the simulator.
-- Out: cues, effects, sound.
+- In: `crates/engine`: selection, live values, priority layers, groups, edit and show mode, update
+  loop; `apps/output`: the output process with the safety check and the simulator, the local link
+  to the host; integration tests of both processes.
+- Out: cues, programs, effects, sound; the DMX4ALL driver, the supervisor, fixture defaults (DMX-32).
 
 ## Research
 
@@ -18,24 +20,26 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | Date | Choice | Reason | Decided by |
 |---|---|---|---|
 | 2026-12-01 | Movement in small steps is an option, off by default | steps can slow or roughen movement on a slow interface | owner |
+| 2026-12-20 | Per channel the highest priority layer wins; within a layer the last change wins | cues and programs come later and need a priority over live control or under it | owner |
+| 2026-12-20 | A channel no layer sets holds its profile default; fixture defaults stay DMX-32 | smallest change, venue format unchanged | owner |
+| 2026-12-20 | The output process (`apps/output`) and its link to the host are part of this item | integration tests prove the engine and the safety check together | owner |
 
 ## Spec
 
-`specs/<nnn>-live-engine/`, written with `/speckit-specify` before the code. The criteria below are its input.
+`specs/004-DMX-15-live-engine/`, written with `/speckit-specify` before the code. The criteria below are its input.
 
 ## Open questions
 
 - ASR-1 jitter limit and ASR-7 CPU budget have no number yet; this item measures both.
-- When a group and a fixture set the same channel, does the last change win?
+- The order of the layers of cues and programs: decided with those items.
 
 ## Next
 
 - Owner: review the criteria below (branch `feat/DMX-15-live-engine` from `dev` at `956d3cb`).
 - Owner: `scripts/repo-settings apply`, so that the ruleset on `main` and `dev` requires signed
   commits (`verify` reports `rule missing: required_signatures`).
-- Then `/speckit-specify` for `specs/004-DMX-15-live-engine/`, from the criteria below and the two
-  open questions. DMX-32 (fixture defaults) touches what the engine sends for an undriven
-  fixture: the owner decides whether it joins this spec.
+- Owner: the `ARCH_CMD` change of DMX-34 before the first code of `apps/output`.
+- `/speckit-plan` for `specs/004-DMX-15-live-engine/` (or `/speckit-clarify` first).
 
 ## Log
 
@@ -47,6 +51,10 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   `bd6a521`. In `TODO.md` on the owner's request: DMX-14 `done`, DMX-15 `doing`, the open items
   numbered DMX-27 to DMX-44, and `docs/items/draft-standard-gaps.md` renamed to
   `docs/items/DMX-27.md`.
+- 2026-12-20: spec drafted in `specs/004-DMX-15-live-engine/` (FR-001 to FR-019, SC-001 to
+  SC-007); three questions wait for the owner.
+- 2026-12-20: owner answered the three questions (Choices); the output process and the
+  integration tests joined the item (FR-020 to FR-024, user story 6).
 
 ## Issue
 
@@ -64,6 +72,9 @@ Closes: DMX-15
 - [ ] 44 Hz with 512 changing channels gives 0 overruns over 30 s on the simulator — verified by: benchmark on Fedora and Windows
 - [ ] The loop allocates nothing per frame — verified by: test with a counting allocator
 - [ ] Show mode refuses setup changes in the engine — verified by: unit test
+- [ ] A higher priority layer wins per channel, the last change within a layer — verified by: unit tests
+- [ ] The output process checks every request and blacks out within 1 s when the host crashes, hangs or closes the link — verified by: integration tests tagged `safety` with two processes
+- [ ] A message on the link that is broken or out of range is refused — verified by: tests tagged `safety` and a fuzz test
 
 ## How it was verified
 
