@@ -173,6 +173,13 @@ values, kill or freeze the host, and read the frames the simulator recorded.
    process refuses it, keeps its last state and the host sees the refusal.
 7. **Given** a host connected, **When** a second host tries to connect, **Then** the output process
    refuses it.
+8. **Given** a client without the secret of the running output process, **When** it connects,
+   **Then** it fails the challenge, is refused and changes nothing.
+9. **Given** a watcher connected, **When** it sends a request, a blackout release or a zone
+   protection switch, **Then** the output process refuses it and the watcher keeps reading status.
+10. **Given** a program that holds the port in place of the output process, **When** the host
+    connects, **Then** the program fails the host's challenge and the host reports it and sends
+    nothing.
 
 ---
 
@@ -186,6 +193,15 @@ values, kill or freeze the host, and read the frames the simulator recorded.
   crash stays until the operator releases it (DMX-14 FR-023).
 - The output process crashes: the host reports the lost link and keeps its live values; the
   supervisor that blacks out the port after a crash is a later item (ADR 0003).
+- The secret folder or file is readable by others (Linux): the output process refuses to start and
+  names the path; the lights stay as the interface holds them, dark at start-up.
+- The port is taken by another program: the output process refuses to start and names the port.
+- A connection that sends no valid answer within 1 s: closed; it never holds the host slot.
+- A watcher that reads slower than the updates: it misses updates; the output thread never waits
+  for it.
+- The output process restarts: it makes a new secret; a client with the old one fails the
+  challenge and reads the file again.
+- A request for a universe other than 1: refused with the reason; universe 1 keeps its request.
 - A group that names a fixture the venue no longer has: the venue model drops the member on load
   (DMX-12); the engine sets values only on members that exist.
 - An empty selection or an empty group: a value set on it changes nothing and the engine says so.
@@ -265,8 +281,26 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - **FR-023**: Integration tests MUST run the engine in the host and the output process with the
   simulator as two processes, and test live values, blackout, steps, zones and the faults of
   FR-022 end to end on the frames the simulator records.
-- **FR-024**: The link between host and output process MUST stay on the local machine; nothing on
-  the network can reach it.
+- **FR-024**: The link between host and output process MUST stay on the local machine: the output
+  process MUST listen on the loopback address only and refuse a peer address that is not loopback.
+  Listening on any other address needs a new decision record; network clients reach the studio
+  through the control surface (constitution VIII), never through the link.
+- **FR-025**: Every connection MUST pass a mutual challenge with a secret before any other message:
+  the output process proves the secret to the client and the client proves it to the output
+  process, each with a new random challenge, so a recorded answer is worth nothing on the next
+  connection. The secret MUST never cross the link. A connection without a valid answer within 1 s
+  MUST be closed (owner, 2026-12-20).
+- **FR-026**: Each connection MUST carry a role that its answer to the challenge covers: host (venue,
+  requests, blackout, release, zone protection; one at a time) or watcher (status and checked
+  frames, read only; at most 4). The output process MUST refuse every message a role does not
+  allow, and a slow watcher MUST NOT delay the output thread.
+- **FR-027**: The output process MUST make a new 32-byte random secret at every start and write it
+  to a file only the user can read: on Linux in `$XDG_RUNTIME_DIR/dmx-studio/` with mode 0600 for
+  the file and 0700 for the folder, refusing to start when they are wider; on Windows in
+  `%LOCALAPPDATA%\DMX-Studio\`. The secret MUST NOT appear in logs, reports or messages.
+- **FR-028**: Every request MUST carry its universe number, and the output process MUST hold the
+  latest request per universe. This item drives universe 1; a request for another universe MUST be
+  refused with the reason.
 
 ### Key Entities
 
@@ -283,6 +317,9 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - **Output process**: owns the output, holds the venue, runs the safety check and the output loop.
 - **Link**: the local connection between host and output process: venue, requests, blackout,
   release, zone protection, refusals and the rate in use.
+- **Secret**: 32 random bytes, new at every start of the output process, in a file only the user
+  can read; never sent.
+- **Role**: host or watcher; fixed at the challenge; decides which messages a connection may send.
 
 ## Success Criteria *(mandatory)*
 
@@ -304,6 +341,8 @@ values, kill or freeze the host, and read the frames the simulator recorded.
   over at least 10,000 random moves.
 - **SC-007**: The owner reviews the blackout, steps, link and output process code line by line
   before the merge.
+- **SC-008**: The time of one request from host to output process is measured with 1 and with 16
+  universes per update on Fedora and Windows, and the median and maximum are recorded.
 
 ## Assumptions
 
@@ -324,6 +363,13 @@ values, kill or freeze the host, and read the frames the simulator recorded.
   and the supervisor are later items.
 - One host and one output process run on one machine; the output process starts by hand or from
   the test, and starting it from the host is a later choice.
+- The boundary of the link is the user account: a program that runs as the same user can read the
+  secret file, as it can read the memory of the studio; no option of the link closes that gap.
+- On Windows the folder `%LOCALAPPDATA%` is readable by the user, SYSTEM and administrators by
+  default; the output process relies on that default, because checking an access list needs
+  `unsafe` code that the workspace forbids. An accepted risk, named in the handover.
+- The watcher role exists for later tools (a status view, the supervisor's checks); this item tests
+  it with a test watcher only.
 - The engine sends a request every update, also when nothing changed, so the output side sees the
   engine alive; the output side decides which channels go to the interface (FR-012).
 - The mode is not saved; the studio starts in edit mode.
@@ -355,14 +401,19 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 | FR-021 | tests tagged `safety`: the venue at connect and after a change reaches the output process; a broken, oversized or out-of-range message is refused and the last state stays; fuzz test of the message reader | test |
 | FR-022 | integration tests tagged `safety`: host killed, link closed and host silent each reach blackout within 1 s; normal blackout before the first venue and request | test |
 | FR-023 | integration tests: live values, blackout, steps and zones end to end on the simulator records | test |
-| FR-024 | test: the link refuses a connection from outside the local machine; review of the address the output process listens on | test |
+| FR-024 | test: the listener's address is loopback and a peer address that is not loopback is refused; review of every listen call | test |
+| FR-025 | tests tagged `safety`: a wrong secret, a replayed answer, an answer after 1 s and a message before the challenge are refused; a fake output process fails the host's challenge | test |
+| FR-026 | tests tagged `safety`: a watcher's control messages are refused; a second host and a fifth watcher are refused; a watcher that stops reading leaves the tick times unchanged | test |
+| FR-027 | tests: a new secret per start; Linux refuses a folder or file with wider permissions; the secret appears in no log line, report or message | test |
+| FR-028 | unit and integration tests: the universe number reaches its slot; universe 2 is refused and universe 1 keeps its request | test |
 | SC-001 | benchmark at 44 Hz with 512 changing channels for 30 s on Fedora and Windows, overruns printed | manual |
 | SC-002 | test with a counting allocator, 10,000 updates | test |
 | SC-003 | test on the simulator clock: time from a live change to the frame | test |
 | SC-004 | measurement on Fedora, Windows and the venue laptop, recorded in `docs/items/DMX-15.md` | manual |
 | SC-005 | timing run in release mode on the venue laptop, recorded in `docs/items/DMX-15.md` | manual |
 | SC-006 | property test tagged `safety`, 10,000 cases | test |
-| SC-007 | owner review of the blackout and steps code on the PR | review |
+| SC-007 | owner review of the blackout, steps, link and output process code on the PR | review |
+| SC-008 | timing test in release mode on Fedora and Windows, recorded in `docs/items/DMX-15.md` | manual |
 
 ## Security & Data *(mandatory, dev-standard preset)*
 
@@ -374,8 +425,10 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - **Dangerous operations** reached by that input (network calls, file paths, shell, eval, queries,
   hardware commands): hardware output, only through the output process and its safety check
   (FR-015, FR-020); in this item it reaches the simulator only. The link is a local connection
-  that the network cannot reach (FR-024); zone protection off is accepted only from the host
-  (DMX-14 FR-017).
-- **Secrets and personal data** touched: none.
-- **New dependencies**: none planned; `allocation-counter` is already in the workspace (DMX-14) and
-  becomes a dev-dependency of the engine crate, named in the plan.
+  that the network cannot reach (FR-024); every connection passes a mutual challenge (FR-025) and
+  may send only what its role allows (FR-026); zone protection off is accepted only from the host
+  role (DMX-14 FR-017).
+- **Secrets and personal data** touched: the link secret, made at every start of the output process,
+  kept in a file only the user can read (FR-027), never in git, logs, reports or messages.
+- **New dependencies**: `hmac` for the challenge and `getrandom` for the secret and the challenges
+  (plan, New dependencies); `allocation-counter` is already in the workspace (DMX-14).

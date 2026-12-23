@@ -23,6 +23,7 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | 2026-12-20 | Per channel the highest priority layer wins; within a layer the last change wins | cues and programs come later and need a priority over live control or under it | owner |
 | 2026-12-20 | A channel no layer sets holds its profile default; fixture defaults stay DMX-32 | smallest change, venue format unchanged | owner |
 | 2026-12-20 | The output process (`apps/output`) and its link to the host are part of this item | integration tests prove the engine and the safety check together | owner |
+| 2026-12-20 | The link: loopback TCP, a mutual challenge with a secret made at every start, host and read-only watcher roles, the universe number in every request | a fixed token is readable and replayable; later watchers need a door without control; many universes need no redesign | owner |
 
 ## Spec
 
@@ -35,11 +36,15 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Owner: review the criteria below (branch `feat/DMX-15-live-engine` from `dev` at `956d3cb`).
+- Owner: the open choices of `specs/004-DMX-15-live-engine/plan.md` ("Owner choices on the
+  plan"): the rate rule (R-5), the clean stop of the host (R-4), and blackout at the moment the
+  host's connection closes (FR-022).
+- Then `/speckit-tasks`, and `/speckit-analyze` before the build.
+- Owner, as the build reaches them: `PERF_CMD` and `FUZZ_CMD` in `project.config`, and
+  `crates/link` and the package `output-process` in the project map of `AGENTS.md` (plan,
+  Guardrails).
 - Owner: `scripts/repo-settings apply`, so that the ruleset on `main` and `dev` requires signed
   commits (`verify` reports `rule missing: required_signatures`).
-- Owner: the `ARCH_CMD` change of DMX-34 before the first code of `apps/output`.
-- `/speckit-plan` for `specs/004-DMX-15-live-engine/` (or `/speckit-clarify` first).
 
 ## Log
 
@@ -55,6 +60,14 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   SC-007); three questions wait for the owner.
 - 2026-12-20: owner answered the three questions (Choices); the output process and the
   integration tests joined the item (FR-020 to FR-024, user story 6).
+- 2026-12-20: `ARCH_CMD` applied by the owner (DMX-34, `5f27e32`) with the package names
+  `output-process` and `supervisor`. Plan, research (R-1 to R-10), data model, contracts and
+  quickstart written; `getrandom` 0.4.3 checked with `scripts/verify-package`. Three choices wait
+  for the owner.
+- 2026-12-20: owner chose the secured link (Choices): spec FR-024 to FR-028, SC-008 and user
+  story 6 scenarios 8 to 10; research R-2 and R-3, data model, link contract, plan and quickstart
+  brought in line. `hmac` 0.13.0 checked with `scripts/verify-package` and against `digest` 0.11.3
+  in `Cargo.lock`.
 
 ## Issue
 
@@ -75,6 +88,7 @@ Closes: DMX-15
 - [ ] A higher priority layer wins per channel, the last change within a layer — verified by: unit tests
 - [ ] The output process checks every request and blacks out within 1 s when the host crashes, hangs or closes the link — verified by: integration tests tagged `safety` with two processes
 - [ ] A message on the link that is broken or out of range is refused — verified by: tests tagged `safety` and a fuzz test
+- [ ] Only a client that passes the mutual challenge connects, and a watcher cannot change state — verified by: tests tagged `safety`
 
 ## How it was verified
 

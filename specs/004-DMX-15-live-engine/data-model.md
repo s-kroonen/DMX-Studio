@@ -46,30 +46,59 @@ next       = last + clamp(target − last, −step_units, +step_units)   per axi
 
 ## Link (`crates/link`)
 
-| Message | Direction | Payload | Limit |
-|---|---|---|---|
-| `Hello` | host → output | version `u16`, token 32 bytes | exactly 34 bytes; first message, else the link closes |
-| `Venue` | host → output | `VenueParts` as JSON | 1 to 16 MiB (`MAX_FILE_BYTES`) |
-| `Request` | host → output | 512 slot bytes | exactly 512 bytes |
-| `Blackout` | host → output | stage `u8` (0 normal, 1 hard) | exactly 1 byte, value 0 or 1 |
-| `Release` | host → output | none | 0 bytes |
-| `ZoneProtection` | host → output | scope (venue or fixture id as UTF-8, at most 256 bytes), on `u8` | 2 to 258 bytes |
-| `Bye` | host → output | none | 0 bytes |
-| `Welcome` | output → host | version `u16` | 2 bytes |
-| `Refused` | output → host | kind of the refused message `u8`, reason `u8` | 2 bytes |
-| `VenueProblems` | output → host | count `u32`, then up to 64 problem codes `u16` | at most 132 bytes |
-| `Status` | output → host | rate in use `u8` Hz, blackout `u8` (none, normal, hard), overruns `u32` | 6 bytes |
+### Challenge (FR-025, FR-026)
+
+```text
+output → client  Challenge  server_nonce[32]
+client → output  Answer     role u8, client_nonce[32],
+                            HMAC-SHA-256(secret, "dmx-link/1 client" ‖ role ‖ server_nonce ‖ client_nonce)
+output → client  Proof      HMAC-SHA-256(secret, "dmx-link/1 server" ‖ server_nonce ‖ client_nonce)
+```
+
+The output process compares the answer in constant time (`hmac` `verify_slice`), the client the
+proof. A wrong answer, a role other than 0 (host) or 1 (watcher), a second host, a fifth watcher,
+or no answer within 1 s of the challenge: `Refused`, then the connection closes. Nonces come from
+`getrandom`; the secret never appears in a message, a log line or a report.
+
+### Messages
+
+| Message | Direction | Role | Payload | Limit |
+|---|---|---|---|---|
+| `Challenge` | output → client | any | server nonce | exactly 32 bytes; first message |
+| `Answer` | client → output | any | role `u8`, client nonce, HMAC | exactly 65 bytes; first message of the client |
+| `Proof` | output → client | any | HMAC | exactly 32 bytes |
+| `Venue` | host → output | host | `VenueParts` as JSON | 1 byte to 16 MiB (`MAX_FILE_BYTES`) |
+| `Request` | host → output | host | universe `u16`, 512 slot bytes | exactly 514 bytes; universe 1 only in this item |
+| `Blackout` | host → output | host | stage `u8` (0 normal, 1 hard) | exactly 1 byte, value 0 or 1 |
+| `Release` | host → output | host | none | 0 bytes |
+| `ZoneProtection` | host → output | host | on `u8`, scope (venue as empty, or a fixture id as UTF-8 of at most 256 bytes) | 1 to 257 bytes |
+| `Bye` | host → output | host | none | 0 bytes |
+| `Refused` | output → client | any | kind of the refused message `u8`, reason `u8` | 2 bytes |
+| `VenueProblems` | output → host | host | count `u32`, then up to 64 problem codes `u16` | at most 132 bytes |
+| `Status` | output → client | any | rate in use `u8` Hz, blackout `u8` (none, normal, hard), overruns `u32` | 6 bytes |
+| `Frame` | output → watcher | watcher | universe `u16`, 512 checked values | exactly 514 bytes |
 
 Every message: length `u32` little endian (kind and payload), kind `u8`, payload. A length above
-the limit of its kind is refused before the payload is read; the link then closes, because the
-reader cannot find the next message. A payload that fails its own check is refused and the link
-stays open.
+the limit of its kind is refused before the payload is read; the connection then closes, because
+the reader cannot find the next message. A payload that fails its own check, or a kind the role may
+not send, is refused and the connection stays open.
+
+### Secret file (FR-027)
+
+| System | Path | Permissions | At start |
+|---|---|---|---|
+| Linux | `$XDG_RUNTIME_DIR/dmx-studio/link.secret` | folder 0700, file 0600 | wider permissions or another owner: refuse to start; no `XDG_RUNTIME_DIR`: refuse to start |
+| Windows | `%LOCALAPPDATA%\DMX-Studio\link.secret` | the default access of `%LOCALAPPDATA%` | not checked in code (accepted risk) |
+
+The file holds 32 bytes, written to a new file and moved into place, so a reader never sees half a
+secret.
 
 ## Output process (`apps/output`)
 
 | Type | Fields | Rules |
 |---|---|---|
-| `Shared` | `Mutex<{ slots: [u8; 512], at: Millis, fresh: bool }>` | written by the link reader, read by the output thread; allocated once |
+| `Shared` | per universe a `Mutex<{ slots: [u8; 512], at: Millis, fresh: bool }>`; universe 1 only in this item | written by the link reader, read by the output thread; allocated once |
+| `Clients` | the host slot and 4 watcher slots, each with its role and a queue of one update | a watcher that has not taken the last update gets the next one in its place |
 | `RateRule` | setting, period in use, ticks on time | late tick: period × 2 up to 1 s; 44 ticks on time: period ÷ 2 down to the setting (R-5) |
-| `HostState` | `None`, `Connected(peer)` | a second `Hello` while connected is refused; a closed link returns to `None` |
+| `HostState` | `None`, `Connected(peer)` | a second host is refused at its `Answer`; a closed connection returns to `None` |
 | `Record line` | time, kind (`frame` or `device_blackout`), changed slots, the 512 values | one line per record, flushed (R-9) |

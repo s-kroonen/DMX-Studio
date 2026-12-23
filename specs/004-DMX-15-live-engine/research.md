@@ -20,37 +20,68 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
   `output-process` → `link`, `venue`, `safety`, `output`. `ARCH_CMD` passes: `safety` only under
   `output` and `output-process`, `output` only under `output-process`.
 
-## R-2: Transport of the link **(owner)**
+## R-2: Transport and security of the link
 
-- **Decision (proposed)**: TCP on the loopback address (`127.0.0.1`) with `std::net`; the output
-  process listens on a fixed port from its command line (default 47615), refuses a peer address
-  that is not loopback, and accepts one host at a time. A host proves itself with a token: the
-  output process writes 32 random bytes from `getrandom` to a token file in the user's local data
-  folder at start (Linux: mode `0600`; Windows: the per-user `%LOCALAPPDATA%`, whose default access
-  is the user only), and the first message of a host carries it.
-- **Reason**: the link changes state (blackout release, zone protection off), so constitution VIII
-  asks for authentication even on the local machine; loopback keeps it off the network (FR-024).
-  `std::net` works the same on Windows and Linux without a new crate; the token costs one
-  dependency that is already in `Cargo.lock` for the tests.
-- **Alternatives**: named pipes on Windows and Unix sockets on Linux with operating-system
-  permissions (no token, but a second code path per system or the `interprocess` crate); loopback
-  without a token (any local program could switch zone protection off); stdin and stdout of a
-  child process (only when the host starts the output process, which is a later choice).
+- **Decision**: TCP on the loopback address with `std::net`, secured in five layers (owner,
+  2026-12-20):
+  1. **Local only**: the listener binds `127.0.0.1` on the port from the command line (default
+     47615) and refuses a peer address that is not loopback. Another address needs a new decision
+     record (FR-024).
+  2. **Mutual challenge**: the output process makes a 32-byte secret at every start. On each
+     connection it sends a 32-byte random challenge; the client answers with
+     `HMAC-SHA-256(secret, "dmx-link/1 client" ‖ role ‖ server challenge ‖ client challenge)` and a
+     challenge of its own; the output process checks the answer with a constant-time comparison
+     and answers with `HMAC-SHA-256(secret, "dmx-link/1 server" ‖ both challenges)`. The secret
+     never crosses the link, a recorded answer fails against the next challenge, and a program
+     that holds the port in place of the output process cannot answer the host (FR-025).
+  3. **Roles**: the role is inside the signed answer. Host: venue, requests, blackout, release,
+     zone protection; one at a time. Watcher: `Status` and checked frames, read only; at most 4,
+     each served from a queue of one update, so a slow watcher misses updates and never delays
+     the output thread (FR-026).
+  4. **Secret file**: Linux `$XDG_RUNTIME_DIR/dmx-studio/link.secret`, folder 0700 and file 0600,
+     checked at start; wider permissions stop the start. Windows
+     `%LOCALAPPDATA%\DMX-Studio\link.secret`, relying on the default access of that folder (user,
+     SYSTEM, administrators). A new secret replaces the file at every start (FR-027).
+  5. **Time limits**: 1 s for the whole challenge; then the connection closes, so a silent client
+     never holds the host slot.
+- **Reason**: the link can release a blackout and switch zone protection off, so constitution VIII
+  asks for authentication on the local machine as well. A fixed token in a file is readable and
+  replayable and lets a program on the port pose as the output process; the mutual challenge
+  closes replay and the fake output process, and the roles let later watchers in without control.
+  TCP on loopback works the same on Windows and Linux with `std` alone, and the output process
+  outlives a crash of the host, so a hard blackout stays latched in memory and a restarted host
+  connects again with the secret from the file.
+- **What it does not close**: a program that runs as the same user can read the secret file, as it
+  can read the memory of the studio; no transport closes that. On Windows the access list of the
+  folder is not checked in code (no `unsafe`); an accepted risk.
+- **Alternatives**: a fixed token sent in `Hello` (replayable, no proof of the output process);
+  named pipes and Unix sockets with permissions (two code paths, a crate with `unsafe` on Windows,
+  `rustix` for the peer's user on Linux); the child's stdin and stdout (no endpoint at all, but
+  the output process cannot outlive the host and no watcher can join); TLS on loopback (a
+  certificate to manage for a link that never leaves the machine).
+- **Crates**: `hmac` 0.13.0 needs `digest` ^0.11.2; `Cargo.lock` holds `digest` 0.11.3 through
+  `sha2` 0.11.3, which the venue crate already uses, so the two build together. `getrandom`
+  0.4.3 for the secret and the challenges. Rolling HMAC by hand is not an option for safety code.
 
 ## R-3: Message format and limits
 
-- **Decision**: each message is a 4-byte length (little endian), a 1-byte kind and a payload.
-  Kinds from the host: `Hello` (version, token), `Venue` (the venue parts as JSON, at most
-  `MAX_FILE_BYTES`, 16 MiB), `Request` (512 slot bytes, exactly), `Blackout` (stage), `Release`,
-  `ZoneProtection` (venue or fixture identifier, on or off), `Bye`. Kinds from the output process:
-  `Welcome`, `Refused` (the message kind and a reason code), `VenueProblems` (count and codes),
-  `Status` (rate in use, blackout stage, overruns). A length above the limit of its kind, an
-  unknown kind, a wrong payload size or JSON that does not parse is refused before use (FR-021).
+- **Decision**: each message is a 4-byte length (little endian), a 1-byte kind and a payload. The
+  challenge comes first (`Challenge`, `Answer`, `Proof`); every other message before it closes the
+  connection. Then from the host: `Venue` (the venue parts as JSON, at most `MAX_FILE_BYTES`,
+  16 MiB), `Request` (universe `u16` and 512 slot bytes, exactly 514 bytes), `Blackout` (stage),
+  `Release`, `ZoneProtection` (venue or fixture identifier, on or off), `Bye`. From the output
+  process: `Refused` (the message kind and a reason code), `VenueProblems` (count and codes),
+  `Status` (rate in use, blackout stage, overruns), and to watchers `Frame` (universe and the 512
+  checked values). A length above the limit of its kind, an unknown kind, a kind the role may not
+  send, a wrong payload size or JSON that does not parse is refused before use (FR-021, FR-026).
   `VenueParts` gets `Serialize` and `Deserialize` in `crates/venue`; the output process builds the
-  venue with `Venue::build`, so the venue check runs there again.
-- **Reason**: the request is the hot path, 44 times a second: a fixed 517-byte message, read into
-  a buffer allocated once. The venue is rare and large; JSON reuses the serde code and the limits
-  of the venue files (DMX-12). The fuzz test of `link::read` covers every kind.
+  venue with `Venue::build`, so the venue check runs there again. `TCP_NODELAY` on both ends, so a
+  small request is not held back.
+- **Reason**: the request is the hot path, 44 times a second per universe: a fixed 519-byte
+  message, read into a buffer allocated once. The universe number is in every request from the
+  start (ASR-7); traffic grows by 514 bytes per universe and update, 1.4 MB/s at 64 universes,
+  far below what loopback carries. The venue is rare and large; JSON reuses the serde code and the
+  limits of the venue files (DMX-12). The fuzz test of `link::read` covers every kind.
 - **Alternatives**: JSON for every message (an allocation per request); a binary venue format (a
   second format to keep in step with the files).
 
@@ -58,8 +89,8 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
 
 - **Decision**: the engine runs one thread (`std::thread`) that sleeps to the next due time with
   `std::thread::sleep` and computes the request; the link writer sends from that thread. The output
-  process runs two threads: the link reader, which copies each request into a slot shared with the
-  output thread (a `Mutex<[u8; 512]>` and its time, allocated once), and the output thread, which
+  process runs two threads: the link reader, which copies each request into the slot of its universe, shared with the
+  output thread (a `Mutex` per universe slot with its time, allocated once), and the output thread, which
   calls `OutputLoop::request` and `OutputLoop::tick` at the rate in use. The fault rules stay in
   `OutputLoop`: no request for 250 ms leads to blackout at the venue's fault stage (DMX-14 FR-022);
   a closed link stops the requests, so a killed or silent host reaches the same rule.
@@ -142,6 +173,7 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
 - **Decision**: a timing test (ignored by default, release mode) runs the engine and the output
   process for 30 s at 44 Hz with 512 changing channels and prints overruns, the 99th percentile and
   the maximum lateness from a fixed histogram of 1 µs buckets up to 50 ms, and the engine time per
-  update with 50 fixtures (SC-001, SC-004, SC-005). `PERF_CMD` in `project.config` runs it; the
+  update with 50 fixtures (SC-001, SC-004, SC-005), and the time of one request over the link
+  with 1 and with 16 universes per update (SC-008). `PERF_CMD` in `project.config` runs it; the
   limits come from the owner after the measurement.
 - **Reason**: the jitter limit and the CPU budget wait for numbers (ASR-1, ASR-7).

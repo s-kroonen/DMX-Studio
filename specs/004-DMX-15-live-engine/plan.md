@@ -11,7 +11,9 @@ slots per update, on its own thread at the rate in use. Values live in priority 
 the highest layer wins, within a layer the last change; live control is the only layer in this
 item. With steps on, the engine moves pan and tilt toward their targets by what the slower axis
 covers in one update. Show mode refuses every setup change. `crates/link` carries the venue and
-the requests to the output process over loopback TCP with a token, in messages with fixed limits.
+the requests to the output process over loopback TCP, in messages with fixed limits, after a
+mutual challenge with a secret made at every start; each connection is a host or a read-only
+watcher.
 `apps/output` (`output-process`) checks every request with `safety::SafetyCheck`, sends it with
 `output::OutputLoop` to the simulator, lowers the rate when the output falls behind and blacks out
 when the host crashes, hangs or closes the link. Integration tests run the host and the output
@@ -29,11 +31,15 @@ process as two processes ([research.md](research.md)).
 
 **New dependencies for this feature**:
 
-- `getrandom` 0.4.3, a normal dependency of `output-process`, for the 32-byte link token (R-2;
-  waits for the owner's choice 1). Checked with `scripts/verify-package crates getrandom 0.4.3` on
-  2026-12-20: it exists, licence MIT or Apache-2.0, two owners, 0.4.3 released 2026-06-17 (latest
-  0.4.4, 2026-12-07). Already in `Cargo.lock` through `proptest` and `tempfile`, so the lock file
-  gains no new package.
+- `getrandom` 0.4.3, a normal dependency of `crates/link`, for the secret and the challenges
+  (R-2). Checked with `scripts/verify-package crates getrandom 0.4.3` on 2026-12-20: it exists,
+  licence MIT or Apache-2.0, two owners, 0.4.3 released 2026-06-17 (latest 0.4.4, 2026-12-07).
+  Already in `Cargo.lock` through `proptest` and `tempfile`.
+- `hmac` 0.13.0, a normal dependency of `crates/link`, for the mutual challenge (R-2). Checked with
+  `scripts/verify-package crates hmac` on 2026-12-20: it exists, licence MIT or Apache-2.0, two
+  owners, 0.13.0 released 2026-03-29 (latest). It needs `digest` ^0.11.2; `Cargo.lock` holds
+  `digest` 0.11.3 through `sha2` 0.11.3, which becomes a normal dependency of `crates/link` too.
+  `hmac` is the one new package in the lock file.
 - `allocation-counter` 0.8.1 becomes a dev-dependency of `crates/engine` and `output-process`; it is
   in the workspace since DMX-14 (verified there).
 - `proptest` 1.12.0 becomes a dev-dependency of `crates/engine`; in the workspace since DMX-12.
@@ -53,23 +59,24 @@ consequences if the owner wants a record of it.
 | III. Proven | every FR and SC has a test, except FR-015 and SC-007 (review), SC-001, SC-004 and SC-005 (measurements) | pass |
 | IV. Secure by default | engine input checked at its boundary (FR-018); every link message checked for size, kind and range before use, fuzzed (FR-021); the venue checked again in the output process | pass |
 | V. Transparent AI use | no watermarks | pass |
-| VI. Small and simple | three packages that ADR 0003 and the crate rules need; `std` for threads and sockets; one new dependency (`getrandom`), already in the lock file | pass |
+| VI. Small and simple | three packages that ADR 0003 and the crate rules need; `std` for threads and sockets; one new package in the lock file (`hmac`), from the RustCrypto project that `sha2` comes from | pass |
 | VII. Physical safety | every frame still comes from the safety check in the process that writes; the fault rules of `OutputLoop` stay; blackout and steps have `safety` tests; the change to `crates/output` (changed slots) and every line of blackout, steps, link and output process code get the owner's review (SC-007) | pass |
-| VIII. Control surface | the link listens on loopback only and needs the token (R-2); no API in this item | pass if the owner chooses R-2 option A or B; fails without authentication |
+| VIII. Control surface | the link listens on loopback only; every connection passes a mutual challenge and is limited to its role (R-2, FR-024 to FR-027); no API in this item | pass |
 
 Re-check after Phase 1: unchanged. The venue format stays at version 1: `steps` is optional.
 
 **Owner choices on the plan** (constitution VII and VIII):
 
-1. R-2, the transport and authentication of the link: (A) loopback TCP with a token file, as
-   proposed; (B) named pipes and Unix sockets with operating-system permissions; (C) loopback TCP
-   without a token (fails constitution VIII: any local program could release a blackout or switch
-   zone protection off).
+1. R-2, the transport and authentication of the link: loopback TCP with a mutual challenge, a
+   secret per start and roles. Chosen by the owner on 2026-12-20.
 2. R-5, the rate rule: halve the rate when a tick ends late, double it back after 44 ticks on
    time, with 1 Hz as the floor.
-3. R-4, the clean stop of the host: the host sends `Blackout` at the venue's fault stage, then
-   `Bye`, before it exits (ADR 0003, "Host stopped"). Proposed; the operator sees the lights go
-   dark when the studio closes.
+3. R-4, the clean stop of the host: the host sends a normal `Blackout`, then `Bye`, before it exits
+   (ADR 0003, "Host stopped"), so the heads keep their aim; the fault stage would send a hard
+   blackout with 0 on pan and tilt. Proposed.
+4. FR-022: blackout at the moment the host's connection closes, before the 250 ms without a
+   request; a killed host is then dark within milliseconds. Proposed; the 250 ms stay for a host
+   that hangs with the connection open.
 
 ## Guardrails & Security Check *(dev-standard preset)*
 
@@ -85,12 +92,14 @@ Re-check after Phase 1: unchanged. The venue format stays at version 1: `steps` 
     `output-process`; section 7 names the engine's link to the output process.
 - [x] Every input from the Security & Data section has a validation step: engine calls in
   `Engine` (FR-018); link messages in `link::read` before any use (data-model.md, limits); the
-  venue in `Venue::build` in the output process; the token in `Hello` before any other message
+  venue in `Venue::build` in the output process; the challenge before any other message and the
+  role on every message
 - [x] Every dangerous operation has a guard and a test: hardware output only through
   `SafetyCheck` in the output process (FR-015, FR-020, `ARCH_CMD`); the link on loopback with a
-  token (FR-024, R-2); blackout and steps tests tagged `safety`
-- [x] No secret or personal data: the token is made at run time and never written to the
-  repository; test venues are generated
+  mutual challenge and roles (FR-024 to FR-026, R-2); blackout and steps tests tagged `safety`
+- [x] No secret or personal data: the link secret is made at run time, kept in a file only the
+  user can read, and never written to the repository, a log or a report (FR-027); tests use a
+  secret made in the test; test venues are generated
 - [x] `scripts/check all` is part of the verification steps ([quickstart.md](quickstart.md))
 
 ## Project Structure
@@ -140,15 +149,19 @@ crates/engine/
     └── no_alloc.rs           # FR-011, SC-002
 
 crates/link/
-├── Cargo.toml                # venue, serde_json, thiserror
+├── Cargo.toml                # venue, serde_json, thiserror, hmac, sha2, getrandom
 ├── src/
 │   ├── lib.rs                # Message, Kind, limits (contracts/link-protocol.md)
 │   ├── read.rs               # read: length, kind and payload checks before use
 │   ├── write.rs              # write
-│   ├── client.rs             # Client: connect, hello, send, status (host side)
-│   └── server.rs             # Listener: loopback only, one host, token (output side)
+│   ├── auth.rs               # challenge, answer and proof; roles (R-2)
+│   ├── secret.rs             # make, write and read the secret file; permission check on Linux
+│   ├── client.rs             # Client: connect, challenge, send, status (host and watcher)
+│   └── server.rs             # Listener: loopback only, one host, up to 4 watchers
 └── tests/
-    ├── messages_safety.rs    # FR-021: refusals keep the last state
+    ├── messages_safety.rs    # FR-021, FR-028: refusals keep the last state
+    ├── auth_safety.rs        # FR-025, FR-026: wrong secret, replay, late answer, fake output, roles
+    ├── secret.rs             # FR-027: new per start, permissions, never logged
     ├── local_only.rs         # FR-024
     └── fuzz_read.rs          # ignored: random bytes into read (FUZZ_CMD)
 
@@ -156,20 +169,19 @@ crates/output/src/
 └── simulator.rs              # + changed slots per frame record (R-5; owner review)
 
 apps/output/                  # package output-process
-├── Cargo.toml                # link, venue, safety, output, getrandom; dev: engine, allocation-counter
+├── Cargo.toml                # link, venue, safety, output; dev: engine, allocation-counter
 ├── src/
-│   ├── main.rs               # arguments: --port, --simulator <records file>, --token-file
-│   ├── host.rs               # the link reader thread: messages into the shared slot and the check
+│   ├── main.rs               # arguments: --port, --simulator <records file>
+│   ├── clients.rs            # the connection threads: host messages into the slots and the check; watcher queues
 │   ├── output_thread.rs      # ticks at the rate in use, rate rule (R-5), Status to the host
-│   ├── token.rs              # token file (R-2)
 │   └── records.rs            # writer thread for the simulator records file (R-9)
 └── tests/
     ├── common/               # start both processes, scripted host, read records
     ├── end_to_end.rs         # FR-020, FR-023: live values, zones, steps on the records
     ├── faults_safety.rs      # FR-022: killed host, silent host, closed link, start without host
-    ├── link_safety.rs        # FR-021: refused messages, second host, wrong token
+    ├── link_safety.rs        # FR-021, FR-025, FR-026: refused messages, second host, wrong secret, watcher
     ├── rate.rs               # FR-012: changed slots, a slow simulator lowers and restores the rate
-    └── timing.rs             # ignored: 30 s at 44 Hz, 512 channels (SC-001, SC-004, SC-005)
+    └── timing.rs             # ignored: 30 s at 44 Hz, 512 channels; link time with 1 and 16 universes (SC-001, SC-004, SC-005, SC-008)
 ```
 
 **Structure Decision**: two library crates and one binary. `engine` and `link` know neither
