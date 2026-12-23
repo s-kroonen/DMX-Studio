@@ -39,7 +39,8 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- `/speckit-tasks` for `specs/004-DMX-15-live-engine/`, then `/speckit-analyze` before the build.
+- `/speckit-analyze` for `specs/004-DMX-15-live-engine/` (spec, plan and tasks T001 to T055),
+  then the build from T001.
 - Owner, as the build reaches them: `PERF_CMD` and `FUZZ_CMD` in `project.config`, and
   `crates/link` and the package `output-process` in the project map of `AGENTS.md` (plan,
   Guardrails).
@@ -73,6 +74,8 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   R-4 and R-5, spec FR-022, data model (`Status` carries the period in microseconds), contracts
   and plan brought in line; `OutputLoop::source_stopped` added to the planned changes of
   `crates/output` for the owner's review.
+- 2026-12-23: tasks written (T001 to T055): setup, foundation, US1, US6 before US2 and US3
+  because their simulator proofs run through the output process, then US4, US5 and the polish.
 
 ## Issue
 
