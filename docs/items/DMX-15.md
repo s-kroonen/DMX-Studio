@@ -24,6 +24,9 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | 2026-12-20 | A channel no layer sets holds its profile default; fixture defaults stay DMX-32 | smallest change, venue format unchanged | owner |
 | 2026-12-20 | The output process (`apps/output`) and its link to the host are part of this item | integration tests prove the engine and the safety check together | owner |
 | 2026-12-20 | The link: loopback TCP, a mutual challenge with a secret made at every start, host and read-only watcher roles, the universe number in every request | a fixed token is readable and replayable; later watchers need a door without control; many universes need no redesign | owner |
+| 2026-12-23 | The rate follows the measured tick time: 1.1 × the longest of the last 8, between the setting and 1 s, lower by at most 10 % per second | halving would stop near 5.5 Hz where the Mini-USB carries about 6.5 Hz | owner |
+| 2026-12-23 | A clean stop (`Bye`) gives a normal blackout that the next host lifts | the heads keep their aim; nothing failed | owner |
+| 2026-12-23 | A host connection that closes without `Bye` gives the fault-stage blackout at the next update | a killed host is dark within one update, not after 250 ms | owner |
 
 ## Spec
 
@@ -36,10 +39,7 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Owner: the open choices of `specs/004-DMX-15-live-engine/plan.md` ("Owner choices on the
-  plan"): the rate rule (R-5), the clean stop of the host (R-4), and blackout at the moment the
-  host's connection closes (FR-022).
-- Then `/speckit-tasks`, and `/speckit-analyze` before the build.
+- `/speckit-tasks` for `specs/004-DMX-15-live-engine/`, then `/speckit-analyze` before the build.
 - Owner, as the build reaches them: `PERF_CMD` and `FUZZ_CMD` in `project.config`, and
   `crates/link` and the package `output-process` in the project map of `AGENTS.md` (plan,
   Guardrails).
@@ -68,6 +68,11 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   story 6 scenarios 8 to 10; research R-2 and R-3, data model, link contract, plan and quickstart
   brought in line. `hmac` 0.13.0 checked with `scripts/verify-package` and against `digest` 0.11.3
   in `Cargo.lock`.
+- 2026-12-23: owner chose the measured rate rule, a normal blackout on a clean stop and the
+  fault-stage blackout at the next update when the host's connection closes (Choices). Research
+  R-4 and R-5, spec FR-022, data model (`Status` carries the period in microseconds), contracts
+  and plan brought in line; `OutputLoop::source_stopped` added to the planned changes of
+  `crates/output` for the owner's review.
 
 ## Issue
 

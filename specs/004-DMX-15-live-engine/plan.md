@@ -69,14 +69,14 @@ Re-check after Phase 1: unchanged. The venue format stays at version 1: `steps` 
 
 1. R-2, the transport and authentication of the link: loopback TCP with a mutual challenge, a
    secret per start and roles. Chosen by the owner on 2026-12-20.
-2. R-5, the rate rule: halve the rate when a tick ends late, double it back after 44 ticks on
-   time, with 1 Hz as the floor.
-3. R-4, the clean stop of the host: the host sends a normal `Blackout`, then `Bye`, before it exits
-   (ADR 0003, "Host stopped"), so the heads keep their aim; the fault stage would send a hard
-   blackout with 0 on pan and tilt. Proposed.
-4. FR-022: blackout at the moment the host's connection closes, before the 250 ms without a
-   request; a killed host is then dark within milliseconds. Proposed; the 250 ms stay for a host
-   that hangs with the connection open.
+2. R-5, the rate rule: the measured period, 1.1 × the longest of the last 8 ticks, between the
+   setting and 1 s; higher at once, lower by at most 10 % per second. Chosen by the owner on
+   2026-12-23.
+3. R-4, the clean stop of the host: `Bye` gives a normal blackout, so the heads keep their aim; the
+   next host's first request lifts it. Chosen by the owner on 2026-12-23.
+4. FR-022: blackout at the fault stage at the next update when the host's connection closes
+   without `Bye`; the 250 ms stay for a host that hangs with the connection open. Chosen by the
+   owner on 2026-12-23.
 
 ## Guardrails & Security Check *(dev-standard preset)*
 
@@ -166,19 +166,20 @@ crates/link/
     └── fuzz_read.rs          # ignored: random bytes into read (FUZZ_CMD)
 
 crates/output/src/
-└── simulator.rs              # + changed slots per frame record (R-5; owner review)
+├── simulator.rs              # + changed slots per frame record (R-5; owner review)
+└── output_loop.rs            # + source_stopped(stage, now) for Bye and a closed connection (R-4; owner review)
 
 apps/output/                  # package output-process
 ├── Cargo.toml                # link, venue, safety, output; dev: engine, allocation-counter
 ├── src/
 │   ├── main.rs               # arguments: --port, --simulator <records file>
 │   ├── clients.rs            # the connection threads: host messages into the slots and the check; watcher queues
-│   ├── output_thread.rs      # ticks at the rate in use, rate rule (R-5), Status to the host
+│   ├── output_thread.rs      # ticks at the period in use, measured rate rule (R-5), Status to the clients
 │   └── records.rs            # writer thread for the simulator records file (R-9)
 └── tests/
     ├── common/               # start both processes, scripted host, read records
     ├── end_to_end.rs         # FR-020, FR-023: live values, zones, steps on the records
-    ├── faults_safety.rs      # FR-022: killed host, silent host, closed link, start without host
+    ├── faults_safety.rs      # FR-022: killed host, closed connection, silent host, Bye, start without host
     ├── link_safety.rs        # FR-021, FR-025, FR-026: refused messages, second host, wrong secret, watcher
     ├── rate.rs               # FR-012: changed slots, a slow simulator lowers and restores the rate
     └── timing.rs             # ignored: 30 s at 44 Hz, 512 channels; link time with 1 and 16 universes (SC-001, SC-004, SC-005, SC-008)

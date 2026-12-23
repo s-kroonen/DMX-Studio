@@ -16,9 +16,10 @@ security: [research.md](../research.md) R-2.
    `VenueProblems`, and replaces its safety check with `SafetyCheck::update_venue`. Until the first
    venue every frame is a normal blackout.
 4. The host sends one `Request` per universe and update; `Blackout`, `Release` and `ZoneProtection`
-   at any time. The output process sends `Status` to every client after every change of the rate
+   at any time. The output process sends `Status` to every client after every change of the period
    in use or the blackout state, and once a second; to each watcher it sends the latest `Frame`.
-5. A clean stop: the host sends `Blackout`, then `Bye`, then closes (plan, owner choice 3).
+5. A clean stop: the host sends `Bye`, then closes. The output process takes a normal blackout,
+   which the first request of the next host lifts (FR-022).
 
 ## Guarantees
 
@@ -28,8 +29,9 @@ security: [research.md](../research.md) R-2.
 - A watcher cannot change state; every message other than `Answer` from a watcher is refused
   (FR-026).
 - A length above the limit of its kind closes the connection without reading the payload.
-- Without a request for 250 ms, after `Bye`, or when the host's connection closes, the output
-  process reaches blackout at the venue's fault stage within 1 s (FR-022, DMX-14 `OutputLoop`).
+- When the host's connection closes without `Bye`, the next update is a blackout at the venue's
+  fault stage; without a request for 250 ms on an open connection, within 1 s; after `Bye`, a
+  normal blackout (FR-022, `OutputLoop::source_stopped`).
 - The listener accepts peers on the loopback address only (FR-024).
 - `ZoneProtection` with `on = false` counts as from the host (DMX-14 `Origin::Host`): only the host
   role reaches it.

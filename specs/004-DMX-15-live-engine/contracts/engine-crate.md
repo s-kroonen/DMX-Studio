@@ -30,8 +30,8 @@ impl Engine {
 
     /// FR-010: the request of the next update at `now`: the slot table, with steps applied.
     pub fn update(&mut self, now: Millis) -> &[u8; 512];
-    /// The rate in use, from the output process (FR-012).
-    pub fn rate_in_use(&self) -> u8;
+    /// The period in use in microseconds, from the output process (FR-012, R-5).
+    pub fn period_in_use(&self) -> u32;
 }
 
 /// FR-010: runs `Engine::update` on its own thread at the rate in use and sends each request

@@ -24,7 +24,7 @@ of the link (R-3). Its JSON is the same shape as the parts of the venue files.
 | `SlotTable` | `[u8; 512]`, rebuilt on a set, a clear and a venue change | a slot no layer sets holds the profile channel default (FR-007); slots of no fixture are 0 |
 | `Steps` | per head: pan and tilt last sent (16 bit), target, step per period per axis | on only with `steps` in the venue; the step is what the slower axis covers in one period (R-7) |
 | `Mode` | `Edit`, `Show` | `Show` refuses setup calls (FR-016); starts at `Edit`, not saved |
-| `Rate` | setting 1 to 44 Hz (default 44), rate in use from `Status` | a setting outside 1 to 44 is refused |
+| `Rate` | setting 1 to 44 Hz (default 44), period in use from `Status` | a setting outside 1 to 44 is refused |
 | `Lateness` | fixed histogram: 1 µs buckets up to 50 ms, overflow count, max | allocated once (SC-004) |
 | `Refused` | `ShowMode`, `UnknownTarget`, `OutOfRange`, `NoSuchFunction`, `Rate` | with the subject named; earlier values stay |
 | `Skipped` | the fixtures of a target without the function | returned by every set (FR-003) |
@@ -75,7 +75,7 @@ or no answer within 1 s of the challenge: `Refused`, then the connection closes.
 | `Bye` | host → output | host | none | 0 bytes |
 | `Refused` | output → client | any | kind of the refused message `u8`, reason `u8` | 2 bytes |
 | `VenueProblems` | output → host | host | count `u32`, then up to 64 problem codes `u16` | at most 132 bytes |
-| `Status` | output → client | any | rate in use `u8` Hz, blackout `u8` (none, normal, hard), overruns `u32` | 6 bytes |
+| `Status` | output → client | any | period in use `u32` µs, blackout `u8` (none, normal, hard), overruns `u32` | 9 bytes |
 | `Frame` | output → watcher | watcher | universe `u16`, 512 checked values | exactly 514 bytes |
 
 Every message: length `u32` little endian (kind and payload), kind `u8`, payload. A length above
@@ -99,6 +99,7 @@ secret.
 |---|---|---|
 | `Shared` | per universe a `Mutex<{ slots: [u8; 512], at: Millis, fresh: bool }>`; universe 1 only in this item | written by the link reader, read by the output thread; allocated once |
 | `Clients` | the host slot and 4 watcher slots, each with its role and a queue of one update | a watcher that has not taken the last update gets the next one in its place |
-| `RateRule` | setting, period in use, ticks on time | late tick: period × 2 up to 1 s; 44 ticks on time: period ÷ 2 down to the setting (R-5) |
+| `RateRule` | setting period, period in use, ring of the last 8 tick times, time of the last lowering | target = 1.1 × longest of the 8, between the setting and 1 s; higher at once, lower by at most 10 % per second (R-5) |
+| `StopReason` | `Bye`, `Closed`, `Silent` | `Bye`: normal blackout, lifted by the next host's first request; `Closed` and `Silent`: the venue's fault stage (R-4) |
 | `HostState` | `None`, `Connected(peer)` | a second host is refused at its `Answer`; a closed connection returns to `None` |
 | `Record line` | time, kind (`frame` or `device_blackout`), changed slots, the 512 values | one line per record, flushed (R-9) |

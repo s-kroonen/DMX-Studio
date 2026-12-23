@@ -199,6 +199,10 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - A connection that sends no valid answer within 1 s: closed; it never holds the host slot.
 - A watcher that reads slower than the updates: it misses updates; the output thread never waits
   for it.
+- The studio closes normally: it sends `Bye`; the lights go to a normal blackout and the heads keep
+  their aim; the next studio lifts it with its first request.
+- A hard blackout from a crashed host: it stays until the operator releases it, also after the new
+  host connects (DMX-14 FR-023).
 - The output process restarts: it makes a new secret; a client with the old one fails the
   challenge and reads the file again.
 - A request for a universe other than 1: refused with the reason; universe 1 keeps its request.
@@ -275,9 +279,11 @@ values, kill or freeze the host, and read the frames the simulator recorded.
   change, then requests, blackout, release and zone protection switches. The output process MUST
   refuse a message it cannot read or that breaks a limit of its size or values, keep its last
   state, and report the refusal to the host.
-- **FR-022**: The output process MUST black out at the venue's fault stage within 1 s when the
-  host closes the link, crashes, or sends no request for the detection time (DMX-14 FR-022);
-  before the first venue and request it MUST hold normal blackout.
+- **FR-022**: The output process MUST black out at the venue's fault stage at the next update when
+  the host's connection closes without `Bye` (a killed or crashed host), and within 1 s when the
+  host sends no request for the detection time with the connection open (DMX-14 FR-022). A clean
+  stop (`Bye`) MUST give a normal blackout that the first request of the next host lifts. Before
+  the first venue and request the output process MUST hold normal blackout (owner, 2026-12-23).
 - **FR-023**: Integration tests MUST run the engine in the host and the output process with the
   simulator as two processes, and test live values, blackout, steps, zones and the faults of
   FR-022 end to end on the frames the simulator records.
@@ -399,7 +405,7 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 | FR-019 | round-trip test: the steps setting saves and loads; an older file loads with steps off | test |
 | FR-020 | integration test: two processes, every frame on the simulator comes from the safety check; a second host is refused | test |
 | FR-021 | tests tagged `safety`: the venue at connect and after a change reaches the output process; a broken, oversized or out-of-range message is refused and the last state stays; fuzz test of the message reader | test |
-| FR-022 | integration tests tagged `safety`: host killed, link closed and host silent each reach blackout within 1 s; normal blackout before the first venue and request | test |
+| FR-022 | integration tests tagged `safety`: a killed host and a closed connection reach the fault stage at the next update; a silent host within 1 s; `Bye` gives a normal blackout that keeps pan and tilt and lifts at the next host's first request; normal blackout before the first venue and request | test |
 | FR-023 | integration tests: live values, blackout, steps and zones end to end on the simulator records | test |
 | FR-024 | test: the listener's address is loopback and a peer address that is not loopback is refused; review of every listen call | test |
 | FR-025 | tests tagged `safety`: a wrong secret, a replayed answer, an answer after 1 s and a message before the challenge are refused; a fake output process fails the host's challenge | test |

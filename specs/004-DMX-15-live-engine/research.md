@@ -92,28 +92,42 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
   process runs two threads: the link reader, which copies each request into the slot of its universe, shared with the
   output thread (a `Mutex` per universe slot with its time, allocated once), and the output thread, which
   calls `OutputLoop::request` and `OutputLoop::tick` at the rate in use. The fault rules stay in
-  `OutputLoop`: no request for 250 ms leads to blackout at the venue's fault stage (DMX-14 FR-022);
-  a closed link stops the requests, so a killed or silent host reaches the same rule.
+  `OutputLoop`: no request for 250 ms leads to blackout at the venue's fault stage (DMX-14 FR-022).
+  When the host's connection closes without `Bye` (a killed or crashed host), the connection thread
+  tells the output thread at once, and the next tick sends blackout at the venue's fault stage,
+  so a killed host is dark within one update, not after 250 ms; the 250 ms stay for a host that
+  hangs with the connection open. A clean stop is `Bye`: the output process takes a normal
+  blackout, which the first request of the next host lifts (DMX-14 FR-023, a stopped source), so
+  the heads keep their aim when the studio closes; the host sends nothing else before `Bye`
+  (owner, 2026-12-23). Both go through one new call, `OutputLoop::source_stopped(stage, now)`,
+  which latches the blackout as the 250 ms rule does; it is a change to `crates/output` for the
+  owner's review (SC-007).
 - **Reason**: AGENTS.md section 7 asks for an output loop on its own thread without an async
   runtime; DMX-7 measured wake jitter up to 0.42 ms with `sleep` on both systems. The shared slot
   keeps the output thread free of socket waits.
 - **Alternatives**: an async runtime (forbidden for the output loop, a new dependency); a channel
-  per request (`std::sync::mpsc` allocates per message on its unbounded side).
+  per request (`std::sync::mpsc` allocates per message on its unbounded side); a clean stop at the
+  fault stage (a hard blackout sends 0 on pan and tilt, and the heads swing home); a closed
+  connection handled by the 250 ms rule alone (a killed host stays lit for up to 250 ms).
 
 ## R-5: Rate control and changed channels
 
-- **Decision**: the output thread measures how long each tick takes. When a tick ends after the
-  next due time, the period doubles, up to 1 s (1 Hz); after 44 ticks in a row that end before the
-  due time of the faster rate, the period halves, back to the setting. The rate in use goes to the
-  host in `Status`, and the engine computes at that rate (FR-012). The changed channels are found
+- **Decision** (owner, 2026-12-23): the output thread measures how long each tick takes and keeps
+  the last 8 in a fixed ring. After each tick it computes the target period: 1.1 × the longest of
+  the 8, at least the period of the setting and at most 1 s (1 Hz). A target above the period in
+  use takes effect at once; a target below it lowers the period in use by at most 10 % per second,
+  so the rate climbs back without hunting. The period in use goes to the host in `Status`, in
+  microseconds, and the engine computes at that period (FR-012). The changed channels are found
   in the output process by comparing each checked frame with the last one sent; the simulator
   records the changed slots with each frame, so a test can see which channels went out. The
   DMX4ALL driver writes only those slots in its own item.
 - **Reason**: ASR-1 places the drop where the acknowledgements fall behind, and that is the output
-  side. Doubling and halving give a few clear rates to test; a slow simulator (DMX-14 `Mode::Slow`)
-  drives the test.
-- **Alternatives**: the host lowers the rate from round-trip times (it cannot see the interface);
-  a proportional controller (harder to test, no gain at a handful of rates).
+  side. The measured period follows what the interface carries: with 512 changing channels on the
+  Mini-USB (about 140 ms a frame, DMX-7) it settles near 154 ms, about 6.5 Hz, where halving would
+  stop at 5.5 Hz. The 10 % margin keeps a tick from ending late at the edge; the slow climb keeps
+  one fast tick from raising the rate. A slow simulator (DMX-14 `Mode::Slow`) drives the tests.
+- **Alternatives**: halving and doubling (simpler, but up to 30 % below what the interface carries);
+  the host lowers the rate from round-trip times (it cannot see the interface).
 - **Safety note**: `OutputLoop` and `Simulator` are safety code (`crates/output`); the change is
   limited to the record of changed slots and needs the owner's review (SC-007).
 
