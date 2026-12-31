@@ -46,9 +46,9 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Agent: the output process (T022 to T025, T030 to T033, T035, T039 to T043).
-- Agent, last: the field `steps` (T006, T008) with user story 4 (T044 to T046) and the steps in
-  T038. A new field of `SafetySettings` needs a line in the test builder
+- Agent: T052, T054 to T056, then the pull request into `dev`.
+- Agent, before that: the field `steps` (T006, T008) with user story 4 (T044 to T046) and the steps
+  in T038. A new field of `SafetySettings` needs a line in the test builder
   `crates/output/tests/common/mod.rs`, and a further change to `crates/output` waits for the owner.
 - Owner: the label `large-change` on the pull request (more than 800 lines).
 - Owner: T049, `PERF_CMD` and `FUZZ_CMD` in `project.config`, and `crates/link` and the package
@@ -117,6 +117,14 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 - 2026-12-31: the engine without steps (T005, T009, T010, T013 to T017, T034, T036, T037, T047,
   T048): targets, layers, blackout, modes and pace, with 33 tests. The update thread compiles and
   has its tests with the output process.
+- 2026-12-31: the output process (T022 to T025, T030 to T033, T035, T039 to T043): connection
+  threads, output thread, rate rule, records file, and the end-to-end tests with two processes. A
+  release at a low rate showed values of up to one period ago; the engine sends the current request
+  right before each release, with a test that fails without it.
+- 2026-12-31: timing in the cloud container (4 cores, release mode, not a target machine): 0
+  overruns in 30 s with 512 changing channels, lateness 99th percentile 361 us and longest 3.2 ms,
+  update 24 ns and a set on a group of 50 fixtures 7.9 us (medians), a request over the link 138 us
+  with 1 universe and 95 us with 16 (medians).
 
 ## Issue
 

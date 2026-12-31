@@ -300,7 +300,14 @@ fn updates(shared: &Shared, link: &mut Client) -> LinkState {
 }
 
 fn updates_until_error(shared: &Shared, link: &mut Client) -> Result<LinkState, WriteError> {
-    send_controls(shared, link)?;
+    let mut sender = Sender {
+        shared,
+        link,
+        start: Instant::now(),
+        slots: [0; SLOTS],
+        sent: Instant::now(),
+    };
+    sender.controls()?;
     if let Err(end) = wait_for_problems(shared) {
         return Ok(end);
     }
@@ -311,45 +318,92 @@ fn updates_until_error(shared: &Shared, link: &mut Client) -> Result<LinkState, 
             *state = LinkState::Running;
         }
     }
-    let start = Instant::now();
     let mut pace = Pace::default();
-    let mut slots = [0; SLOTS];
-    let mut sent = start;
     loop {
         if let Some(lost) = is_lost(shared) {
             return Ok(lost);
         }
-        send_controls(shared, link)?;
+        let changed = sender.controls()?;
         match shared.order.load(Ordering::SeqCst) {
             RUN => {}
             STOP => {
-                link.send(&Message::Bye)?;
+                sender.link.send(&Message::Bye)?;
                 return Ok(LinkState::Stopped);
             }
             _ => return Ok(LinkState::Stopped),
         }
         let now = Instant::now();
-        let elapsed = now - start;
-        let mut engine = lock(&shared.engine);
-        let period = engine.period_in_use();
-        let late = pace.poll(micros(elapsed), period);
-        if late.is_some() {
-            let now_ms = u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX);
-            slots = *engine.update(now_ms);
-        }
-        drop(engine);
+        let period = lock(&shared.engine).period_in_use();
+        let late = pace.poll(micros(now - sender.start), period);
         if let Some(late) = late {
             lock(&shared.lateness).record(late);
         }
-        if late.is_some() || now - sent >= KEEP_ALIVE {
-            let request = Message::Request {
-                universe: DRIVEN_UNIVERSE,
-                slots: &slots,
-            };
-            link.send(&request)?;
-            sent = now;
+        if late.is_some() || changed {
+            sender.update()?;
+        } else if sender.sent.elapsed() >= KEEP_ALIVE {
+            sender.request()?;
         }
         thread::sleep(pace.wait(period).saturating_sub(now.elapsed()).min(LOOK));
+    }
+}
+
+/// Sends the engine's requests and controls.
+struct Sender<'a> {
+    shared: &'a Shared,
+    link: &'a mut Client,
+    start: Instant,
+    slots: [u8; SLOTS],
+    /// When the last request went out.
+    sent: Instant,
+}
+
+impl Sender<'_> {
+    /// Computes the request and sends it.
+    fn update(&mut self) -> Result<(), WriteError> {
+        let now = u64::try_from(self.start.elapsed().as_millis()).unwrap_or(u64::MAX);
+        self.slots = *lock(&self.shared.engine).update(now);
+        self.request()
+    }
+
+    fn request(&mut self) -> Result<(), WriteError> {
+        self.sent = Instant::now();
+        self.link.send(&Message::Request {
+            universe: DRIVEN_UNIVERSE,
+            slots: &self.slots,
+        })
+    }
+
+    /// Sends every waiting control in order; true when there was one. The engine is free while a
+    /// message goes out.
+    fn controls(&mut self) -> Result<bool, WriteError> {
+        let mut any = false;
+        loop {
+            let Some(control) = lock(&self.shared.engine).take_control() else {
+                return Ok(any);
+            };
+            any = true;
+            let message = match control {
+                Control::Venue => {
+                    let parts = lock(&self.shared.engine).venue().parts().clone();
+                    Message::Venue(Box::new(parts))
+                }
+                Control::Blackout(stage) => Message::Blackout(stage),
+                Control::Release => {
+                    // The values of this moment first: at a low rate the output process holds
+                    // older ones, and the release would light them.
+                    self.update()?;
+                    Message::Release
+                }
+                Control::ZoneProtection { scope, on } => Message::ZoneProtection {
+                    on,
+                    fixture: match scope {
+                        Scope::Venue => None,
+                        Scope::Fixture(id) => Some(id),
+                    },
+                },
+            };
+            self.link.send(&message)?;
+        }
     }
 }
 
@@ -379,27 +433,4 @@ fn wait_for_problems(shared: &Shared) -> Result<(), LinkState> {
         }
     }
     Ok(())
-}
-
-/// Sends every waiting control in order. The engine is free while a message goes out.
-fn send_controls(shared: &Shared, link: &mut Client) -> Result<(), WriteError> {
-    loop {
-        let message = {
-            let mut engine = lock(&shared.engine);
-            match engine.take_control() {
-                None => return Ok(()),
-                Some(Control::Venue) => Message::Venue(Box::new(engine.venue().parts().clone())),
-                Some(Control::Blackout(stage)) => Message::Blackout(stage),
-                Some(Control::Release) => Message::Release,
-                Some(Control::ZoneProtection { scope, on }) => Message::ZoneProtection {
-                    on,
-                    fixture: match scope {
-                        Scope::Venue => None,
-                        Scope::Fixture(id) => Some(id),
-                    },
-                },
-            }
-        };
-        link.send(&message)?;
-    }
 }

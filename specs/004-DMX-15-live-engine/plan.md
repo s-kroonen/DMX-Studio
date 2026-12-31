@@ -237,3 +237,12 @@ No violations.
   output process would take the silence for a stopped host (250 ms, DMX-14 FR-022).
 - Switching zone protection also changes the venue the engine holds, so the next `Venue` message
   does not switch it back.
+- The output process takes `--slow-frames <count>:<ms>`: the first frames of the simulator take
+  that long. `Mode::Slow` of the simulator only stamps its records later, so it cannot slow a tick.
+- A request, and a zone protection switch, before the first `Venue` of a connection is refused
+  (`Reason::NoVenue`): without its venue the values mean something else.
+- An urgent command (blackout, release, stop) starts a tick at once; the tick after it keeps its
+  distance again, so commands cannot raise the rate without bound.
+- A records file line lists channels from 1; `lost <count>` marks records the writer missed. The
+  test runner's `latency.rs` accepts one period plus 5 ms in the median, because the longest time
+  depends on the load of the machine.
