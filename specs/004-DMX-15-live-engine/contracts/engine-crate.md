@@ -34,8 +34,8 @@ impl Engine {
     pub fn period_in_use(&self) -> u32;
 }
 
-/// FR-010: runs `Engine::update` on its own thread at the rate in use and sends each request
-/// over the link. Commands reach the engine through the handle.
+/// FR-010: runs `Engine::update` on its own thread at the period in use and sends each request
+/// over the link, after the venue at connect (FR-021). Commands reach the engine through the handle.
 pub fn spawn(engine: Engine, link: link::Client) -> EngineHandle;
 ```
 
@@ -44,5 +44,6 @@ Guarantees:
 - `update` does not allocate and does not panic, for any state and time (FR-011).
 - A time earlier than the last one counts as the last one; a step never grows past one period.
 - Every refused call leaves the engine as it was.
+- When the link is lost, the handle reports it and the engine keeps its live values.
 - The engine depends on `venue` and `link` only; it cannot build a `safety::CheckedFrame`
   (FR-015, `ARCH_CMD`).

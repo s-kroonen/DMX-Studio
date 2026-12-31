@@ -27,6 +27,8 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | 2026-12-23 | The rate follows the measured tick time: 1.1 × the longest of the last 8, between the setting and 1 s, lower by at most 10 % per second | halving would stop near 5.5 Hz where the Mini-USB carries about 6.5 Hz | owner |
 | 2026-12-23 | A clean stop (`Bye`) gives a normal blackout that the next host lifts | the heads keep their aim; nothing failed | owner |
 | 2026-12-23 | A host connection that closes without `Bye` gives the fault-stage blackout at the next update | a killed host is dark within one update, not after 250 ms | owner |
+| 2026-12-28 | The control-surface requirements apply to the link: pairing by user account (CS-2), a pause of 1 s after a failed challenge (CS-6), a readable secret per start (CS-7) | the link can release a blackout and switch zone protection off; a lockout would let any local program shut the studio out | owner |
+| 2026-12-28 | Show mode also refuses a change of the rate | the rate is setup, and the engine contract lists it there | owner, with the analysis fixes |
 
 ## Spec
 
@@ -36,14 +38,18 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 - ASR-1 jitter limit and ASR-7 CPU budget have no number yet; this item measures both.
 - The order of the layers of cues and programs: decided with those items.
+- SC-003 allows one update period plus the safety check from a live change to its frame. The engine
+  and the output process run on separate timers, so a change can wait up to one period in each:
+  about 45 ms at 44 Hz instead of 23 ms. Either the output thread ticks when a request arrives, or
+  SC-003 allows two periods. Needed before T031 and T039.
 
 ## Next
 
-- `/speckit-analyze` for `specs/004-DMX-15-live-engine/` (spec, plan and tasks T001 to T055),
-  then the build from T001.
+- Owner: SC-003 (Open questions), before T031.
+- The build from T001 (`specs/004-DMX-15-live-engine/tasks.md`, T001 to T056).
 - Owner, as the build reaches them: `PERF_CMD` and `FUZZ_CMD` in `project.config`, and
   `crates/link` and the package `output-process` in the project map of `AGENTS.md` (plan,
-  Guardrails).
+  Guardrails); E-004 in `docs/security-exceptions.md` (T050).
 - Owner: `scripts/repo-settings apply`, so that the ruleset on `main` and `dev` requires signed
   commits (`verify` reports `rule missing: required_signatures`).
 
@@ -76,6 +82,10 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   `crates/output` for the owner's review.
 - 2026-12-23: tasks written (T001 to T055): setup, foundation, US1, US6 before US2 and US3
   because their simulator proofs run through the output process, then US4, US5 and the polish.
+- 2026-12-28: `/speckit-analyze` gave 18 findings (1 critical, 4 high); all fixed in the spec,
+  plan, research, data model, contracts and tasks (T001 to T056, FR-029 new). The output process
+  gets a library target, the venue goes out at connect in US6, and the control-surface
+  requirements are mapped to the link. SC-003 waits for the owner.
 
 ## Issue
 

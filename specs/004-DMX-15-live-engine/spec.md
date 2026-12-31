@@ -84,9 +84,9 @@ decides whether movement looks smooth (QA-1, ASR-1, ASR-7).
 1. **Given** the default rate, **When** the loop runs for 30 s with 512 changing channels, **Then**
    the simulator records 44 updates per second and 0 overruns.
 2. **Given** a value that does not change between updates, **When** the next update goes out,
-   **Then** that channel is not among the channels sent.
+   **Then** that channel is not among the changed channels the simulator records.
 3. **Given** a slow simulator, **When** the output falls behind, **Then** the rate drops until the
-   output keeps up, and the engine reports the rate in use.
+   output keeps up, and the engine reports the period in use.
 4. **Given** the slow simulator back at normal speed, **When** the output keeps up again, **Then**
    the rate returns to the setting.
 5. **Given** the engine stops or its thread hangs, **When** no request comes for the detection
@@ -236,7 +236,7 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - **FR-004**: Pan and tilt MUST accept a 16-bit value: the high byte on the coarse slot, the low byte
   on the fine slot where the profile has one.
 - **FR-005**: A value on a group MUST apply to the members of the group in the venue at the time of
-  each update.
+  each update; members change only with a venue change.
 - **FR-006**: Every source MUST set its values in a priority layer. Per channel, the value of the
   highest layer that sets the channel MUST win; within one layer, the last change MUST win, also
   between a group and a fixture or two groups (owner, 2026-12-20). Live control is the only layer
@@ -252,9 +252,10 @@ values, kill or freeze the host, and read the frames the simulator recorded.
   configured rate (default 44 Hz, 1 to 44 Hz), and MUST compute every channel of the universe each
   update.
 - **FR-011**: The update loop MUST NOT allocate memory per update.
-- **FR-012**: Only channels whose value changed MUST go to the interface. When the output reports
-  that it falls behind, the rate MUST drop until it keeps up, and MUST return to the setting when it
-  keeps up again. The engine MUST report the rate in use.
+- **FR-012**: The output process MUST find the channels whose value changed since the last frame, so
+  that a driver writes only those; in this item the simulator records them, and the DMX4ALL driver
+  writes them in its own item. When the output falls behind, the rate MUST drop until it keeps up,
+  and MUST return to the setting when it keeps up again. The engine MUST report the period in use.
 - **FR-013**: Movement in small steps MUST be a venue setting, off for a new venue and an older venue
   file. With steps on, each update MUST change pan and tilt by no more than the head covers in one
   update on its slower axis, from the head speed of the profile, or from the default wait of the
@@ -262,19 +263,20 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - **FR-014**: With steps off, a pan or tilt change MUST go out in one go, and the engine MUST NOT
   bypass the DMX-14 rule for moves without steps.
 - **FR-015**: The engine MUST reach the hardware only through the output process and its safety
-  check; it MUST NOT build a frame or link the output or safety code for writing (ASR-3, ADR 0003).
+  check; it MUST NOT build a frame or link the output or safety code (ASR-3, ADR 0003).
   The output process is part of this item (owner, 2026-12-20).
 - **FR-016**: The engine MUST have an edit mode and a show mode. In show mode it MUST refuse every
-  change to fixtures, patch, profiles, groups, zones, zone protection, channel limits and the steps
-  setting, with the reason. Live control and blackout MUST work in both modes.
+  change to fixtures, patch, profiles, groups, zones, zone protection, channel limits, the rate and the
+  steps setting, with the reason. Live control and blackout MUST work in both modes.
 - **FR-017**: A venue change in edit mode MUST drop the live values of removed fixtures and keep
-  those of the other fixtures, within the new channel limits of the safety check.
+  those of the other fixtures. The engine sends them unchanged; the safety check in the output
+  process applies the new channel limits.
 - **FR-018**: The engine MUST refuse a value outside the range of its channel and a target that does
   not exist, with the reason, and keep the earlier values.
 - **FR-019**: The steps setting MUST be saved and loaded with the venue.
 - **FR-020**: A separate output process MUST own the output (the simulator in this item), run the
   output loop on its own thread and check every request with the safety check against the venue it
-  holds. It MUST accept one host at a time.
+  holds.
 - **FR-021**: The host MUST send the output process the venue at connect and after every venue
   change, then requests, blackout, release and zone protection switches. The output process MUST
   refuse a message it cannot read or that breaks a limit of its size or values, keep its last
@@ -307,6 +309,9 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - **FR-028**: Every request MUST carry its universe number, and the output process MUST hold the
   latest request per universe. This item drives universe 1; a request for another universe MUST be
   refused with the reason.
+- **FR-029**: After a failed challenge (a wrong answer or none in time) the listener MUST wait 1 s
+  before it accepts the next connection. The connected host and watchers MUST NOT be affected
+  (owner, 2026-12-28).
 
 ### Key Entities
 
@@ -315,14 +320,15 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - **Selection**: a set of fixtures the operator picked; not saved.
 - **Update**: one computation of every channel of the universe, handed to the output side as one
   request.
-- **Rate**: the configured updates per second and the rate in use after a drop.
+- **Rate**: the configured updates per second. The **period in use** is the time between two
+  updates that the output process keeps up with; it is longer than the setting after a drop.
 - **Steps setting**: on or off per venue; off by default.
 - **Mode**: edit or show; show refuses setup changes.
 - **Priority layer**: the values of one source; per channel the highest layer wins, within a layer
   the last change.
 - **Output process**: owns the output, holds the venue, runs the safety check and the output loop.
 - **Link**: the local connection between host and output process: venue, requests, blackout,
-  release, zone protection, refusals and the rate in use.
+  release, zone protection, refusals and the period in use.
 - **Secret**: 32 random bytes, new at every start of the output process, in a file only the user
   can read; never sent.
 - **Role**: host or watcher; fixed at the challenge; decides which messages a connection may send.
@@ -373,7 +379,8 @@ values, kill or freeze the host, and read the frames the simulator recorded.
   secret file, as it can read the memory of the studio; no option of the link closes that gap.
 - On Windows the folder `%LOCALAPPDATA%` is readable by the user, SYSTEM and administrators by
   default; the output process relies on that default, because checking an access list needs
-  `unsafe` code that the workspace forbids. An accepted risk, named in the handover.
+  `unsafe` code that the workspace forbids. An accepted risk; the owner records it as E-004 in
+  `docs/security-exceptions.md`.
 - The watcher role exists for later tools (a status view, the supervisor's checks); this item tests
   it with a test watcher only.
 - The engine sends a request every update, also when nothing changed, so the output side sees the
@@ -395,15 +402,15 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 | FR-009 | test tagged `safety`: during blackout no frame on the simulator lights a fixture for any change; after the release the live values go out | test |
 | FR-010 | test with a fake clock: one request per period at each rate; the loop runs on its own thread | test |
 | FR-011 | test with a counting allocator over 10,000 updates | test |
-| FR-012 | tests with the simulator: unchanged channels are not sent; a slow simulator lowers the rate and normal speed restores it | test |
+| FR-012 | tests with the simulator: unchanged channels are not among the recorded changes; a slow simulator lowers the rate and normal speed restores it | test |
 | FR-013 | test tagged `safety`: with steps on, no update moves pan or tilt further than the head covers in one update; default wait without a head speed; off for a new venue | test |
 | FR-014 | test tagged `safety`: with steps off, a move across a dark zone and toward a keep-out zone follows the DMX-14 rule on the simulator | test |
-| FR-015 | `ARCH_CMD` and review: the engine crate does not depend on the output or safety crates for writing | review |
-| FR-016 | unit tests: show mode refuses each setup change and keeps live control and blackout | test |
+| FR-015 | `ARCH_CMD` and review: the engine crate does not depend on the output or safety crates | review |
+| FR-016 | unit tests: show mode refuses each setup change, the rate included, and keeps live control and blackout | test |
 | FR-017 | unit test: a removed fixture loses its live values, the others keep theirs | test |
 | FR-018 | unit tests: a value out of range and an unknown target are refused and earlier values stay | test |
 | FR-019 | round-trip test: the steps setting saves and loads; an older file loads with steps off | test |
-| FR-020 | integration test: two processes, every frame on the simulator comes from the safety check; a second host is refused | test |
+| FR-020 | integration test: two processes, every frame on the simulator comes from the safety check | test |
 | FR-021 | tests tagged `safety`: the venue at connect and after a change reaches the output process; a broken, oversized or out-of-range message is refused and the last state stays; fuzz test of the message reader | test |
 | FR-022 | integration tests tagged `safety`: a killed host and a closed connection reach the fault stage at the next update; a silent host within 1 s; `Bye` gives a normal blackout that keeps pan and tilt and lifts at the next host's first request; normal blackout before the first venue and request | test |
 | FR-023 | integration tests: live values, blackout, steps and zones end to end on the simulator records | test |
@@ -412,6 +419,7 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 | FR-026 | tests tagged `safety`: a watcher's control messages are refused; a second host and a fifth watcher are refused; a watcher that stops reading leaves the tick times unchanged | test |
 | FR-027 | tests: a new secret per start; Linux refuses a folder or file with wider permissions; the secret appears in no log line, report or message | test |
 | FR-028 | unit and integration tests: the universe number reaches its slot; universe 2 is refused and universe 1 keeps its request | test |
+| FR-029 | test tagged `safety`: a failed challenge delays the next accept by 1 s; a connected host keeps its timing | test |
 | SC-001 | benchmark at 44 Hz with 512 changing channels for 30 s on Fedora and Windows, overruns printed | manual |
 | SC-002 | test with a counting allocator, 10,000 updates | test |
 | SC-003 | test on the simulator clock: time from a live change to the frame | test |
@@ -427,13 +435,31 @@ values, kill or freeze the host, and read the frames the simulator recorded.
   setting, mode switches and blackout from the UI (later the API). Each value is checked at the
   engine boundary for range and an existing target (FR-018). Every message on the link is input to
   the output process: it is checked for size, form and range before use (FR-021), and the venue
-  passes the venue check there again.
+  passes the venue check there again. The command line of the output process is input too: `--port`
+  takes 1024 to 65535, and `--simulator` refuses a records file that exists.
 - **Dangerous operations** reached by that input (network calls, file paths, shell, eval, queries,
   hardware commands): hardware output, only through the output process and its safety check
   (FR-015, FR-020); in this item it reaches the simulator only. The link is a local connection
   that the network cannot reach (FR-024); every connection passes a mutual challenge (FR-025) and
   may send only what its role allows (FR-026); zone protection off is accepted only from the host
   role (DMX-14 FR-017).
+- **Control surface** (`docs/security/control-surface.md`): the link can change state, so its
+  requirements apply (owner, 2026-12-28).
+  - CS-1: every connection passes the mutual challenge (FR-025).
+  - CS-2: pairing is by user account: only a program that can read the secret file gets in
+    (FR-027). A restart of the output process makes a new secret and so revokes every client.
+  - CS-3: loopback only (FR-024).
+  - CS-4: no HTTP on the link. The first bytes of a browser request fail the length limit, and a
+    browser cannot answer the challenge.
+  - CS-5: size, form and range checks before use (FR-021).
+  - CS-6: a pause of 1 s after a failed challenge (FR-029). A local program or a web page that
+    fails on purpose can delay a new host; it never disturbs a connected one, and the output is
+    dark while no host is connected.
+  - CS-7: the secret is in no log. It is stored readable, not hashed, because HMAC needs the
+    secret itself; it is new at every start and only the user can read it (FR-027).
+  - CS-8: the safety check runs in the output process, after the challenge and the message checks
+    (FR-020).
+  - CS-9: a lost host leads to blackout (FR-022).
 - **Secrets and personal data** touched: the link secret, made at every start of the output process,
   kept in a file only the user can read (FR-027), never in git, logs, reports or messages.
 - **New dependencies**: `hmac` for the challenge and `getrandom` for the secret and the challenges

@@ -21,6 +21,8 @@ answer, a late answer and a fake output process.
 cargo run -p output-process -- --port 47615 --simulator target/records.jsonl
 ```
 
+The output process refuses a records file that exists: remove the one of an earlier run first.
+
 Expected: the records file starts with normal blackout frames, and the secret file exists (Linux:
 `ls -l $XDG_RUNTIME_DIR/dmx-studio/` shows `drwx------` and `-rw-------`). Then run a test host
 session from the integration tests (`cargo test -p output-process --test end_to_end -- --nocapture`) against the

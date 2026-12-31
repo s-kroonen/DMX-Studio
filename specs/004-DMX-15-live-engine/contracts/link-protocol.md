@@ -11,7 +11,8 @@ security: [research.md](../research.md) R-2.
    sends `Answer` with its role. A wrong answer, a peer that is not loopback, a full role or no
    answer within 1 s: `Refused`, then the connection closes. Otherwise the output process sends
    `Proof`; a client that finds the proof wrong closes the connection and reports a false output
-   process.
+   process. After a wrong answer or no answer the listener waits 1 s before the next accept
+   (FR-029), so a client waits longer than that for `Challenge`.
 3. A host sends `Venue`. The output process builds it with `Venue::build`, answers
    `VenueProblems`, and replaces its safety check with `SafetyCheck::update_venue`. Until the first
    venue every frame is a normal blackout.
@@ -33,6 +34,7 @@ security: [research.md](../research.md) R-2.
   fault stage; without a request for 250 ms on an open connection, within 1 s; after `Bye`, a
   normal blackout (FR-022, `OutputLoop::source_stopped`).
 - The listener accepts peers on the loopback address only (FR-024).
+- A failed challenge never delays a connected host or watcher (FR-029).
 - `ZoneProtection` with `on = false` counts as from the host (DMX-14 `Origin::Host`): only the host
   role reaches it.
 - The secret never appears in a message, a log line or a report (FR-027).

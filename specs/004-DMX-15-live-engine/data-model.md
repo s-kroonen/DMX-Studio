@@ -20,7 +20,7 @@ of the link (R-3). Its JSON is the same shape as the parts of the venue files.
 | `Function` | `Dimmer`, `Shutter`, `Strobe`, `Red`, `Green`, `Blue`, `White`, `Amber`, `Uv`, `ColorWheel`, `Pan`, `Tilt`, any other `venue::Function`, `Custom(label)`, `Channel(n)` | `Pan` and `Tilt` take 0 to 65535, every other 0 to 255; outside is refused (FR-004, FR-018) |
 | `LiveValue` | target, function, value | stored in the live layer |
 | `Layer` | per fixture and profile channel: `Option<(u16, change: u64)>` | per slot the highest layer with a value wins, then the higher change number (FR-006) |
-| `Layers` | fixed array of layers (`LIVE = 0`, `TEST = 1` in tests only); the next change number | a group value is stored once and expanded to the members at every set and venue change |
+| `Layers` | fixed array of layers (`LIVE = 0`; `TEST = 1` only with the feature `test-layer`); the next change number | a group value is stored once and expanded to the members at every set and venue change |
 | `SlotTable` | `[u8; 512]`, rebuilt on a set, a clear and a venue change | a slot no layer sets holds the profile channel default (FR-007); slots of no fixture are 0 |
 | `Steps` | per head: pan and tilt last sent (16 bit), target, step per period per axis | on only with `steps` in the venue; the step is what the slower axis covers in one period (R-7) |
 | `Mode` | `Edit`, `Show` | `Show` refuses setup calls (FR-016); starts at `Edit`, not saved |
@@ -57,7 +57,8 @@ output → client  Proof      HMAC-SHA-256(secret, "dmx-link/1 server" ‖ serve
 
 The output process compares the answer in constant time (`hmac` `verify_slice`), the client the
 proof. A wrong answer, a role other than 0 (host) or 1 (watcher), a second host, a fifth watcher,
-or no answer within 1 s of the challenge: `Refused`, then the connection closes. Nonces come from
+or no answer within 1 s of the challenge: `Refused`, then the connection closes. After a wrong
+answer or no answer the listener waits 1 s before the next accept (FR-029). Nonces come from
 `getrandom`; the secret never appears in a message, a log line or a report.
 
 ### Messages

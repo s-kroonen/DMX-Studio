@@ -43,7 +43,8 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
      `%LOCALAPPDATA%\DMX-Studio\link.secret`, relying on the default access of that folder (user,
      SYSTEM, administrators). A new secret replaces the file at every start (FR-027).
   5. **Time limits**: 1 s for the whole challenge; then the connection closes, so a silent client
-     never holds the host slot.
+     never holds the host slot. After a failed challenge the listener waits 1 s before the next
+     accept (FR-029); connected clients have their own threads and do not notice it.
 - **Reason**: the link can release a blackout and switch zone protection off, so constitution VIII
   asks for authentication on the local machine as well. A fixed token in a file is readable and
   replayable and lets a program on the port pose as the output process; the mutual challenge
@@ -53,8 +54,10 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
   connects again with the secret from the file.
 - **What it does not close**: a program that runs as the same user can read the secret file, as it
   can read the memory of the studio; no transport closes that. On Windows the access list of the
-  folder is not checked in code (no `unsafe`); an accepted risk.
-- **Alternatives**: a fixed token sent in `Hello` (replayable, no proof of the output process);
+  folder is not checked in code (no `unsafe`); an accepted risk (E-004). A local program or a web
+  page that fails the challenge on purpose can delay a new host; a connected host is unaffected.
+- **Alternatives**: a lockout after several failures (any local program could shut the studio out
+  for longer than the pause does); a fixed token sent in `Hello` (replayable, no proof of the output process);
   named pipes and Unix sockets with permissions (two code paths, a crate with `unsafe` on Windows,
   `rustix` for the peer's user on Linux); the child's stdin and stdout (no endpoint at all, but
   the output process cannot outlive the host and no watcher can join); TLS on loopback (a
@@ -71,7 +74,7 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
   16 MiB), `Request` (universe `u16` and 512 slot bytes, exactly 514 bytes), `Blackout` (stage),
   `Release`, `ZoneProtection` (venue or fixture identifier, on or off), `Bye`. From the output
   process: `Refused` (the message kind and a reason code), `VenueProblems` (count and codes),
-  `Status` (rate in use, blackout stage, overruns), and to watchers `Frame` (universe and the 512
+  `Status` (period in use, blackout stage, overruns), and to watchers `Frame` (universe and the 512
   checked values). A length above the limit of its kind, an unknown kind, a kind the role may not
   send, a wrong payload size or JSON that does not parse is refused before use (FR-021, FR-026).
   `VenueParts` gets `Serialize` and `Deserialize` in `crates/venue`; the output process builds the
@@ -89,9 +92,10 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
 
 - **Decision**: the engine runs one thread (`std::thread`) that sleeps to the next due time with
   `std::thread::sleep` and computes the request; the link writer sends from that thread. The output
-  process runs two threads: the link reader, which copies each request into the slot of its universe, shared with the
-  output thread (a `Mutex` per universe slot with its time, allocated once), and the output thread, which
-  calls `OutputLoop::request` and `OutputLoop::tick` at the rate in use. The fault rules stay in
+  process runs one thread per connection and the output thread. The host's connection thread copies
+  each request into the slot of its universe, shared with the output thread (a `Mutex` per universe
+  slot with its time, allocated once); a watcher's thread sends from its queue. The output thread
+  calls `OutputLoop::request` and `OutputLoop::tick` at the period in use. The fault rules stay in
   `OutputLoop`: no request for 250 ms leads to blackout at the venue's fault stage (DMX-14 FR-022).
   When the host's connection closes without `Bye` (a killed or crashed host), the connection thread
   tells the output thread at once, and the next tick sends blackout at the venue's fault stage,
@@ -137,8 +141,8 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
   a change number. A value set on a group is stored once for the group and expanded to its members
   at every venue change and at every set; the slot table is rebuilt only then, so the update loop
   copies a ready table (FR-005, FR-011). Per slot, the highest layer with a value wins; within a
-  layer, the higher change number. Live control is layer 0; a test layer 1 proves the order
-  (FR-006). A function maps to channels through the profile; pan and tilt take 16 bits and split
+  layer, the higher change number. Live control is layer 0; a test layer 1, built only with the feature
+  `test-layer` of the engine's own tests, proves the order (FR-006). A function maps to channels through the profile; pan and tilt take 16 bits and split
   into coarse and fine (FR-004).
 - **Reason**: the owner's rule (2026-12-20); cues and programs add layers later without a new
   merge.
@@ -153,7 +157,7 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
   `min(pan_deg_per_s, tilt_deg_per_s) × period`, turned into channel units with the pan and tilt
   range of the profile. Without a head speed, a full travel takes the fixture's default wait. The
   setting is `steps: bool` in `venue.json` (`SafetySettings`), off by default and for older files
-  (FR-013, FR-019). The step uses the period of the rate in use, never more than one period after a
+  (FR-013, FR-019). The step uses the period in use, never more than one period after a
   clock step back.
 - **Reason**: the safety check then sees short moves and keeps the beam lit where the path is
   clear (DMX-14 FR-008, FR-009). The slower axis bounds both, so the head keeps up on both.

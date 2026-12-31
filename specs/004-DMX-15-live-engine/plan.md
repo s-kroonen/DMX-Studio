@@ -7,7 +7,7 @@
 ## Summary
 
 `crates/engine` turns live values on fixtures, selections and groups into one request of 512
-slots per update, on its own thread at the rate in use. Values live in priority layers: per slot
+slots per update, on its own thread at the period in use. Values live in priority layers: per slot
 the highest layer wins, within a layer the last change; live control is the only layer in this
 item. With steps on, the engine moves pan and tilt toward their targets by what the slower axis
 covers in one update. Show mode refuses every setup change. `crates/link` carries the venue and
@@ -57,11 +57,11 @@ consequences if the owner wants a record of it.
 | I. Spec before code | spec with a Proof row per FR and SC, issue DMX-15, owner answers of 2026-12-20, plan before code | pass |
 | II. Humans decide | ai-assist: the owner commits; `ARCH_CMD` applied by the owner; `PERF_CMD`, `FUZZ_CMD` and the AGENTS.md project map are listed for the owner below | pass |
 | III. Proven | every FR and SC has a test, except FR-015 and SC-007 (review), SC-001, SC-004 and SC-005 (measurements) | pass |
-| IV. Secure by default | engine input checked at its boundary (FR-018); every link message checked for size, kind and range before use, fuzzed (FR-021); the venue checked again in the output process | pass |
+| IV. Secure by default | engine input checked at its boundary (FR-018); every link message checked for size, kind and range before use, fuzzed (FR-021); the venue checked again in the output process; the command line checked (T025); the Windows access list of the secret folder goes into `docs/security-exceptions.md` as E-004 by the owner | pass |
 | V. Transparent AI use | no watermarks | pass |
 | VI. Small and simple | three packages that ADR 0003 and the crate rules need; `std` for threads and sockets; one new package in the lock file (`hmac`), from the RustCrypto project that `sha2` comes from | pass |
 | VII. Physical safety | every frame still comes from the safety check in the process that writes; the fault rules of `OutputLoop` stay; blackout and steps have `safety` tests; the change to `crates/output` (changed slots) and every line of blackout, steps, link and output process code get the owner's review (SC-007) | pass |
-| VIII. Control surface | the link listens on loopback only; every connection passes a mutual challenge and is limited to its role (R-2, FR-024 to FR-027); no API in this item | pass |
+| VIII. Control surface | the link listens on loopback only; every connection passes a mutual challenge and is limited to its role (R-2, FR-024 to FR-027); a pause of 1 s after a failed challenge (FR-029); CS-1 to CS-9 of `docs/security/control-surface.md` mapped in the spec, with pairing by user account (CS-2) and a readable secret per start (CS-7) as owner choices; no API in this item | pass |
 
 Re-check after Phase 1: unchanged. The venue format stays at version 1: `steps` is optional.
 
@@ -77,6 +77,9 @@ Re-check after Phase 1: unchanged. The venue format stays at version 1: `steps` 
 4. FR-022: blackout at the fault stage at the next update when the host's connection closes
    without `Bye`; the 250 ms stay for a host that hangs with the connection open. Chosen by the
    owner on 2026-12-23.
+5. Constitution VIII for the link: the control-surface requirements apply, with pairing by user
+   account (CS-2), a pause of 1 s after a failed challenge (CS-6, FR-029) and a readable secret per
+   start (CS-7). Chosen by the owner on 2026-12-28.
 
 ## Guardrails & Security Check *(dev-standard preset)*
 
@@ -90,6 +93,7 @@ Re-check after Phase 1: unchanged. The venue format stays at version 1: `steps` 
     `cargo test -p venue --locked --test fuzz_load -- --ignored && cargo test -p link --locked --test fuzz_read -- --ignored`.
   - `AGENTS.md` sections 7 and 8: the project map gains `crates/link` and the package name
     `output-process`; section 7 names the engine's link to the output process.
+  - `docs/security-exceptions.md`: E-004, the access list of the secret folder on Windows (T050).
 - [x] Every input from the Security & Data section has a validation step: engine calls in
   `Engine` (FR-018); link messages in `link::read` before any use (data-model.md, limits); the
   venue in `Venue::build` in the output process; the challenge before any other message and the
@@ -130,7 +134,7 @@ crates/venue/src/
 └── folder/master.rs          # steps in venue.json, optional
 
 crates/engine/
-├── Cargo.toml                # venue, link, thiserror; dev: proptest, allocation-counter
+├── Cargo.toml                # venue, link, thiserror; feature test-layer; dev: engine with test-layer, proptest, allocation-counter
 ├── src/
 │   ├── lib.rs                # Engine: the public API (contracts/engine-crate.md)
 │   ├── target.rs             # Target: fixture, selection, group; Selection
@@ -140,12 +144,13 @@ crates/engine/
 │   ├── mode.rs               # Mode, Refused
 │   └── update_loop.rs        # the thread, due times, the request per update, lateness histogram
 └── tests/
+    ├── common/               # venue builders, fake clock, strategies
     ├── targets.rs            # FR-001 to FR-005, FR-008, FR-018
     ├── layers.rs             # FR-006, FR-007
     ├── blackout_safety.rs    # FR-009 (engine side)
     ├── steps_safety.rs       # FR-013, FR-014 (engine side), SC-006
     ├── modes.rs              # FR-016, FR-017
-    ├── update_loop.rs        # FR-010, FR-012 (engine side), SC-003, fake clock
+    ├── update_loop.rs        # FR-010, FR-012 (engine side), fake clock
     └── no_alloc.rs           # FR-011, SC-002
 
 crates/link/
@@ -157,35 +162,45 @@ crates/link/
 │   ├── auth.rs               # challenge, answer and proof; roles (R-2)
 │   ├── secret.rs             # make, write and read the secret file; permission check on Linux
 │   ├── client.rs             # Client: connect, challenge, send, status (host and watcher)
-│   └── server.rs             # Listener: loopback only, one host, up to 4 watchers
+│   └── server.rs             # Listener: loopback only, one host, up to 4 watchers, the pause after a failed challenge
 └── tests/
     ├── messages_safety.rs    # FR-021, FR-028: refusals keep the last state
-    ├── auth_safety.rs        # FR-025, FR-026: wrong secret, replay, late answer, fake output, roles
+    ├── auth_safety.rs        # FR-025, FR-026, FR-029: wrong secret, replay, late answer, fake output, roles, pause
     ├── secret.rs             # FR-027: new per start, permissions, never logged
     ├── local_only.rs         # FR-024
     └── fuzz_read.rs          # ignored: random bytes into read (FUZZ_CMD)
 
-crates/output/src/
-├── simulator.rs              # + changed slots per frame record (R-5; owner review)
-└── output_loop.rs            # + source_stopped(stage, now) for Bye and a closed connection (R-4; owner review)
+crates/output/
+├── src/
+│   ├── simulator.rs          # + changed slots per frame record (R-5; owner review)
+│   └── output_loop.rs        # + source_stopped(stage, now) for Bye and a closed connection (R-4; owner review)
+└── tests/
+    └── stop_safety.rs        # source_stopped and the changed slots
 
 apps/output/                  # package output-process
-├── Cargo.toml                # link, venue, safety, output; dev: engine, allocation-counter
+├── Cargo.toml                # library output_process, binary output-process; link, venue, safety, output; dev: engine, allocation-counter
 ├── src/
-│   ├── main.rs               # arguments: --port, --simulator <records file>
+│   ├── lib.rs                # pub mod args, clients, output_thread, rate, records
+│   ├── main.rs               # start-up only; calls the library
+│   ├── args.rs               # --port, --simulator <records file>, checked before use
 │   ├── clients.rs            # the connection threads: host messages into the slots and the check; watcher queues
-│   ├── output_thread.rs      # ticks at the period in use, measured rate rule (R-5), Status to the clients
+│   ├── output_thread.rs      # ticks at the period in use, Status and Frame to the clients
+│   ├── rate.rs               # RateRule (R-5): tick times in, period out
 │   └── records.rs            # writer thread for the simulator records file (R-9)
 └── tests/
     ├── common/               # start both processes, scripted host, read records
     ├── end_to_end.rs         # FR-020, FR-023: live values, zones, steps on the records
     ├── faults_safety.rs      # FR-022: killed host, closed connection, silent host, Bye, start without host
     ├── link_safety.rs        # FR-021, FR-025, FR-026: refused messages, second host, wrong secret, watcher
-    ├── rate.rs               # FR-012: changed slots, a slow simulator lowers and restores the rate
+    ├── start.rs              # arguments, a taken port, an existing records file
+    ├── rate.rs               # FR-012: changed slots, the rate rule, a slow simulator lowers and restores the rate
+    ├── no_alloc.rs           # FR-011 (output thread)
+    ├── latency.rs            # SC-003: engine and output thread in one process on one clock
     └── timing.rs             # ignored: 30 s at 44 Hz, 512 channels; link time with 1 and 16 universes (SC-001, SC-004, SC-005, SC-008)
 ```
 
-**Structure Decision**: two library crates and one binary. `engine` and `link` know neither
+**Structure Decision**: two library crates and one package with a library and a thin binary, so
+that the tests reach the rate rule and the output thread without a second process. `engine` and `link` know neither
 `safety` nor `output`; only `output-process` links them, as `ARCH_CMD` requires (R-1). No
 `apps/studio` in this item: the integration tests run the engine in a second copy of the test
 binary (R-9); the desktop host comes with DMX-16.
