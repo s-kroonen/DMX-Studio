@@ -1,0 +1,23 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# A second priority layer for the engine's own tests (FR-006); no other package switches it on.
+test-layer = []
+
+[dependencies]
+link = { path = "../link", version = "0.0.0" }
+thiserror = "2.0.21"
+venue = { path = "../venue", version = "0.0.0" }
+
+[dev-dependencies]
+allocation-counter = "0.8.1"
+engine = { path = ".", version = "0.0.0", features = ["test-layer"] }
+proptest = "1.12.0"

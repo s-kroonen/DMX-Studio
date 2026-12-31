@@ -43,8 +43,10 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Agent: T001 to T004, then T021 and T026 (`specs/004-DMX-15-live-engine/tasks.md`), then a stop
-  for the owner's review of `crates/output`.
+- Agent: T021 and T026 (`specs/004-DMX-15-live-engine/tasks.md`), then a stop for the owner's
+  review of `crates/output`.
+- Owner, with the review of T026: `ctutils` 0.4.9 and `cmov` 0.5.4 in `Cargo.lock`, which
+  `hmac` 0.13.0 needs and the plan did not name (plan, Departures).
 - Agent, after the review: T005 to T056 in the order of the phases.
 - Owner: the label `large-change` on the pull request (more than 800 lines).
 - Owner, as the build reaches them: `PERF_CMD` and `FUZZ_CMD` in `project.config`, and
@@ -89,6 +91,12 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   requirements are mapped to the link. SC-003 waits for the owner.
 - 2026-12-31: owner chose the tick on a request (Choices); research R-4, the plan, T031 and T039
   brought in line. `dev` with DMX-45 merged into the branch: feature work is agentic.
+- 2026-12-31: T001 to T004, built in a cloud session on `claude/cool-einstein-340dc1`, made from
+  `cde475b`: the packages `engine`, `link` and `output-process` with empty modules. `Cargo.lock`
+  gains the three packages, `hmac` 0.13.0, `ctutils` 0.4.9 and `cmov` 0.5.4.
+  `scripts/check architecture` passes: `safety` only under `output` and `output-process`, `output`
+  only under `output-process`, no `serial2` or `serialport`; `engine` links `link` and `venue`,
+  `link` links `venue`.
 
 ## Issue
 
