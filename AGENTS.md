@@ -14,7 +14,7 @@ The constitution states the values; this file states the working rules.
 
 | Work type | Commit type | Branch | AI level | The agent… | A person… |
 |---|---|---|---|---|---|
-| Feature | `feat` | `feat/DMX-<n>-<slug>` | **ai-assist** | helps write the spec, plan, code and tests in the working tree; doesn't commit | creates the branch, reviews and edits every line, commits, opens and merges the PR |
+| Feature | `feat` | `feat/DMX-<n>-<slug>` | **agentic** | specs, plans, builds, commits and pushes its branch, opens the PR | approves the plan, reviews and merges |
 | Bug fix | `fix` | `fix/DMX-<n>-<slug>` | **agentic** | assesses the cause, fixes it with a regression test, commits and pushes its branch, opens the PR; escalates (see below) | reviews and merges; takes over escalated bugs |
 | Release | `chore(release)` | `release/v<x.y.z>` | **agentic** | computes the version (`scripts/next-version`), writes the changelog, commits on the release branch, opens the PR | reviews, merges to `main`, **tags** `v<x.y.z>`; the tag runs `release.yml` (SBOM, release notes, back-merge PR to `dev`) |
 | Standard update | `chore` | `chore/DMX-<n>-update-dev-standard` | **ai-assist** | runs `scripts/update-standard` in the working tree and gives the report; doesn't commit | reviews, commits, opens and merges the PR |
@@ -179,6 +179,11 @@ Desktop and browser UI in egui/eframe with glow; control surface in axum.
 - **Next step in every commit.** Every commit updates the "Next" section of its item record, even
   when the next step is only a check or a wait for another item. A new session, on any machine,
   starts from `TODO.md` and that section, never from a chat or local notes.
+- **Every work type is agentic.** This rule goes before the table in section 2 and rule 1 of
+  section 3. Docs, chore, refactor and standard-update work uses a `chore/DMX-<n>-<slug>` branch;
+  the agent commits, pushes and opens the pull request. Agents number items with the next number
+  that neither `dev` nor an open branch uses, and set an item to `done` after its merge. A person
+  merges, tags, sets approval labels and changes guardrail files.
 
 ## 8. Project map
 

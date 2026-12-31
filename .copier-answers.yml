@@ -4,7 +4,7 @@ _src_path: gh:s-kroonen/dev-standard
 bug_level: agentic
 description: DMX lighting controller with 3D room mapping, safety zones and a show
     and animation engine.
-feature_level: ai-assist
+feature_level: agentic
 github_agent: false
 issue_key: DMX
 network_api: true
