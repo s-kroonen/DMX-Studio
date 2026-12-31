@@ -64,7 +64,9 @@ impl RawHost {
     /// The next refusal: its kind byte and the reason.
     fn refusal(&mut self) -> (u8, Reason) {
         let mut buffer = Vec::new();
+        let deadline = Deadline::new();
         loop {
+            deadline.check("the refusal");
             match read(&mut self.stream, &mut buffer, Sender::OutputProcess).unwrap() {
                 Message::Refused { kind, reason } => return (kind, reason),
                 _ => continue,
@@ -129,7 +131,9 @@ fn safety_oversized_message_closes_the_host_connection() {
     host.send(&Message::Venue(Box::new(venue_parts("plain"))));
     let mut slots = [0; 512];
     slots[WASH_DIMMER - 1] = 200;
+    let deadline = Deadline::new();
     while !output.records().iter().any(Record::is_lit) {
+        deadline.check("lit");
         host.send(&Message::Request {
             universe: 1,
             slots: &slots,
@@ -175,7 +179,9 @@ fn safety_watcher_reads_status_and_frames_and_controls_nothing() {
         .send(&Message::Blackout(venue::BlackoutStage::Hard))
         .unwrap();
     watcher.send(&Message::Bye).unwrap();
+    let deadline = Deadline::new();
     while !(status && frame && refused.len() == 2) {
+        deadline.check("status, frame and refusals");
         match receiver.read().unwrap() {
             Message::Status(state) => {
                 assert_eq!(state.blackout, None);

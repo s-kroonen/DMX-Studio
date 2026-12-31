@@ -70,7 +70,9 @@ fn safety_closed_connection_blacks_out_at_fault_stage() {
             universe: 1,
             slots: &slots,
         };
+        let deadline = Deadline::new();
         while !output.records().iter().any(|r| r.value(5) == Some(255)) {
+            deadline.check("lit");
             host.send(&request).unwrap();
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
@@ -155,7 +157,9 @@ fn safety_no_host_holds_normal_blackout() {
     let output = OutputProcess::start();
     let watcher = output.client(Role::Watcher);
     let mut receiver = watcher.receiver().unwrap();
+    let deadline = Deadline::new();
     let status = loop {
+        deadline.check("the status");
         if let Message::Status(status) = receiver.read().unwrap() {
             break status;
         }

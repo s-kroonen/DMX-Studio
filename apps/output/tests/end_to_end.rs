@@ -97,7 +97,9 @@ fn a_request_for_universe_2_is_refused_and_universe_1_goes_on() {
         lit = lit.or_else(|| output.records().iter().position(Record::is_lit));
     }
     let mut receiver = host.receiver().unwrap();
+    let deadline = Deadline::new();
     let reason = loop {
+        deadline.check("the refusal");
         if let Message::Refused { reason, .. } = receiver.read().unwrap() {
             break reason;
         }

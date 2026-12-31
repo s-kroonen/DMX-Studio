@@ -24,6 +24,19 @@ use venue::{
 /// How long a test waits for something that must happen.
 const PATIENCE: Duration = Duration::from_secs(20);
 
+/// Ends a waiting loop that takes too long.
+pub struct Deadline(Instant);
+
+impl Deadline {
+    pub fn new() -> Self {
+        Self(Instant::now() + PATIENCE)
+    }
+
+    pub fn check(&self, what: &str) {
+        assert!(Instant::now() < self.0, "still waiting: {what}");
+    }
+}
+
 /// Names of the venue and the output process for the host.
 const HOST: &str = "DMX_TEST_HOST";
 
