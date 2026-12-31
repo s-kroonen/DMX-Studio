@@ -39,7 +39,7 @@ impl RateRule {
         self.period
     }
 
-    /// Takes the time of a tick that ended at `now` and gives the period in use, both in
+    /// Takes the end and the length of a tick and gives the period in use, all in
     /// microseconds: 1.1 times the longest of the last 8 ticks, between the setting and 1 s; a
     /// longer one at once, a shorter one by at most 10 % per second.
     pub fn record(&mut self, now: u64, tick: u32) -> u32 {

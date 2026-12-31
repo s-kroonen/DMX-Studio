@@ -135,13 +135,22 @@ fn io_error(path: &Path) -> impl Fn(io::Error) -> SecretError {
 }
 
 fn make_folder(folder: &Path) -> Result<(), SecretError> {
-    let mut builder = fs::DirBuilder::new();
-    #[cfg(unix)]
-    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-    match builder.create(folder) {
+    match private_folder().create(folder) {
         Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(io_error(folder)(error)),
         _ => Ok(()),
     }
+}
+
+#[cfg(unix)]
+fn private_folder() -> fs::DirBuilder {
+    let mut builder = fs::DirBuilder::new();
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder
+}
+
+#[cfg(not(unix))]
+fn private_folder() -> fs::DirBuilder {
+    fs::DirBuilder::new()
 }
 
 fn private_file(path: &Path) -> Result<File, SecretError> {
@@ -152,13 +161,13 @@ fn private_file(path: &Path) -> Result<File, SecretError> {
     options.open(path).map_err(io_error(path))
 }
 
-/// Refuses a folder or file that others can reach or that another user owns. `ours` is a file
+/// Refuses a folder or file that others can reach or that another user owns. `made` is a file
 /// this process made, so its owner is this user.
 #[cfg(unix)]
-fn check_private(path: &Path, ours: &File, folder: bool) -> Result<(), SecretError> {
+fn check_private(path: &Path, made: &File, folder: bool) -> Result<(), SecretError> {
     use std::os::unix::fs::MetadataExt;
     let found = fs::symlink_metadata(path).map_err(io_error(path))?;
-    let user = ours.metadata().map_err(io_error(path))?.uid();
+    let user = made.metadata().map_err(io_error(path))?.uid();
     let plain = if folder {
         found.is_dir()
     } else {
@@ -180,6 +189,6 @@ fn check_private(path: &Path, ours: &File, folder: bool) -> Result<(), SecretErr
 /// Windows: the default access of `%LOCALAPPDATA%` (user, SYSTEM, administrators) stands; checking
 /// an access list needs `unsafe` code (accepted risk, FR-027).
 #[cfg(not(unix))]
-fn check_private(_path: &Path, _ours: &File, _folder: bool) -> Result<(), SecretError> {
+fn check_private(_path: &Path, _made: &File, _folder: bool) -> Result<(), SecretError> {
     Ok(())
 }

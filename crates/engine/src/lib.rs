@@ -296,7 +296,7 @@ impl Engine {
         (1_000_000 / u32::from(self.rate_hz)).max(self.output_period_us)
     }
 
-    /// The request of the update at `now`; slot 0 is channel 1. It allocates nothing (FR-011).
+    /// The request of the update at a time; slot 0 is channel 1. It allocates nothing (FR-011).
     pub fn update(&mut self, _now: Millis) -> &[u8; SLOTS] {
         &self.table
     }

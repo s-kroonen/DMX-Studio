@@ -132,10 +132,4 @@ impl Receiver {
     pub fn read(&mut self) -> Result<Message<'_>, ReadError> {
         read(&mut &self.stream, &mut self.buffer, Sender::OutputProcess)
     }
-
-    /// The longest [`Receiver::read`] waits; no limit at first. After a timeout the connection
-    /// is of no more use when part of a message was read.
-    pub fn set_timeout(&self, time: Option<Duration>) -> io::Result<()> {
-        self.stream.set_read_timeout(time)
-    }
 }

@@ -122,9 +122,12 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   release at a low rate showed values of up to one period ago; the engine sends the current request
   right before each release, with a test that fails without it.
 - 2026-12-31: timing in the cloud container (4 cores, release mode, not a target machine): 0
-  overruns in 30 s with 512 changing channels, lateness 99th percentile 361 us and longest 3.2 ms,
-  update 24 ns and a set on a group of 50 fixtures 7.9 us (medians), a request over the link 138 us
-  with 1 universe and 95 us with 16 (medians).
+  overruns in 30 s with 512 changing channels, lateness 99th percentile 0.361 ms and longest 3.2 ms,
+  update below 0.001 ms and a set on a group of 50 fixtures 0.008 ms (medians), a request over the link 0.138 ms
+  with 1 universe and 0.095 ms with 16 (medians).
+- 2026-12-31: Proof table with the test names and the link section of the control-surface
+  document (T052, steps rows open). `cargo clippy` for `x86_64-pc-windows-gnu` passes for `link`,
+  `engine` and `output-process`; no test ran on Windows.
 
 ## Issue
 

@@ -391,43 +391,43 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 
 | ID | How it is proven | Kind (test / manual / review) |
 |----|------------------|-------------------------------|
-| FR-001 | unit tests: a fixture, a selection and a group as target | test |
-| FR-002 | unit tests: each function and a custom channel by label and by number reach their slots | test |
-| FR-003 | unit test: a mixed selection sets the fixtures with the function and names the others | test |
-| FR-004 | unit test: a 16-bit pan and tilt split into coarse and fine; coarse only without a fine channel | test |
-| FR-005 | unit test: a value on a group follows a change of its members in the venue | test |
-| FR-006 | unit tests: a higher layer wins per channel; within a layer the last change wins between a group and a fixture and between two groups | test |
-| FR-007 | unit test: a channel no layer sets holds its profile default | test |
-| FR-008 | unit test: clearing a fixture, a selection and a group returns their channels to FR-007 | test |
-| FR-009 | test tagged `safety`: during blackout no frame on the simulator lights a fixture for any change; after the release the live values go out | test |
-| FR-010 | test with a fake clock: one request per period at each rate; the loop runs on its own thread | test |
-| FR-011 | test with a counting allocator over 10,000 updates | test |
-| FR-012 | tests with the simulator: unchanged channels are not among the recorded changes; a slow simulator lowers the rate and normal speed restores it | test |
+| FR-001 | unit tests: a fixture, a selection and a group as target: `crates/engine/tests/targets.rs`: `a_fixture_a_selection_and_a_group_are_targets` | test |
+| FR-002 | unit tests: each function and a custom channel by label and by number reach their slots: `crates/engine/tests/targets.rs`: `each_function_reaches_its_slots`, `white_amber_uv_and_the_other_functions_reach_a_channel` | test |
+| FR-003 | unit test: a mixed selection sets the fixtures with the function and names the others: `crates/engine/tests/targets.rs`: `a_mixed_selection_names_the_fixtures_without_the_function` | test |
+| FR-004 | unit test: a 16-bit pan and tilt split into coarse and fine; coarse only without a fine channel: `crates/engine/tests/targets.rs`: `pan_and_tilt_split_into_coarse_and_fine` | test |
+| FR-005 | unit test: a value on a group follows a change of its members in the venue: `crates/engine/tests/targets.rs`: `a_group_value_follows_a_change_of_its_members` | test |
+| FR-006 | unit tests: a higher layer wins per channel; within a layer the last change wins between a group and a fixture and between two groups: `crates/engine/tests/layers.rs`: `a_higher_layer_wins_per_channel`, `within_a_layer_the_last_change_wins`; `crates/engine/tests/targets.rs`: `the_last_set_per_channel_wins` | test |
+| FR-007 | unit test: a channel no layer sets holds its profile default: `crates/engine/tests/layers.rs`: `a_channel_no_layer_sets_holds_its_default` | test |
+| FR-008 | unit test: clearing a fixture, a selection and a group returns their channels to FR-007: `crates/engine/tests/targets.rs`: `clearing_returns_the_channels_to_the_defaults`, `clearing_one_member_masks_the_group_value_for_it_only` | test |
+| FR-009 | test tagged `safety`: during blackout no frame on the simulator lights a fixture for any change; after the release the live values go out: `crates/engine/tests/blackout_safety.rs`; `crates/engine/tests/link_order.rs`: `safety_engine_sends_current_values_right_before_a_release`; `apps/output/tests/end_to_end.rs`: `safety_no_lit_frame_during_engine_blackout_for_any_change`, `safety_live_values_return_after_release` | test |
+| FR-010 | test with a fake clock: one request per period at each rate; the loop runs on its own thread: `crates/engine/tests/update_loop.rs`: `one_request_per_period_at_each_rate`; `apps/output/tests/latency.rs` | test |
+| FR-011 | test with a counting allocator over 10,000 updates: `crates/engine/tests/no_alloc.rs`, `apps/output/tests/no_alloc.rs` | test |
+| FR-012 | tests with the simulator: unchanged channels are not among the recorded changes; a slow simulator lowers the rate and normal speed restores it: `apps/output/tests/rate.rs`; `apps/output/tests/end_to_end.rs`: `a_dimmer_of_the_host_reaches_the_simulator_as_a_checked_frame` | test |
 | FR-013 | test tagged `safety`: with steps on, no update moves pan or tilt further than the head covers in one update; default wait without a head speed; off for a new venue | test |
 | FR-014 | test tagged `safety`: with steps off, a move across a dark zone and toward a keep-out zone follows the DMX-14 rule on the simulator | test |
 | FR-015 | `ARCH_CMD` and review: the engine crate does not depend on the output or safety crates | review |
-| FR-016 | unit tests: show mode refuses each setup change, the rate included, and keeps live control and blackout | test |
-| FR-017 | unit test: a removed fixture loses its live values, the others keep theirs | test |
-| FR-018 | unit tests: a value out of range and an unknown target are refused and earlier values stay | test |
+| FR-016 | unit tests: show mode refuses each setup change, the rate included, and keeps live control and blackout: `crates/engine/tests/modes.rs`: `show_mode_refuses_every_setup_change`, `live_control_works_in_both_modes` | test |
+| FR-017 | unit test: a removed fixture loses its live values, the others keep theirs: `crates/engine/tests/modes.rs`: `a_venue_change_drops_the_values_of_a_removed_fixture_only` | test |
+| FR-018 | unit tests: a value out of range and an unknown target are refused and earlier values stay: `crates/engine/tests/targets.rs`: `a_wrong_value_or_target_is_refused_and_earlier_values_stay` | test |
 | FR-019 | round-trip test: the steps setting saves and loads; an older file loads with steps off | test |
-| FR-020 | integration test: two processes, every frame on the simulator comes from the safety check | test |
-| FR-021 | tests tagged `safety`: the venue at connect and after a change reaches the output process; a broken, oversized or out-of-range message is refused and the last state stays; fuzz test of the message reader | test |
-| FR-022 | integration tests tagged `safety`: a killed host and a closed connection reach the fault stage at the next update; a silent host within 1 s; `Bye` gives a normal blackout that keeps pan and tilt and lifts at the next host's first request; normal blackout before the first venue and request | test |
-| FR-023 | integration tests: live values, blackout, steps and zones end to end on the simulator records | test |
-| FR-024 | test: the listener's address is loopback and a peer address that is not loopback is refused; review of every listen call | test |
-| FR-025 | tests tagged `safety`: a wrong secret, a replayed answer, an answer after 1 s and a message before the challenge are refused; a fake output process fails the host's challenge | test |
-| FR-026 | tests tagged `safety`: a watcher's control messages are refused; a second host and a fifth watcher are refused; a watcher that stops reading leaves the tick times unchanged | test |
-| FR-027 | tests: a new secret per start; Linux refuses a folder or file with wider permissions; the secret appears in no log line, report or message | test |
-| FR-028 | unit and integration tests: the universe number reaches its slot; universe 2 is refused and universe 1 keeps its request | test |
-| FR-029 | test tagged `safety`: a failed challenge delays the next accept by 1 s; a connected host keeps its timing | test |
-| SC-001 | benchmark at 44 Hz with 512 changing channels for 30 s on Fedora and Windows, overruns printed | manual |
-| SC-002 | test with a counting allocator, 10,000 updates | test |
-| SC-003 | test on the simulator clock: time from a live change to the frame | test |
-| SC-004 | measurement on Fedora, Windows and the venue laptop, recorded in `docs/items/DMX-15.md` | manual |
-| SC-005 | timing run in release mode on the venue laptop, recorded in `docs/items/DMX-15.md` | manual |
+| FR-020 | integration test: two processes, every frame on the simulator comes from the safety check: `apps/output/tests/end_to_end.rs`: `a_dimmer_of_the_host_reaches_the_simulator_as_a_checked_frame` | test |
+| FR-021 | tests tagged `safety`: the venue at connect and after a change reaches the output process; a broken, oversized or out-of-range message is refused and the last state stays; fuzz test of the message reader: `crates/link/tests/messages_safety.rs`, `fuzz_read.rs`; `apps/output/tests/link_safety.rs`: `safety_broken_messages_are_refused_and_the_state_stays`, `safety_oversized_message_closes_the_host_connection`; `apps/output/tests/end_to_end.rs`: `safety_venue_change_reaches_the_output_process` | test |
+| FR-022 | integration tests tagged `safety`: a killed host and a closed connection reach the fault stage at the next update; a silent host within 1 s; `Bye` gives a normal blackout that keeps pan and tilt and lifts at the next host's first request; normal blackout before the first venue and request: `apps/output/tests/faults_safety.rs` | test |
+| FR-023 | integration tests: live values, blackout, steps and zones end to end on the simulator records: `apps/output/tests/end_to_end.rs`, `faults_safety.rs` | test |
+| FR-024 | test: the listener's address is loopback and a peer address that is not loopback is refused; review of every listen call: `crates/link/tests/local_only.rs`; `TcpListener::bind` occurs once outside tests, in `crates/link/src/server.rs` | test |
+| FR-025 | tests tagged `safety`: a wrong secret, a replayed answer, an answer after 1 s and a message before the challenge are refused; a fake output process fails the host's challenge: `crates/link/tests/auth_safety.rs`; `apps/output/tests/link_safety.rs`: `safety_second_host_and_wrong_secret_refused_end_to_end` | test |
+| FR-026 | tests tagged `safety`: a watcher's control messages are refused; a second host and a fifth watcher are refused; a watcher that stops reading leaves the tick times unchanged: `crates/link/tests/auth_safety.rs`; `apps/output/tests/link_safety.rs`: `safety_watcher_reads_status_and_frames_and_controls_nothing`, `safety_watcher_that_stops_reading_does_not_delay_the_output_thread` | test |
+| FR-027 | tests: a new secret per start; Linux refuses a folder or file with wider permissions; the secret appears in no log line, report or message: `crates/link/tests/secret.rs`; `apps/output/tests/start.rs`: `safety_wide_secret_folder_stops_the_start` | test |
+| FR-028 | unit and integration tests: the universe number reaches its slot; universe 2 is refused and universe 1 keeps its request: `crates/link/tests/messages_safety.rs`: `every_message_comes_back_equal`; `apps/output/tests/end_to_end.rs`: `a_request_for_universe_2_is_refused_and_universe_1_goes_on` | test |
+| FR-029 | test tagged `safety`: a failed challenge delays the next accept by 1 s; a connected host keeps its timing: `crates/link/tests/auth_safety.rs`: `safety_link_failed_challenge_delays_next_accept`, `safety_link_failed_challenge_leaves_connected_host_alone` | test |
+| SC-001 | benchmark at 44 Hz with 512 changing channels for 30 s on Fedora and Windows, overruns printed: `apps/output/tests/timing.rs`: `timing_of_the_loop_with_512_changing_channels` | manual |
+| SC-002 | test with a counting allocator, 10,000 updates: `crates/engine/tests/no_alloc.rs` | test |
+| SC-003 | test on the simulator clock: time from a live change to the frame: `apps/output/tests/latency.rs`: `a_live_change_reaches_the_output_within_one_update` | test |
+| SC-004 | measurement on Fedora, Windows and the venue laptop, recorded in `docs/items/DMX-15.md`: `apps/output/tests/timing.rs`: `timing_of_the_loop_with_512_changing_channels` | manual |
+| SC-005 | timing run in release mode on the venue laptop, recorded in `docs/items/DMX-15.md`: `apps/output/tests/timing.rs`: `timing_of_the_engine_with_50_fixtures` | manual |
 | SC-006 | property test tagged `safety`, 10,000 cases | test |
 | SC-007 | owner review of the blackout, steps, link and output process code on the PR | review |
-| SC-008 | timing test in release mode on Fedora and Windows, recorded in `docs/items/DMX-15.md` | manual |
+| SC-008 | timing test in release mode on Fedora and Windows, recorded in `docs/items/DMX-15.md`: `apps/output/tests/timing.rs`: `timing_of_the_link_with_1_and_16_universes` | manual |
 
 ## Security & Data *(mandatory, dev-standard preset)*
 

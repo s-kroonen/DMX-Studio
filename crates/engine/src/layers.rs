@@ -40,7 +40,7 @@ struct Value {
 #[derive(Debug, Clone, Default)]
 struct Layer {
     values: Vec<Value>,
-    /// Fixtures cleared while a group still holds a value: older values no longer reach them.
+    /// Fixtures cleared while a group still holds a value: older values do not reach them.
     cleared: BTreeMap<Id, u64>,
 }
 
@@ -88,7 +88,7 @@ impl Layers {
         live.forget_old_clears();
     }
 
-    /// Drops the values of fixtures and groups the venue no longer has (FR-017).
+    /// Drops the values of fixtures and groups that are not in the venue (FR-017).
     pub fn keep_known(&mut self, venue: &Venue) {
         for layer in &mut self.layers {
             layer.values.retain(|v| match &v.place {

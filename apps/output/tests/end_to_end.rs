@@ -38,7 +38,7 @@ fn a_dimmer_of_the_host_reaches_the_simulator_as_a_checked_frame() {
 
 /// The stop point is the one the safety check gives for the same venue and move.
 #[test]
-fn safety_head_aimed_into_keep_out_zone_stops_at_the_edge() {
+fn safety_steps_off_move_into_keep_out_stops_at_edge() {
     let output = OutputProcess::start();
     let mut host = Host::start(&output, "keep-out");
     host.run(&["aim -60 255"]);

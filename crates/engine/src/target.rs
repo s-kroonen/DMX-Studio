@@ -51,7 +51,7 @@ impl Selection {
         self.0.clear();
     }
 
-    /// Drops the fixtures the venue no longer has.
+    /// Drops the fixtures that are not in the venue.
     pub fn keep_known(&mut self, venue: &Venue) {
         self.0.retain(|id| fixture(venue, id).is_some());
     }
