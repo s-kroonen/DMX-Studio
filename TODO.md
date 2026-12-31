@@ -10,7 +10,7 @@ From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-
 Every commit updates the "Next" section of its record, even when the next step is only a check,
 so that a new session on another machine continues from the repository alone.
 
-**Next free number: DMX-45**
+**Next free number: DMX-46**
 
 | ID | Type | Title | Status | Level | Time-box | Notes |
 |----|------|-------|--------|-------|----------|-------|
@@ -28,12 +28,12 @@ so that a new session on another machine continues from the repository alone.
 | DMX-12 | feature | Venue model: fixtures, patch, groups, room, save and load | done | ai-assist | | `docs/items/DMX-12.md`; spec `specs/001-DMX-12-venue-model/`; PR 7 |
 | DMX-13 | feature | Aim maths: from a point in the room to pan and tilt | done | ai-assist | | `docs/items/DMX-13.md`; spec `specs/002-DMX-13-aim-maths/`; PR 9 |
 | DMX-14 | feature | Safety check and simulated output | done | ai-assist | | `docs/items/DMX-14.md`; spec `specs/003-DMX-14-safety-and-simulator/`; PR 14 |
-| DMX-15 | feature | Engine: live control of fixtures and groups | doing | ai-assist | | `docs/items/DMX-15.md`; spec not yet; branch `feat/DMX-15-live-engine` |
+| DMX-15 | feature | Engine: live control of fixtures and groups | doing | agentic | | `docs/items/DMX-15.md`; spec `specs/004-DMX-15-live-engine/`; branch `feat/DMX-15-live-engine` |
 | DMX-16 | feature | Desktop UI: windows, fixtures and live control | todo | ai-assist | | `docs/items/DMX-16.md`; docking test after DMX-5, the rest after the engine |
 | DMX-17 | feature | 3D room view with aiming and zones | todo | ai-assist | | `docs/items/DMX-17.md`; after the desktop UI |
 | DMX-18 | feature | Route around keep-out zones | todo | ai-assist | | `docs/items/DMX-18.md`; after DMX-15 |
 | DMX-19 | chore | Update dev-standard to v0.4.1 | done | ai-assist | | PR 6 |
-| DMX-45 | chore | Every work type at the agentic level | doing | ai-assist | | `docs/items/DMX-45.md`; `feature_level` of dev-standard v0.4.1 |
+| DMX-45 | chore | Every work type at the agentic level | done | ai-assist | | `docs/items/DMX-45.md`; PR 16; `feature_level` of dev-standard v0.4.1 |
 | DMX-20 | feature | Fixture library: shared profiles, update a venue from the library | todo | ai-assist | | `docs/items/DMX-20.md`; spec not yet; after DMX-12 |
 | DMX-21 | feature | Export and import: packages, choose what to take, move to another PC | todo | ai-assist | | `docs/items/DMX-21.md`; spec not yet; after DMX-20 and the desktop UI |
 | DMX-22 | feature | Show files in the venue folder | todo | ai-assist | | `docs/items/DMX-22.md`; spec not yet; with the engine (DMX-15) |

@@ -35,9 +35,7 @@ None: a setting of the standard and a project rule.
 
 ## Next
 
-- Owner: add the label `guardrail-change` to the pull request, review and merge.
-- Owner: merge `dev` into `feat/DMX-15-live-engine`. An agent then sets "Next free number" in
-  `TODO.md` to DMX-46 there, and DMX-45 to `done`.
+- None: merged in PR 16. The setting in the standard is dev-standard issue 45.
 
 ## Log
 
@@ -65,14 +63,13 @@ person, and CI stays the gate.
 
 - [x] The git policy lets an agent create, commit on and push `feat/` and `chore/` branches — verified by: `scripts/check hooks`
 - [x] The git policy still blocks merges, tags, force pushes and pushes to `main` and `dev` — verified by: `scripts/check hooks`
-- [ ] An agent branch that numbers items passes — verified by: `scripts/check todo-ids` on `feat/DMX-15-live-engine`
+- [x] An agent branch that numbers items passes — verified by: `scripts/check todo-ids` on `feat/DMX-15-live-engine`
 - [ ] `AGENTS.md`, `docs/process/workflow.md`, `TODO.md` and the README name the same rules — verified by: review
 
 ## How it was verified
 
 - [x] `scripts/check all` passes locally on Windows (310 tests, 152 tagged `safety`, 248 hook cases)
-- Not verified / known gaps: `todo-ids` on `feat/DMX-15-live-engine` runs after the merge of `dev`
-  into that branch.
+- Not verified / known gaps: none
 
 ## PRs labelled `agent`
 

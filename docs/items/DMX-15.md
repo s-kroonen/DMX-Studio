@@ -29,6 +29,8 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | 2026-12-23 | A host connection that closes without `Bye` gives the fault-stage blackout at the next update | a killed host is dark within one update, not after 250 ms | owner |
 | 2026-12-28 | The control-surface requirements apply to the link: pairing by user account (CS-2), a pause of 1 s after a failed challenge (CS-6), a readable secret per start (CS-7) | the link can release a blackout and switch zone protection off; a lockout would let any local program shut the studio out | owner |
 | 2026-12-28 | Show mode also refuses a change of the rate | the rate is setup, and the engine contract lists it there | owner, with the analysis fixes |
+| 2026-12-31 | The output thread ticks when a request arrives, and on its own timer without one | a live change reaches its frame within one update period (SC-003), not two | owner |
+| 2026-12-31 | The build stops at T026 for the owner's review of `crates/output` | a fault there reaches every later story | owner |
 
 ## Spec
 
@@ -38,18 +40,17 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 - ASR-1 jitter limit and ASR-7 CPU budget have no number yet; this item measures both.
 - The order of the layers of cues and programs: decided with those items.
-- SC-003 allows one update period plus the safety check from a live change to its frame. The engine
-  and the output process run on separate timers, so a change can wait up to one period in each:
-  about 45 ms at 44 Hz instead of 23 ms. Either the output thread ticks when a request arrives, or
-  SC-003 allows two periods. Needed before T031 and T039.
 
 ## Next
 
-- Owner: SC-003 (Open questions), before T031.
-- The build from T001 (`specs/004-DMX-15-live-engine/tasks.md`, T001 to T056).
+- Agent: T001 to T004, then T021 and T026 (`specs/004-DMX-15-live-engine/tasks.md`), then a stop
+  for the owner's review of `crates/output`.
+- Agent, after the review: T005 to T056 in the order of the phases.
+- Owner: the label `large-change` on the pull request (more than 800 lines).
 - Owner, as the build reaches them: `PERF_CMD` and `FUZZ_CMD` in `project.config`, and
   `crates/link` and the package `output-process` in the project map of `AGENTS.md` (plan,
   Guardrails); E-004 in `docs/security-exceptions.md` (T050).
+- Owner, with the review of the plan: the limits of 0.9 and 1.5 periods in research R-4.
 - Owner: `scripts/repo-settings apply`, so that the ruleset on `main` and `dev` requires signed
   commits (`verify` reports `rule missing: required_signatures`).
 
@@ -86,6 +87,8 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   plan, research, data model, contracts and tasks (T001 to T056, FR-029 new). The output process
   gets a library target, the venue goes out at connect in US6, and the control-surface
   requirements are mapped to the link. SC-003 waits for the owner.
+- 2026-12-31: owner chose the tick on a request (Choices); research R-4, the plan, T031 and T039
+  brought in line. `dev` with DMX-45 merged into the branch: feature work is agentic.
 
 ## Issue
 

@@ -95,7 +95,12 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
   process runs one thread per connection and the output thread. The host's connection thread copies
   each request into the slot of its universe, shared with the output thread (a `Mutex` per universe
   slot with its time, allocated once); a watcher's thread sends from its queue. The output thread
-  calls `OutputLoop::request` and `OutputLoop::tick` at the period in use. The fault rules stay in
+  ticks when a request arrives (owner, 2026-12-31): the connection thread wakes it through a
+  `Condvar`, and it calls `OutputLoop::request` and `OutputLoop::tick`. A tick starts at the
+  earliest 0.9 periods after the last start, so a host that sends too fast does not raise the
+  rate, and jitter of the host does not add up. Without a request it ticks 1.5 periods after the
+  last start, so the fault rules run without a host. A stop reason, a blackout and a release wake
+  it as well. The fault rules stay in
   `OutputLoop`: no request for 250 ms leads to blackout at the venue's fault stage (DMX-14 FR-022).
   When the host's connection closes without `Bye` (a killed or crashed host), the connection thread
   tells the output thread at once, and the next tick sends blackout at the venue's fault stage,
@@ -108,8 +113,11 @@ Phase 0 of [plan.md](plan.md). Each entry: decision, reason, alternatives. Entri
   owner's review (SC-007).
 - **Reason**: AGENTS.md section 7 asks for an output loop on its own thread without an async
   runtime; DMX-7 measured wake jitter up to 0.42 ms with `sleep` on both systems. The shared slot
-  keeps the output thread free of socket waits.
-- **Alternatives**: an async runtime (forbidden for the output loop, a new dependency); a channel
+  keeps the output thread free of socket waits. With a timer in each process, a live change waits up
+  to one period in the engine and one more in the output process, about 45 ms at 44 Hz; the tick on
+  a request removes the second wait (SC-003).
+- **Alternatives**: the output thread on its own timer alone (SC-003 would need two periods); an
+  async runtime (forbidden for the output loop, a new dependency); a channel
   per request (`std::sync::mpsc` allocates per message on its unbounded side); a clean stop at the
   fault stage (a hard blackout sends 0 on pan and tilt, and the heads swing home); a closed
   connection handled by the 250 ms rule alone (a killed host stays lit for up to 250 ms).

@@ -184,7 +184,7 @@ apps/output/                  # package output-process
 │   ├── main.rs               # start-up only; calls the library
 │   ├── args.rs               # --port, --simulator <records file>, checked before use
 │   ├── clients.rs            # the connection threads: host messages into the slots and the check; watcher queues
-│   ├── output_thread.rs      # ticks at the period in use, Status and Frame to the clients
+│   ├── output_thread.rs      # ticks on a request, without one on its own timer (R-4); Status and Frame to the clients
 │   ├── rate.rs               # RateRule (R-5): tick times in, period out
 │   └── records.rs            # writer thread for the simulator records file (R-9)
 └── tests/
