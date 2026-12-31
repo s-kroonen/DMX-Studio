@@ -227,3 +227,13 @@ No violations.
   `Answer` closes the connection too.
 - A refusal carries one of 14 reasons and a venue problem a code of item and level
   (`link::Reason`, `link::problem_code`).
+- A layer keeps each value with its fixture or group and rebuilds the slot table in the order of
+  the changes, in place of a value and a change number per profile channel. Clearing one fixture
+  masks older group values for it alone.
+- `Refused::UnknownTarget` is split into `UnknownFixture` and `UnknownGroup`; `Skipped` also counts
+  the fixtures that took the value, so an empty target shows.
+- A function that shares a channel (strobe in the shutter channel) spreads 0 to 255 over its range.
+- The engine repeats its last request every 100 ms when the period is longer: at 1 to 4 Hz the
+  output process would take the silence for a stopped host (250 ms, DMX-14 FR-022).
+- Switching zone protection also changes the venue the engine holds, so the next `Venue` message
+  does not switch it back.

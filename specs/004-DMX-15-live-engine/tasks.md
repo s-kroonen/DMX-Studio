@@ -41,7 +41,7 @@ Cargo workspace: `crates/engine/` and `crates/link/` (new), `apps/output/` (new,
 - [X] T002 Create `crates/link/Cargo.toml` (package `link`; dependencies `venue` by path, `serde_json` and `serde` at the versions of `crates/venue/Cargo.toml`, `thiserror = "2.0.21"`, `hmac = "0.13.0"`, `sha2 = "0.11.3"`, `getrandom = "0.4.3"`; dev-dependency `proptest = "1.12.0"`) and `crates/link/src/lib.rs` with the module list of plan.md
 - [X] T003 Create `apps/output/Cargo.toml` (package `output-process`, library `output_process` and binary `output-process`; dependencies `link`, `venue`, `safety`, `output` by path; dev-dependencies `engine` by path, `allocation-counter = "0.8.1"`) `apps/output/src/lib.rs` with the module list of plan.md and a thin `apps/output/src/main.rs`; run `cargo build --workspace` once without `--locked` so `Cargo.lock` takes `hmac` 0.13.0, confirm with `git diff Cargo.lock` that it gains only `hmac` and the three workspace packages, then `cargo build --workspace --locked`
 - [X] T004 Run `scripts/check architecture`: `ARCH_CMD` passes with `safety` only under `output` and `output-process`, and `output` only under `output-process` (FR-015); record the result in `docs/items/DMX-15.md`
-- [ ] T005 [P] Add `crates/engine/tests/common/mod.rs`: venue builders (a moving head with pan 540, tilt 270 and fine channels and a head speed, a head without a head speed, a PAR with red, green, blue, a fixture with a custom channel, two groups that share a fixture), a fake clock, and `proptest` strategies for targets, values and moves
+- [X] T005 [P] Add `crates/engine/tests/common/mod.rs`: venue builders (a moving head with pan 540, tilt 270 and fine channels and a head speed, a head without a head speed, a PAR with red, green, blue, a fixture with a custom channel, two groups that share a fixture), a fake clock, and `proptest` strategies for targets, values and moves
 
 ---
 
@@ -58,8 +58,8 @@ writer. Every story needs them.
 ### Implementation
 
 - [ ] T008 Add `steps` to `SafetySettings` in `crates/venue/src/venue.rs` and to `venue.json` in `crates/venue/src/folder/master.rs`, written only when it is `true` (data-model.md `Venue format addition.steps`); add `Serialize` and `Deserialize` with `deny_unknown_fields` to `VenueParts`; T006 passes
-- [ ] T009 [P] Add `Function`, `Target`, `LiveValue`, `Skipped` and `Refused` in `crates/engine/src/value.rs` and `crates/engine/src/target.rs`, with the value ranges of data-model.md `Engine.Function`, the fields of data-model.md `Engine.LiveValue` and `Engine.Skipped`, and the refusals of data-model.md `Engine.Refused`
-- [ ] T010 [P] Add `Mode` in `crates/engine/src/mode.rs` (data-model.md `Engine.Mode`)
+- [X] T009 [P] Add `Function`, `Target`, `LiveValue`, `Skipped` and `Refused` in `crates/engine/src/value.rs` and `crates/engine/src/target.rs`, with the value ranges of data-model.md `Engine.Function`, the fields of data-model.md `Engine.LiveValue` and `Engine.Skipped`, and the refusals of data-model.md `Engine.Refused`
+- [X] T010 [P] Add `Mode` in `crates/engine/src/mode.rs` (data-model.md `Engine.Mode`)
 - [X] T011 Add the message types and limits in `crates/link/src/lib.rs`, `read` in `crates/link/src/read.rs` (length, then the limit of its kind, then the payload into a buffer the caller owns; every check before use) and `write` in `crates/link/src/write.rs` (data-model.md `Messages.Venue`, `Messages.Request`, `Messages.Blackout`, `Messages.Release`, `Messages.ZoneProtection`, `Messages.Bye`, `Messages.Refused`, `Messages.VenueProblems`, `Messages.Status`, `Messages.Frame`; research R-3); `read` of a `Request` allocates nothing; T007 passes
 - [X] T012 [P] Add `crates/link/tests/fuzz_read.rs` (ignored by default, `${FUZZ_SECONDS:-30}`): random bytes and mutated valid messages into `read` never panic and never accept a message that breaks its limit
 
@@ -77,14 +77,14 @@ group, and read `Engine::update`.
 
 ### Tests for User Story 1
 
-- [ ] T013 [P] [US1] Add `crates/engine/tests/targets.rs`: a fixture, a selection and a group as target (FR-001); each function and a custom channel by label and by number reach their slots (FR-002); a mixed selection sets the fixtures with the function and names the others in `Skipped` (FR-003); 16-bit pan and tilt split into coarse and fine, coarse only without a fine channel (FR-004); a group value follows a change of its members in the venue (FR-005); clearing a fixture, a selection and a group returns their channels to the defaults (FR-008); a value out of range, an unknown fixture or group and an empty target are refused or reported and earlier values stay (FR-018)
-- [ ] T014 [P] [US1] Add `crates/engine/tests/layers.rs`: a higher layer wins per channel over the live layer; within one layer the last change wins between a group and a fixture and between two groups; a channel no layer sets holds its profile default; slots of no fixture are 0; a fixture on universe 2 is named as skipped (FR-006, FR-007)
+- [X] T013 [P] [US1] Add `crates/engine/tests/targets.rs`: a fixture, a selection and a group as target (FR-001); each function and a custom channel by label and by number reach their slots (FR-002); a mixed selection sets the fixtures with the function and names the others in `Skipped` (FR-003); 16-bit pan and tilt split into coarse and fine, coarse only without a fine channel (FR-004); a group value follows a change of its members in the venue (FR-005); clearing a fixture, a selection and a group returns their channels to the defaults (FR-008); a value out of range, an unknown fixture or group and an empty target are refused or reported and earlier values stay (FR-018)
+- [X] T014 [P] [US1] Add `crates/engine/tests/layers.rs`: a higher layer wins per channel over the live layer; within one layer the last change wins between a group and a fixture and between two groups; a channel no layer sets holds its profile default; slots of no fixture are 0; a fixture on universe 2 is named as skipped (FR-006, FR-007)
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] Add `Layer`, `Layers` and `SlotTable` in `crates/engine/src/layers.rs`: per fixture and profile channel a value and a change number, group values stored once and expanded at every set, clear and venue change, the slot table rebuilt only then (data-model.md `Engine.Layer`, `Engine.Layers`, `Engine.SlotTable`; research R-6); the test layer only with the feature `test-layer`
-- [ ] T016 [US1] Add `Selection` and the target expansion in `crates/engine/src/target.rs` (data-model.md `Engine.Selection`, `Engine.Target`)
-- [ ] T017 [US1] Add `Engine::new`, `set`, `clear`, `select`, `deselect`, `clear_selection` and `update` (slot table only, no steps yet) in `crates/engine/src/lib.rs` as in `contracts/engine-crate.md`; T013 and T014 pass
+- [X] T015 [US1] Add `Layer`, `Layers` and `SlotTable` in `crates/engine/src/layers.rs`: per fixture and profile channel a value and a change number, group values stored once and expanded at every set, clear and venue change, the slot table rebuilt only then (data-model.md `Engine.Layer`, `Engine.Layers`, `Engine.SlotTable`; research R-6); the test layer only with the feature `test-layer`
+- [X] T016 [US1] Add `Selection` and the target expansion in `crates/engine/src/target.rs` (data-model.md `Engine.Selection`, `Engine.Target`)
+- [X] T017 [US1] Add `Engine::new`, `set`, `clear`, `select`, `deselect`, `clear_selection` and `update` (slot table only, no steps yet) in `crates/engine/src/lib.rs` as in `contracts/engine-crate.md`; T013 and T014 pass
 
 **Checkpoint**: The engine produces the right request for every live value, in one process.
 
@@ -135,12 +135,12 @@ records.
 
 ### Tests for User Story 2
 
-- [ ] T034 [P] [US2] Add `crates/engine/tests/blackout_safety.rs`: `safety_engine_blackout_sends_blackout_once_and_keeps_requests`, `safety_engine_sets_during_blackout_change_layers_only`, `safety_engine_release_sends_current_values` (data-model.md `State: the engine's blackout`; FR-009)
+- [X] T034 [P] [US2] Add `crates/engine/tests/blackout_safety.rs`: `safety_engine_blackout_sends_blackout_once_and_keeps_requests`, `safety_engine_sets_during_blackout_change_layers_only`, `safety_engine_release_sends_current_values` (data-model.md `State: the engine's blackout`; FR-009)
 - [ ] T035 [P] [US2] Add to `apps/output/tests/end_to_end.rs`: `safety_no_lit_frame_during_engine_blackout_for_any_change` and `safety_live_values_return_after_release` on the records (FR-009)
 
 ### Implementation for User Story 2
 
-- [ ] T036 [US2] Add `Engine::blackout` and `Engine::release` in `crates/engine/src/lib.rs` and the blackout state in the update loop of `crates/engine/src/update_loop.rs`; T034 and T035 pass
+- [X] T036 [US2] Add `Engine::blackout` and `Engine::release` in `crates/engine/src/lib.rs` and the blackout state in the update loop of `crates/engine/src/update_loop.rs`; T034 and T035 pass
 
 **Checkpoint**: No live value lights a fixture during a blackout.
 
@@ -156,7 +156,7 @@ simulator slow, and read overruns, the period in use and allocations.
 
 ### Tests for User Story 3
 
-- [ ] T037 [P] [US3] Add `crates/engine/tests/update_loop.rs` with the fake clock: one request per period at each rate; a time that steps back counts as the last time; a rate setting outside 1 to 44 is refused (data-model.md `Engine.Rate`); the engine follows `period_in_use`; a live change reaches the next request (FR-010, FR-012)
+- [X] T037 [P] [US3] Add `crates/engine/tests/update_loop.rs` with the fake clock: one request per period at each rate; a time that steps back counts as the last time; a rate setting outside 1 to 44 is refused (data-model.md `Engine.Rate`); the engine follows `period_in_use`; a live change reaches the next request (FR-010, FR-012)
 - [ ] T038 [P] [US3] Add `crates/engine/tests/no_alloc.rs` with `allocation-counter`: 0 allocations over 10,000 updates with live values, groups, steps and blackout (FR-011, SC-002)
 - [ ] T039 [P] [US3] Add `apps/output/tests/rate.rs`: `output_process::rate::RateRule` with fixed tick times raises the period in use at once to 1.1 × the longest of the last 8 ticks; back at normal speed the period falls by at most 10 % per second to the setting; the period never passes 1 s; with two processes, unchanged channels are not among the changed slots of a record, and a slow simulator lowers and restores the rate (data-model.md `Output process.RateRule`; FR-012). Add `apps/output/tests/latency.rs`: engine, link and output thread in one test process on one clock, the time from a live change to its frame on the simulator (SC-003); a host that sends at twice the rate does not raise the tick rate; without requests the ticks go on
 - [ ] T040 [P] [US3] Add `apps/output/tests/no_alloc.rs`: the tick of `output_process::output_thread` in the test process with `allocation-counter`, a fed `Shared` slot and a test `Output` that records nothing (the simulator allocates per record): 0 allocations over 10,000 ticks (FR-011)
@@ -200,11 +200,11 @@ keep-out zone, and compare the records.
 
 ### Tests for User Story 5
 
-- [ ] T047 [P] [US5] Add `crates/engine/tests/modes.rs`: show mode refuses a venue change, zone protection, the rate and every setup call with `Refused::ShowMode` and the venue stays unchanged; live values, clear, blackout and release work in both modes; a venue change in edit mode drops the live values of a removed fixture and keeps the others (data-model.md `Engine.Mode`; FR-016, FR-017)
+- [X] T047 [P] [US5] Add `crates/engine/tests/modes.rs`: show mode refuses a venue change, zone protection, the rate and every setup call with `Refused::ShowMode` and the venue stays unchanged; live values, clear, blackout and release work in both modes; a venue change in edit mode drops the live values of a removed fixture and keeps the others (data-model.md `Engine.Mode`; FR-016, FR-017)
 
 ### Implementation for User Story 5
 
-- [ ] T048 [US5] Add `Engine::set_mode`, `update_venue` and `set_zone_protection` with the mode check in `crates/engine/src/lib.rs`; send `Venue` after each accepted `update_venue`, and `ZoneProtection`, over the link from the update loop; T047 passes
+- [X] T048 [US5] Add `Engine::set_mode`, `update_venue` and `set_zone_protection` with the mode check in `crates/engine/src/lib.rs`; send `Venue` after each accepted `update_venue`, and `ZoneProtection`, over the link from the update loop; T047 passes
 
 **Checkpoint**: Every user story works on its own and end to end.
 

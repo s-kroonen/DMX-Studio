@@ -46,10 +46,10 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Agent: T005, T009, T010 and T013 to T017, the engine; then the output process (T022 to T033).
-- Agent, last: the field `steps` (T006, T008) with user story 4 (T044 to T046). A new field of
-  `SafetySettings` needs a line in the test builder `crates/output/tests/common/mod.rs`, and a
-  further change to `crates/output` waits for the owner.
+- Agent: the output process (T022 to T025, T030 to T033, T035, T039 to T043).
+- Agent, last: the field `steps` (T006, T008) with user story 4 (T044 to T046) and the steps in
+  T038. A new field of `SafetySettings` needs a line in the test builder
+  `crates/output/tests/common/mod.rs`, and a further change to `crates/output` waits for the owner.
 - Owner: the label `large-change` on the pull request (more than 800 lines).
 - Owner: T049, `PERF_CMD` and `FUZZ_CMD` in `project.config`, and `crates/link` and the package
   `output-process` in the project map of `AGENTS.md` (plan, Guardrails); T050, E-004 in
@@ -114,6 +114,9 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 - 2026-12-31: the link (T007, T011, T012, T018 to T020, T027 to T029), built in one go because
   the reader, the challenge and the listener share their tests. `VenueParts` has its JSON form;
   the field `steps` of T006 and T008 is open (Next). `fuzz_read` ran for 8 s without a finding.
+- 2026-12-31: the engine without steps (T005, T009, T010, T013 to T017, T034, T036, T037, T047,
+  T048): targets, layers, blackout, modes and pace, with 33 tests. The update thread compiles and
+  has its tests with the output process.
 
 ## Issue
 
