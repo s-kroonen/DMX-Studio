@@ -214,7 +214,9 @@ No violations.
 - `Cargo.lock` gains three packages, not one: `hmac` 0.13.0 switches on the `mac` feature of
   `digest`, which needs `ctutils` 0.4.9 and that needs `cmov` 0.5.4, for the constant-time
   comparison. Checked with `scripts/verify-package` on 2026-12-31: both exist, licence MIT or
-  Apache-2.0, two owners. The owner decides with the review of T026.
+  Apache-2.0, two owners. Approved by the owner on 2026-12-31.
 - The simulator gives the changed slots of a record through `Simulator::changed_slots(index)`,
   computed from the records, not through a field of `Record`: an existing test builds `Record`
   and `RecordKind::Frame` as literals and stays unchanged.
+- DMX-46, a third change to `crates/output`: a release while the source is still stopped gives a
+  normal blackout again (owner, 2026-12-31).

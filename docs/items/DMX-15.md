@@ -31,6 +31,9 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | 2026-12-28 | Show mode also refuses a change of the rate | the rate is setup, and the engine contract lists it there | owner, with the analysis fixes |
 | 2026-12-31 | The output thread ticks when a request arrives, and on its own timer without one | a live change reaches its frame within one update period (SC-003), not two | owner |
 | 2026-12-31 | The build stops at T026 for the owner's review of `crates/output` | a fault there reaches every later story | owner |
+| 2026-12-31 | T026 approved: `OutputLoop::source_stopped` and `Simulator::changed_slots` | reviewed at the stop | owner |
+| 2026-12-31 | `ctutils` 0.4.9 and `cmov` 0.5.4 in `Cargo.lock` | `hmac` 0.13.0 needs them | owner |
+| 2026-12-31 | DMX-46 is fixed before T005, in `OutputLoop::tick` | a new host can send `Release` before its first `Request` (T030) | owner |
 
 ## Spec
 
@@ -43,18 +46,13 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Owner: the review of T026, the change to `crates/output` (`output_loop.rs`, `simulator.rs`,
-  `tests/stop_safety.rs`). The build stops here until then.
-- Owner, with the review of T026: DMX-46, a release while the source is still stopped lights the
-  last request of that source. The rule is needed before T030, where a new host can send `Release`
-  before its first `Request`.
-- Owner, with the review of T026: `ctutils` 0.4.9 and `cmov` 0.5.4 in `Cargo.lock`, which
-  `hmac` 0.13.0 needs and the plan did not name (plan, Departures).
-- Agent, after the review: T005 to T056 in the order of the phases.
+- Agent: T005 to T056 in the order of the phases (`specs/004-DMX-15-live-engine/tasks.md`). A
+  further change to `crates/output` stops the build for the owner.
 - Owner: the label `large-change` on the pull request (more than 800 lines).
-- Owner, as the build reaches them: `PERF_CMD` and `FUZZ_CMD` in `project.config`, and
-  `crates/link` and the package `output-process` in the project map of `AGENTS.md` (plan,
-  Guardrails); E-004 in `docs/security-exceptions.md` (T050).
+- Owner: T049, `PERF_CMD` and `FUZZ_CMD` in `project.config`, and `crates/link` and the package
+  `output-process` in the project map of `AGENTS.md` (plan, Guardrails); T050, E-004 in
+  `docs/security-exceptions.md`; T055, the line-by-line review.
+- Owner: T051 and T053 on Fedora, Windows and the venue laptop; a cloud session cannot run them.
 - Owner, with the review of the plan: the limits of 0.9 and 1.5 periods in research R-4.
 - Owner: `scripts/repo-settings apply`, so that the ruleset on `main` and `dev` requires signed
   commits (`verify` reports `rule missing: required_signatures`).
@@ -109,6 +107,8 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   every stage passes (314 tests, 156 tagged `safety`, coverage 95.9 %). `coverage` failed in the
   first run for want of `cargo-llvm-cov` and passes with it installed. The malicious-packages scan
   did not run (`api.osv.dev` is blocked there); CI runs it. Windows was not checked.
+- 2026-12-31: owner approved T026, the two packages and the rule of DMX-46 (Choices). DMX-46 fixed
+  on this branch: `docs/items/DMX-46.md`.
 
 ## Issue
 

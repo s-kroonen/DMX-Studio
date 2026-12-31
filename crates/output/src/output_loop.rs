@@ -74,6 +74,10 @@ impl<O: Output> OutputLoop<O> {
                 Stage::Normal
             };
             self.source_stopped(stage, now);
+        } else if self.stopped && self.check.blackout_stage().is_none() {
+            // Released while the source is still stopped: its last request never lights again
+            // (DMX-46).
+            self.source_stopped(Stage::Normal, now);
         }
         let (frame, _) = self.check.check(&self.latest, now);
         if let Err(error) = self.output.send(frame, now) {

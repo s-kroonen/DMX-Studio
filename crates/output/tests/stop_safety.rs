@@ -153,3 +153,49 @@ fn simulator_records_changed_slots_of_each_frame() {
     assert_eq!(simulator.changed_slots(5), [0, 3]);
     assert!(simulator.changed_slots(6).is_empty(), "no such record");
 }
+
+/// FR-022, FR-023 (DMX-46): a release while the source is still stopped, by either way of
+/// stopping and at either stage, never lights its last request: the next update is a normal
+/// blackout again, and only a new request lifts it.
+#[test]
+fn safety_release_while_source_stopped_stays_dark_until_next_request() {
+    for told in [true, false] {
+        for (venue_stage, stage) in [
+            (BlackoutStage::Normal, Stage::Normal),
+            (BlackoutStage::Hard, Stage::Hard),
+        ] {
+            let case = format!("told {told}, {stage:?}");
+            let mut output = lit_loop(venue_stage);
+            let mut now = 2 * FRAME_MS;
+            if told {
+                output.source_stopped(stage, now);
+            } else {
+                now = FRAME_MS + 250;
+            }
+            output.tick(now).unwrap();
+            assert_eq!(output.check().blackout_stage(), Some(stage), "{case}");
+            let first = output.output().records().len();
+
+            for _ in 0..3 {
+                output.check().release();
+                for _ in 0..20 {
+                    now += FRAME_MS;
+                    output.tick(now).unwrap();
+                    assert_eq!(output.check().blackout_stage(), Some(Stage::Normal));
+                }
+            }
+            for record in &output.output().records()[first..] {
+                match &record.kind {
+                    RecordKind::Frame(slots) => assert_eq!(slots[0], 0, "{case}"),
+                    RecordKind::DeviceBlackout => panic!("no device command: {case}"),
+                }
+            }
+
+            now += FRAME_MS;
+            output.request(&lit(), now);
+            output.tick(now).unwrap();
+            assert_eq!(output.check().blackout_stage(), None, "{case}");
+            assert_eq!(par(&output), [255; 4], "{case}");
+        }
+    }
+}
