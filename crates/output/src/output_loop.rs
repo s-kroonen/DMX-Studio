@@ -49,6 +49,15 @@ impl<O: Output> OutputLoop<O> {
         }
     }
 
+    /// The source stopped, told by the caller or found by the 250 ms rule of
+    /// [`OutputLoop::tick`]: latches blackout at `stage`, and the next tick sends it. The next
+    /// request lifts it only when it is a normal blackout that a stopped source alone caused
+    /// (FR-023).
+    pub fn source_stopped(&mut self, stage: Stage, now: Millis) {
+        self.stopped = true;
+        self.check.blackout(stage, Trigger::SourceStopped, now);
+    }
+
     /// One update: check the latest request, send it, and the fault rules of FR-022. A send
     /// error or a disconnect latches blackout at the venue's fault stage; the next tick sends
     /// the blackout frame, and retries every tick until it goes out. After a hard blackout frame
@@ -58,14 +67,13 @@ impl<O: Output> OutputLoop<O> {
             .last_request
             .is_none_or(|at| now.saturating_sub(at) >= self.source_timeout);
         if silent && !self.stopped {
-            self.stopped = true;
             // Before the first request nothing has stopped yet: normal blackout, lifted by it.
             let stage = if self.last_request.is_some() {
                 self.check.fault_stage()
             } else {
                 Stage::Normal
             };
-            self.check.blackout(stage, Trigger::SourceStopped, now);
+            self.source_stopped(stage, now);
         }
         let (frame, _) = self.check.check(&self.latest, now);
         if let Err(error) = self.output.send(frame, now) {

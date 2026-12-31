@@ -43,8 +43,11 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Agent: T021 and T026 (`specs/004-DMX-15-live-engine/tasks.md`), then a stop for the owner's
-  review of `crates/output`.
+- Owner: the review of T026, the change to `crates/output` (`output_loop.rs`, `simulator.rs`,
+  `tests/stop_safety.rs`). The build stops here until then.
+- Owner, with the review of T026: DMX-46, a release while the source is still stopped lights the
+  last request of that source. The rule is needed before T030, where a new host can send `Release`
+  before its first `Request`.
 - Owner, with the review of T026: `ctutils` 0.4.9 and `cmov` 0.5.4 in `Cargo.lock`, which
   `hmac` 0.13.0 needs and the plan did not name (plan, Departures).
 - Agent, after the review: T005 to T056 in the order of the phases.
@@ -97,6 +100,15 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   `scripts/check architecture` passes: `safety` only under `output` and `output-process`, `output`
   only under `output-process`, no `serial2` or `serialport`; `engine` links `link` and `venue`,
   `link` links `venue`.
+- 2026-12-31: T021 and T026. `crates/output/tests/stop_safety.rs` fails before T026: it does not
+  compile (E0599, no `source_stopped` and no `changed_slots`), and with empty bodies 3 of its 4
+  tests fail; the fourth guards that a clean stop never weakens a blackout. All 4 pass with T026,
+  and the existing tests of `crates/output` pass unchanged. A probe found DMX-46, which `dev` has
+  as well.
+- 2026-12-31: checks in the cloud session (Linux), one `scripts/check all` and then `coverage` again:
+  every stage passes (314 tests, 156 tagged `safety`, coverage 95.9 %). `coverage` failed in the
+  first run for want of `cargo-llvm-cov` and passes with it installed. The malicious-packages scan
+  did not run (`api.osv.dev` is blocked there); CI runs it. Windows was not checked.
 
 ## Issue
 
