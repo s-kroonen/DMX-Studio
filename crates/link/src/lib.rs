@@ -6,7 +6,23 @@
 
 mod auth;
 mod client;
+mod message;
 mod read;
 mod secret;
 mod server;
 mod write;
+
+pub use auth::{AuthError, client_answer, is_client_answer, is_server_proof, nonce, server_proof};
+pub use client::{Client, ConnectError, Receiver};
+pub use message::{
+    Kind, MAX_PROBLEM_CODES, MAX_SCOPE_BYTES, Message, Reason, Role, SLOTS, Status, problem_code,
+};
+pub use read::{ReadError, Sender, read};
+pub use secret::{FILE_NAME, Secret, SecretError, secret_folder};
+pub use server::{
+    AcceptError, CHALLENGE_TIME, Connection, FAILURE_PAUSE, Listener, MAX_WATCHERS, is_local,
+};
+pub use write::{WriteError, write};
+
+/// The port of the output process when none is given.
+pub const DEFAULT_PORT: u16 = 47615;

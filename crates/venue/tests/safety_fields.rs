@@ -458,3 +458,22 @@ fn safety_new_venue_uses_hard_blackout_on_a_fault() {
     let parsed: SafetySettings = serde_json::from_str("{}").unwrap();
     assert_eq!(parsed, settings);
 }
+
+/// DMX-15 R-3: the parts cross the link to the output process as JSON; no value changes on the way,
+/// and a field the parts do not have is refused.
+#[test]
+fn venue_parts_come_back_equal_from_json() {
+    let mut parts = parts();
+    parts.fixtures[0].position.x = 0.1 + 0.2;
+    parts.safety.zone_protection = false;
+    let json = serde_json::to_string(&parts).unwrap();
+    let back: VenueParts = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, parts);
+    parts.room = None;
+    parts.zones = None;
+    let json = serde_json::to_string(&parts).unwrap();
+    assert_eq!(serde_json::from_str::<VenueParts>(&json).unwrap(), parts);
+
+    let unknown = json.replacen('{', r#"{"extra":1,"#, 1);
+    assert!(serde_json::from_str::<VenueParts>(&unknown).is_err());
+}

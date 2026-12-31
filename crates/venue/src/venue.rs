@@ -7,8 +7,10 @@ use serde::{Deserialize, Serialize};
 use crate::profile::Kind;
 use crate::{Fixture, Group, Id, Item, Problem, Profile, Room, Zone};
 
-/// The parts of a venue before the checks.
-#[derive(Debug, Clone, PartialEq)]
+/// The parts of a venue before the checks. As JSON they are the `Venue` message of the link to the
+/// output process (DMX-15 R-3); [`Venue::build`] checks them again there.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VenueParts {
     /// Identifier; also the name of the venue folder.
     pub id: Id,

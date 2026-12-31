@@ -220,3 +220,10 @@ No violations.
   and `RecordKind::Frame` as literals and stays unchanged.
 - DMX-46, a third change to `crates/output`: a release while the source is still stopped gives a
   normal blackout again (owner, 2026-12-31).
+- The link and the output process come before the field `steps` (T006, T008, T044 to T046), which
+  needs a line in a test builder of `crates/output`.
+- The link refuses an unknown kind by closing the connection: without a kind there is no limit for
+  its length, so its payload is never read. Before the challenge passed, every message but
+  `Answer` closes the connection too.
+- A refusal carries one of 14 reasons and a venue problem a code of item and level
+  (`link::Reason`, `link::problem_code`).
