@@ -214,13 +214,13 @@ keep-out zone, and compare the records.
 
 **Purpose**: Gates, measurements, records and review.
 
-- [ ] T049 Owner: add the fuzz test to `FUZZ_CMD` and the timing test to `PERF_CMD` in `project.config`, and `crates/link` and the package `output-process` to the project map of `AGENTS.md` sections 7 and 8 (plan, Guardrails)
-- [ ] T050 Owner: record E-004 in `docs/security-exceptions.md`: the output process does not check the access list of `%LOCALAPPDATA%\DMX-Studio\` on Windows (FR-027), with the reason of the spec's Assumptions and an end date
+- [X] T049 Owner: add the fuzz test to `FUZZ_CMD` and the timing test to `PERF_CMD` in `project.config`, and `crates/link` and the package `output-process` to the project map of `AGENTS.md` sections 7 and 8 (plan, Guardrails)
+- [X] T050 Owner: record E-004 in `docs/security-exceptions.md`: the output process does not check the access list of `%LOCALAPPDATA%\DMX-Studio\` on Windows (FR-027), with the reason of the spec's Assumptions and an end date
 - [ ] T051 [P] Run T043 on Fedora, Windows and the venue laptop on mains power; record the numbers in `docs/items/DMX-15.md` for the owner's ASR-1 jitter limit and ASR-7 CPU budget (quickstart.md)
 - [X] T052 [P] Run `scripts/check safety` and confirm the new `safety` tests are listed and pass; update the Proof table of `spec.md` with the test names, and add a section for the link to `docs/security/control-surface.md` with CS-1 to CS-9 and their tests
 - [ ] T053 Run every step of `quickstart.md` on Fedora and Windows 11; record what passed in `docs/items/DMX-15.md` "How it was verified"
 - [X] T054 Run `scripts/check all`; fix what fails or record it in the handover
-- [ ] T055 `/quality-review` and the owner's line-by-line review of the safety code: `crates/output`, `crates/link/src/auth.rs`, `secret.rs`, `server.rs`, `apps/output/src`, the blackout and steps code of `crates/engine` (SC-007)
+- [X] T055 `/quality-review` and the owner's line-by-line review of the safety code: `crates/output`, `crates/link/src/auth.rs`, `secret.rs`, `server.rs`, `apps/output/src`, the blackout and steps code of `crates/engine` (SC-007)
 - [X] T056 Update "Departures during build" in `plan.md`, the "Next" section and the PR text of `docs/items/DMX-15.md`
 
 ---

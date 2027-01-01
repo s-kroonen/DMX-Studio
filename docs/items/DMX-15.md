@@ -34,6 +34,7 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | 2026-12-31 | T026 approved: `OutputLoop::source_stopped` and `Simulator::changed_slots` | reviewed at the stop | owner |
 | 2026-12-31 | `ctutils` 0.4.9 and `cmov` 0.5.4 in `Cargo.lock` | `hmac` 0.13.0 needs them | owner |
 | 2026-12-31 | DMX-46 is fixed before T005, in `OutputLoop::tick` | a new host can send `Release` before its first `Request` (T030) | owner |
+| 2027-01-01 | The output thread ticks at the earliest 0.9 periods after the last start, and after 1.5 periods without a request | confirmed as research R-4 states them | owner |
 | 2027-01-01 | `steps: false` in the test builder of `crates/output` | the field `steps` of `SafetySettings` needs it; no product code of the crate changes | owner |
 | 2027-01-01 | With steps on, a head goes back to its aim in one move after a hard blackout | accepted as it is | owner |
 | 2027-01-01 | A head without fine channels takes whole coarse values, also when one is more than a step | the fixture sets that limit; accepted for the time being | owner |
@@ -51,13 +52,7 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 - Owner: review and merge of the pull request into `dev`. After the merge DMX-15 and DMX-46 become
   `done` in `TODO.md`.
-- Owner: T049, `PERF_CMD` and `FUZZ_CMD` in `project.config`, and `crates/link` and the package
-  `output-process` in the project map of `AGENTS.md` (plan, Guardrails); T050, E-004 in
-  `docs/security-exceptions.md`; T055, the line-by-line review.
-- Owner: T051 and T053 on Fedora, Windows and the venue laptop; a cloud session cannot run them.
-- Owner, with the review of the plan: the limits of 0.9 and 1.5 periods in research R-4.
-- Owner: `scripts/repo-settings apply`, so that the ruleset on `main` and `dev` requires signed
-  commits (`verify` reports `rule missing: required_signatures`).
+- Owner: T051 on Fedora and the venue laptop; T053 on Fedora and Windows.
 
 ## Log
 
@@ -145,6 +140,9 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 - 2027-01-01: owner accepted the two exceptions of the steps (Choices); the spec names them.
 - 2027-01-01: owner set the labels and asked for the `nosemgrep` comments of E-005 and E-006.
 - 2027-01-01: owner added the rows E-005 and E-006 to `docs/security-exceptions.md`.
+- 2027-01-01: owner applied E-004, `PERF_CMD`, `FUZZ_CMD` and the project map (T049, T050), finished
+  the line-by-line review (T055) and confirmed the period limits of R-4. T051 measured on a Windows
+  11 PC.
 
 ## Issue
 
@@ -182,17 +180,22 @@ fixed there: a release while the source is stopped stays dark. Record: `docs/ite
 - [ ] `scripts/check all`: every stage passes in a Linux cloud session except `sast`, with two
   findings for the owner: `args-os` in `apps/output/src/main.rs` and `current-exe` in a test helper
 - [ ] Manual check: measurement on Fedora and Windows (T051), quickstart (T053)
+- Timing on a Windows 11 PC (T051), 30 s at 44 Hz with 512 changing channels: 0 overruns, lateness
+  99th percentile 0.63 ms, longest 0.92 ms; update with 50 fixtures 2 µs at the longest; a request
+  over the link, median 30 µs with 1 universe and 11 µs with 16
+- `fuzz_read` on the same PC: 30 s, 280,940 cases, no failure
+- The owner's line-by-line review of the safety code is done (T055)
+- `scripts/repo-settings verify` passes, with signed commits required
 - Timing in the cloud container, not a target machine: lateness 99th percentile 0.29 ms, update
   below 0.001 ms, a request over the link about 0.13 ms
-- Not verified / known gaps: no test ran on Windows, only `cargo clippy` for that target; no real
-  lights; the malicious-packages scan, which the cloud network blocks; the line-by-line review of
-  the owner (T055)
+- Not verified / known gaps: no measurement on Fedora or the venue laptop; no real lights
 - The two `sast` findings are accepted as E-005 and E-006 (`docs/security-exceptions.md`)
-- Owner, before the merge: E-004 (T050), T049, T051, T053 and T055
+- The owner applied E-004 (T050), and `PERF_CMD`, `FUZZ_CMD` and the project map (T049)
+- Open: T051 on Fedora and the venue laptop, T053 on Fedora and Windows
 
 ## PRs labelled `agent`
 
-Reviewed by quality-reviewer, not yet by a person. Its verdict is "needs changes", given before the
+Reviewed by quality-reviewer and by the owner. The verdict of quality-reviewer is "needs changes", given before the
 fixes below; no second review ran. Each finding, in short, with its result:
 
 | Finding | Result |
