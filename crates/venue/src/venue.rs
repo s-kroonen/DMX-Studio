@@ -40,6 +40,9 @@ pub struct SafetySettings {
     /// The blackout stage a fault uses.
     #[serde(default)]
     pub fault_blackout: BlackoutStage,
+    /// Pan and tilt move in steps the head keeps up with (DMX-15 FR-013); off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub steps: bool,
 }
 
 /// A blackout stage (DMX-14 FR-020, FR-021).
@@ -62,12 +65,13 @@ impl Default for SafetySettings {
         Self {
             zone_protection: true,
             fault_blackout: BlackoutStage::Hard,
+            steps: false,
         }
     }
 }
 
 impl SafetySettings {
-    /// True for the settings of a new venue: protection on, hard blackout on a fault.
+    /// True for the settings of a new venue: protection on, hard blackout on a fault, no steps.
     pub fn is_default(&self) -> bool {
         *self == Self::default()
     }

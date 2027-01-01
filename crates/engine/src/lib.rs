@@ -22,6 +22,7 @@ pub use update_loop::{EngineHandle, Lateness, LinkState, Pace, spawn};
 pub use value::Function;
 
 use layers::{LIVE, Layers, Place};
+use steps::Steps;
 use target::Selection;
 
 /// The slots of one universe.
@@ -69,7 +70,12 @@ pub struct Engine {
     selection: Selection,
     /// The request without steps; rebuilt when a value or the venue changes.
     table: [u8; SLOTS],
+    steps: Steps,
+    /// The request of the last update: the table with steps applied.
+    request: [u8; SLOTS],
     blackout: Option<BlackoutStage>,
+    /// The output process is dark, also for a reason of its own.
+    output_dark: bool,
     rate_hz: u8,
     output_period_us: u32,
     control: VecDeque<Control>,
@@ -79,8 +85,12 @@ impl Engine {
     /// A new engine for a checked venue, in edit mode, rate 44 Hz, no live values.
     pub fn new(venue: Venue) -> Self {
         let layers = Layers::default();
+        let table = layers.table(&venue);
         Self {
-            table: layers.table(&venue),
+            table,
+            steps: Steps::new(&venue, &table),
+            request: table,
+            output_dark: false,
             venue,
             mode: Mode::default(),
             layers,
@@ -242,10 +252,11 @@ impl Engine {
     /// stay (FR-017).
     pub fn update_venue(&mut self, venue: Venue) -> Result<(), Refused> {
         self.setup_allowed()?;
-        self.venue = venue;
+        let before = std::mem::replace(&mut self.venue, venue);
         self.selection.keep_known(&self.venue);
         self.layers.keep_known(&self.venue);
         self.table = self.layers.table(&self.venue);
+        self.steps.change_venue(&before, &self.venue, &self.table);
         // One is enough: it stands for the venue at the time it is sent.
         if !self.control.contains(&Control::Venue) {
             self.control.push_back(Control::Venue);
@@ -285,9 +296,11 @@ impl Engine {
         Ok(())
     }
 
-    /// The period the output process keeps up with, from its status.
-    pub fn set_output_period(&mut self, period_us: u32) {
-        self.output_period_us = period_us;
+    /// What the output process reports: the period it keeps up with, and its blackout, during
+    /// which steps hold.
+    pub fn set_output_status(&mut self, status: link::Status) {
+        self.output_period_us = status.period_us;
+        self.output_dark = status.blackout.is_some();
     }
 
     /// The period in use in microseconds: the one of the rate, or the longer one the output
@@ -296,9 +309,20 @@ impl Engine {
         (1_000_000 / u32::from(self.rate_hz)).max(self.output_period_us)
     }
 
-    /// The request of the update at a time; slot 0 is channel 1. It allocates nothing (FR-011).
-    pub fn update(&mut self, _now: Millis) -> &[u8; SLOTS] {
-        &self.table
+    /// The request of the update at a time; slot 0 is channel 1. With steps on in the venue, pan
+    /// and tilt are one step nearer to their targets (FR-013); during blackout they stay. A time
+    /// before the last one counts as the last one. It allocates nothing (FR-011).
+    pub fn update(&mut self, now: Millis) -> &[u8; SLOTS] {
+        let now = now.saturating_mul(1_000);
+        self.request = self.table;
+        if self.venue.parts().safety.steps {
+            let hold = self.blackout.is_some() || self.output_dark;
+            let period = self.period_in_use();
+            self.steps.apply(now, period, hold, &mut self.request);
+        } else {
+            self.steps.follow(now, &self.request);
+        }
+        &self.request
     }
 
     /// The venue in use.
@@ -314,6 +338,8 @@ impl Engine {
     /// What a new connection has to hear first, in place of everything that waited: the venue,
     /// and the blackout this engine still asks for. A release never carries over to it.
     fn start_over(&mut self) {
+        self.output_dark = false;
+        self.steps.restart_clock();
         self.control.clear();
         self.control.push_back(Control::Venue);
         if let Some(stage) = self.blackout {

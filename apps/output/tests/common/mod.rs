@@ -183,6 +183,7 @@ fn under_the_head(rule: Rule) -> Zone {
 /// - `plain`: the head and the PAR, no zones, hard blackout on a fault;
 /// - `normal-fault`: the same with normal blackout on a fault;
 /// - `dark`, `keep-out`: a zone with that rule straight under the head;
+/// - `dark-steps`, `keep-out-steps`: the same with steps on;
 /// - `full`: 128 PARs that fill the universe, in the group `all`.
 pub fn venue_parts(name: &str) -> VenueParts {
     let mut parts = VenueParts {
@@ -218,6 +219,11 @@ pub fn venue_parts(name: &str) -> VenueParts {
         "normal-fault" => parts.safety.fault_blackout = BlackoutStage::Normal,
         "dark" => parts.zones = Some(vec![under_the_head(Rule::Dark)]),
         "keep-out" => parts.zones = Some(vec![under_the_head(Rule::KeepOut)]),
+        "dark-steps" | "keep-out-steps" => {
+            let zone = name.trim_end_matches("-steps");
+            parts.zones = venue_parts(zone).zones;
+            parts.safety.steps = true;
+        }
         "full" => {
             parts.fixtures = (0..128)
                 .map(|n| placed(&format!("par-{n}"), "par", 1 + 4 * n, 0.0))

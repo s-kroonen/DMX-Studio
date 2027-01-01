@@ -290,6 +290,7 @@ pub fn normal_on_fault() -> SafetySettings {
     SafetySettings {
         zone_protection: true,
         fault_blackout: BlackoutStage::Normal,
+        steps: false,
     }
 }
 

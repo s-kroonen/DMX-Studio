@@ -10,7 +10,9 @@ use venue::BlackoutStage;
 
 #[test]
 fn ten_thousand_updates_allocate_nothing() {
-    let mut engine = engine();
+    let mut parts = parts();
+    parts.safety.steps = true;
+    let mut engine = engine::Engine::new(venue::Venue::build(parts));
     engine.set(&group("left"), Function::Dimmer, 200).unwrap();
     engine.set(&group("right"), Function::Red, 100).unwrap();
     engine.set(&fixture("head"), Function::Pan, 40_000).unwrap();
@@ -31,5 +33,8 @@ fn ten_thousand_updates_allocate_nothing() {
     };
     run(&mut engine);
     engine.blackout(BlackoutStage::Normal);
+    run(&mut engine);
+    engine.release();
+    engine.set(&fixture("head"), Function::Tilt, 1).unwrap();
     run(&mut engine);
 }

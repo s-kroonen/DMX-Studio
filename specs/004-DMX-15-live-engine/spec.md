@@ -403,13 +403,13 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 | FR-010 | test with a fake clock: one request per period at each rate; the loop runs on its own thread: `crates/engine/tests/update_loop.rs`: `one_request_per_period_at_each_rate`; `apps/output/tests/latency.rs` | test |
 | FR-011 | test with a counting allocator over 10,000 updates: `crates/engine/tests/no_alloc.rs`, `apps/output/tests/no_alloc.rs` | test |
 | FR-012 | tests with the simulator: unchanged channels are not among the recorded changes; a slow simulator lowers the rate and normal speed restores it: `apps/output/tests/rate.rs`; `apps/output/tests/end_to_end.rs`: `a_dimmer_of_the_host_reaches_the_simulator_as_a_checked_frame` | test |
-| FR-013 | test tagged `safety`: with steps on, no update moves pan or tilt further than the head covers in one update; default wait without a head speed; off for a new venue | test |
-| FR-014 | test tagged `safety`: with steps off, a move across a dark zone and toward a keep-out zone follows the DMX-14 rule on the simulator | test |
+| FR-013 | test tagged `safety`: with steps on, no update moves pan or tilt further than the head covers in one update; default wait without a head speed; off for a new venue: `crates/engine/tests/steps_safety.rs`; `apps/output/tests/end_to_end.rs`: `safety_steps_on_move_near_zones_is_small_steps` | test |
+| FR-014 | test tagged `safety`: with steps off, a move across a dark zone and toward a keep-out zone follows the DMX-14 rule on the simulator: `apps/output/tests/end_to_end.rs`: `safety_steps_off_move_across_dark_zone_is_dark`, `safety_steps_off_move_into_keep_out_stops_at_edge`; `crates/engine/tests/steps_safety.rs`: `safety_steps_off_sends_target_at_once` | test |
 | FR-015 | `ARCH_CMD` and review: the engine crate does not depend on the output or safety crates | review |
 | FR-016 | unit tests: show mode refuses each setup change, the rate included, and keeps live control and blackout: `crates/engine/tests/modes.rs`: `show_mode_refuses_every_setup_change`, `live_control_works_in_both_modes` | test |
 | FR-017 | unit test: a removed fixture loses its live values, the others keep theirs: `crates/engine/tests/modes.rs`: `a_venue_change_drops_the_values_of_a_removed_fixture_only` | test |
 | FR-018 | unit tests: a value out of range and an unknown target are refused and earlier values stay: `crates/engine/tests/targets.rs`: `a_wrong_value_or_target_is_refused_and_earlier_values_stay` | test |
-| FR-019 | round-trip test: the steps setting saves and loads; an older file loads with steps off | test |
+| FR-019 | round-trip test: the steps setting saves and loads; an older file loads with steps off: `crates/venue/tests/safety_fields.rs`: `every_new_field_comes_back_equal`, `steps_are_in_the_file_only_when_on`, `folders_saved_before_load_with_the_defaults` | test |
 | FR-020 | integration test: two processes, every frame on the simulator comes from the safety check: `apps/output/tests/end_to_end.rs`: `a_dimmer_of_the_host_reaches_the_simulator_as_a_checked_frame` | test |
 | FR-021 | tests tagged `safety`: the venue at connect and after a change reaches the output process; a broken, oversized or out-of-range message is refused and the last state stays; fuzz test of the message reader: `crates/link/tests/messages_safety.rs`, `fuzz_read.rs`; `apps/output/tests/link_safety.rs`: `safety_broken_messages_are_refused_and_the_state_stays`, `safety_oversized_message_closes_the_host_connection`; `apps/output/tests/end_to_end.rs`: `safety_venue_change_reaches_the_output_process` | test |
 | FR-022 | integration tests tagged `safety`: a killed host and a closed connection reach the fault stage at the next update; a silent host within 1 s; `Bye` gives a normal blackout that keeps pan and tilt and lifts at the next host's first request; normal blackout before the first venue and request: `apps/output/tests/faults_safety.rs` | test |
@@ -425,7 +425,7 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 | SC-003 | test on the simulator clock: time from a live change to the frame: `apps/output/tests/latency.rs`: `a_live_change_reaches_the_output_within_one_update` | test |
 | SC-004 | measurement on Fedora, Windows and the venue laptop, recorded in `docs/items/DMX-15.md`: `apps/output/tests/timing.rs`: `timing_of_the_loop_with_512_changing_channels` | manual |
 | SC-005 | timing run in release mode on the venue laptop, recorded in `docs/items/DMX-15.md`: `apps/output/tests/timing.rs`: `timing_of_the_engine_with_50_fixtures` | manual |
-| SC-006 | property test tagged `safety`, 10,000 cases | test |
+| SC-006 | property test tagged `safety`, 10,000 cases: `crates/engine/tests/steps_safety.rs`: `safety_steps_never_exceed_slower_axis_per_update` | test |
 | SC-007 | owner review of the blackout, steps, link and output process code on the PR | review |
 | SC-008 | timing test in release mode on Fedora and Windows, recorded in `docs/items/DMX-15.md`: `apps/output/tests/timing.rs`: `timing_of_the_link_with_1_and_16_universes` | manual |
 

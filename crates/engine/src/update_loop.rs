@@ -268,7 +268,7 @@ fn listen(shared: &Shared, mut receiver: Receiver) {
             Ok(Message::Status(status)) => {
                 heard.status = Some(status);
                 drop(heard);
-                lock(&shared.engine).set_output_period(status.period_us);
+                lock(&shared.engine).set_output_status(status);
             }
             Ok(Message::VenueProblems { count, codes }) => {
                 heard.problems = Some((count, codes));

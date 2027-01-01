@@ -114,6 +114,7 @@ pub fn venue(stage: BlackoutStage) -> Venue {
         safety: SafetySettings {
             zone_protection: true,
             fault_blackout: stage,
+            steps: false,
         },
     })
 }

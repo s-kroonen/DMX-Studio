@@ -7,6 +7,14 @@ mod common;
 use common::*;
 use engine::{Engine, Function, Lateness, Pace, Refused};
 
+fn status(period_us: u32) -> link::Status {
+    link::Status {
+        period_us,
+        blackout: None,
+        overruns: 0,
+    }
+}
+
 /// The updates in one second with a look at the clock every `step` microseconds.
 fn updates_in_a_second(engine: &Engine, step: u64) -> usize {
     let mut clock = FakeClock::default();
@@ -68,13 +76,13 @@ fn a_rate_outside_1_to_44_is_refused() {
 #[test]
 fn the_engine_follows_the_period_of_the_output_process() {
     let mut engine = engine();
-    engine.set_output_period(100_000);
+    engine.set_output_status(status(100_000));
     assert_eq!(engine.period_in_use(), 100_000);
     assert_eq!(updates_in_a_second(&engine, 1_000), 10);
     engine.set_rate(5).unwrap();
     assert_eq!(engine.period_in_use(), 200_000, "never above the setting");
     engine.set_rate(44).unwrap();
-    engine.set_output_period(22_727);
+    engine.set_output_status(status(22_727));
     assert_eq!(engine.period_in_use(), 22_727);
 }
 

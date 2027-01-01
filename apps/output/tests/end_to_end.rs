@@ -36,7 +36,7 @@ fn a_dimmer_of_the_host_reaches_the_simulator_as_a_checked_frame() {
     }
 }
 
-/// The stop point is the one the safety check gives for the same venue and move.
+/// FR-014: the stop point is the one the safety check gives for the same venue and move.
 #[test]
 fn safety_steps_off_move_into_keep_out_stops_at_edge() {
     let output = OutputProcess::start();
@@ -59,22 +59,59 @@ fn safety_steps_off_move_into_keep_out_stops_at_edge() {
 
 /// Where the safety check stops the move of the test above.
 fn edge() -> u16 {
+    stop_of(&[dmx(-60.0, 270.0), dmx(0.0, 270.0)])
+}
+
+/// The last tilt before the zone: a move in steps can end a little nearer to it than one in one
+/// go, because the check looks for the stop point from where the head is.
+fn last_tilt_before_zone() -> u16 {
+    let edge = edge();
+    let near: Vec<u16> = (edge..edge + 200).collect();
+    stop_of(&[&[dmx(-60.0, 270.0)], &near[..]].concat())
+}
+
+/// The tilt the check sends at the end of these targets, each held for half a second.
+fn stop_of(targets: &[u16]) -> u16 {
     let mut check = SafetyCheck::new(&Venue::build(venue_parts("keep-out")));
     let mut now = 0;
     let mut tilt = 0;
-    for target in [-60.0, 0.0] {
+    for target in targets {
         let mut request = Request::new();
         let [pan, pan_fine] = dmx(0.0, 540.0).to_be_bytes();
-        let [high, low] = dmx(target, 270.0).to_be_bytes();
+        let [high, low] = target.to_be_bytes();
         for (channel, value) in (1..).zip([pan, pan_fine, high, low, 255]) {
             request.set(channel, value);
         }
-        for _ in 0..200 {
+        for _ in 0..22 {
             now += 23;
             tilt = axis(check.check(&request, now).0.slots(), TILT);
         }
     }
     tilt
+}
+
+/// FR-014: a move in one go across a dark zone is dark until the head arrived.
+#[test]
+fn safety_steps_off_move_across_dark_zone_is_dark() {
+    let output = OutputProcess::start();
+    let mut host = Host::start(&output, "dark");
+    host.run(&["aim -60 255"]);
+    let lit = |r: &Record| r.value(SPOT_DIMMER) == Some(255);
+    let start = output.wait_for(0, "lit before the zone", lit);
+    host.run(&["aim 60 255"]);
+    let dark = output.wait_for(start, "dark", |r| r.value(SPOT_DIMMER) == Some(0));
+    let arrived = output.wait_for(dark, "lit behind the zone", lit);
+    let records = output.records();
+    let tilt = |r: &Record| axis(r.slots().unwrap(), TILT);
+    let (from, to) = (dmx(-60.0, 270.0), dmx(60.0, 270.0));
+    for record in &records[start..arrived] {
+        assert!([from, to].contains(&tilt(record)), "in one go");
+        assert_eq!(lit(record), record.at() < records[dark].at());
+    }
+    assert_eq!(tilt(&records[arrived]), to);
+    // 120 degrees at 500 degrees/s.
+    let time = records[arrived].at() - records[dark].at();
+    assert!(time >= 240, "{time} ms");
 }
 
 /// FR-028: universe 2 is refused, and the request of universe 1 stays.
@@ -215,4 +252,49 @@ fn safety_venue_change_reaches_the_output_process() {
     output.wait_for(records.len(), "lit without protection", |r| {
         r.value(SPOT_DIMMER) == Some(255)
     });
+}
+
+/// FR-013: with steps on the head crosses the dark zone in small steps, dark only near the zone,
+/// and it never enters a keep-out zone.
+#[test]
+fn safety_steps_on_move_near_zones_is_small_steps() {
+    // The slower axis: 500 degrees/s for one period at 44 Hz.
+    let longest = (500.0 * 0.022_727 / 270.0 * 65_535.0) as u16;
+    for (zone, arrives) in [("dark-steps", true), ("keep-out-steps", false)] {
+        let output = OutputProcess::start();
+        let mut host = Host::start(&output, zone);
+        let (from, to) = (dmx(-60.0, 270.0), dmx(60.0, 270.0));
+        let tilt = |r: &Record| axis(r.slots().unwrap(), TILT);
+        host.run(&["aim -60 255"]);
+        let start = output.wait_for(0, "lit before the zone", |r| {
+            r.value(SPOT_DIMMER) == Some(255) && tilt(r) == from
+        });
+        host.run(&["aim 60 255"]);
+        let end = if arrives {
+            output.wait_for(start, "lit behind the zone", |r| {
+                r.value(SPOT_DIMMER) == Some(255) && tilt(r) == to
+            })
+        } else {
+            output.more(60).len() - 1
+        };
+        let records = &output.records()[start..=end];
+        if arrives {
+            let lit = |r: &&Record| r.value(SPOT_DIMMER) == Some(255);
+            // Before the zone the check holds the head until the light is dark and then lets the
+            // steps it held through at once; a lit head only takes steps. Two of them when a
+            // tick missed a request.
+            for pair in records.windows(2).filter(|pair| lit(&&pair[1])) {
+                let step = tilt(&pair[0]).abs_diff(tilt(&pair[1]));
+                assert!(step <= 2 * longest, "{step}");
+            }
+            let moving = |r: &&Record| ![from, to].contains(&tilt(r));
+            assert!(records.iter().filter(moving).any(|r| lit(&r)), "lit steps");
+            assert!(!records.iter().all(|r| lit(&r)), "dark in the zone");
+        } else {
+            let last = last_tilt_before_zone();
+            let furthest = records.iter().map(tilt).max().unwrap();
+            assert!(furthest <= last, "{furthest} is past the edge at {last}");
+            assert!(furthest >= edge(), "it gets as far as in one go");
+        }
+    }
 }

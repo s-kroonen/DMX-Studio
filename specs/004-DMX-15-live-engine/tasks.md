@@ -52,12 +52,12 @@ writer. Every story needs them.
 
 ### Tests first
 
-- [ ] T006 [P] Add to `crates/venue/tests/safety_fields.rs`: `steps` round trip; a `venue.json` without `steps` loads with `false`; folders saved by DMX-14 load and save byte for byte the same; `VenueParts` to JSON and back gives equal parts (data-model.md `Venue format addition.steps`; FR-019)
+- [X] T006 [P] Add to `crates/venue/tests/safety_fields.rs`: `steps` round trip; a `venue.json` without `steps` loads with `false`; folders saved by DMX-14 load and save byte for byte the same; `VenueParts` to JSON and back gives equal parts (data-model.md `Venue format addition.steps`; FR-019)
 - [X] T007 [P] Add `crates/link/tests/messages_safety.rs`: each kind of data-model.md `Messages` written and read back; `safety_link_length_above_limit_closes_before_payload`, `safety_link_unknown_kind_refused`, `safety_link_wrong_payload_size_refused`, `safety_link_venue_json_that_does_not_parse_refused`, `safety_link_blackout_stage_other_than_0_or_1_refused`, `safety_link_zone_protection_scope_above_256_bytes_refused` (FR-021)
 
 ### Implementation
 
-- [ ] T008 Add `steps` to `SafetySettings` in `crates/venue/src/venue.rs` and to `venue.json` in `crates/venue/src/folder/master.rs`, written only when it is `true` (data-model.md `Venue format addition.steps`); add `Serialize` and `Deserialize` with `deny_unknown_fields` to `VenueParts`; T006 passes
+- [X] T008 Add `steps` to `SafetySettings` in `crates/venue/src/venue.rs` and to `venue.json` in `crates/venue/src/folder/master.rs`, written only when it is `true` (data-model.md `Venue format addition.steps`); add `Serialize` and `Deserialize` with `deny_unknown_fields` to `VenueParts`; T006 passes
 - [X] T009 [P] Add `Function`, `Target`, `LiveValue`, `Skipped` and `Refused` in `crates/engine/src/value.rs` and `crates/engine/src/target.rs`, with the value ranges of data-model.md `Engine.Function`, the fields of data-model.md `Engine.LiveValue` and `Engine.Skipped`, and the refusals of data-model.md `Engine.Refused`
 - [X] T010 [P] Add `Mode` in `crates/engine/src/mode.rs` (data-model.md `Engine.Mode`)
 - [X] T011 Add the message types and limits in `crates/link/src/lib.rs`, `read` in `crates/link/src/read.rs` (length, then the limit of its kind, then the payload into a buffer the caller owns; every check before use) and `write` in `crates/link/src/write.rs` (data-model.md `Messages.Venue`, `Messages.Request`, `Messages.Blackout`, `Messages.Release`, `Messages.ZoneProtection`, `Messages.Bye`, `Messages.Refused`, `Messages.VenueProblems`, `Messages.Status`, `Messages.Frame`; research R-3); `read` of a `Request` allocates nothing; T007 passes
@@ -157,7 +157,7 @@ simulator slow, and read overruns, the period in use and allocations.
 ### Tests for User Story 3
 
 - [X] T037 [P] [US3] Add `crates/engine/tests/update_loop.rs` with the fake clock: one request per period at each rate; a time that steps back counts as the last time; a rate setting outside 1 to 44 is refused (data-model.md `Engine.Rate`); the engine follows `period_in_use`; a live change reaches the next request (FR-010, FR-012)
-- [ ] T038 [P] [US3] Add `crates/engine/tests/no_alloc.rs` with `allocation-counter`: 0 allocations over 10,000 updates with live values, groups, steps and blackout (FR-011, SC-002)
+- [X] T038 [P] [US3] Add `crates/engine/tests/no_alloc.rs` with `allocation-counter`: 0 allocations over 10,000 updates with live values, groups, steps and blackout (FR-011, SC-002)
 - [X] T039 [P] [US3] Add `apps/output/tests/rate.rs`: `output_process::rate::RateRule` with fixed tick times raises the period in use at once to 1.1 × the longest of the last 8 ticks; back at normal speed the period falls by at most 10 % per second to the setting; the period never passes 1 s; with two processes, unchanged channels are not among the changed slots of a record, and a slow simulator lowers and restores the rate (data-model.md `Output process.RateRule`; FR-012). Add `apps/output/tests/latency.rs`: engine, link and output thread in one test process on one clock, the time from a live change to its frame on the simulator (SC-003); a host that sends at twice the rate does not raise the tick rate; without requests the ticks go on
 - [X] T040 [P] [US3] Add `apps/output/tests/no_alloc.rs`: the tick of `output_process::output_thread` in the test process with `allocation-counter`, a fed `Shared` slot and a test `Output` that records nothing (the simulator allocates per record): 0 allocations over 10,000 ticks (FR-011)
 
@@ -181,12 +181,12 @@ keep-out zone, and compare the records.
 
 ### Tests for User Story 4
 
-- [ ] T044 [P] [US4] Add `crates/engine/tests/steps_safety.rs`: `safety_steps_never_exceed_slower_axis_per_update` (property, 10,000 cases, SC-006), `safety_steps_use_default_wait_without_head_speed`, `safety_steps_off_for_new_venue_and_old_file`, `safety_steps_continue_from_last_sent_on_new_target`, `safety_steps_hold_during_blackout`, `safety_steps_stop_when_profile_or_mounting_changes`, `safety_steps_off_sends_target_at_once` (data-model.md `Engine.Steps`, `Steps per update`; FR-013, FR-014)
-- [ ] T045 [P] [US4] Add to `apps/output/tests/end_to_end.rs`: `safety_steps_off_move_across_dark_zone_is_dark` and `safety_steps_off_move_into_keep_out_stops_at_edge` on the records (FR-014)
+- [X] T044 [P] [US4] Add `crates/engine/tests/steps_safety.rs`: `safety_steps_never_exceed_slower_axis_per_update` (property, 10,000 cases, SC-006), `safety_steps_use_default_wait_without_head_speed`, `safety_steps_off_for_new_venue_and_old_file`, `safety_steps_continue_from_last_sent_on_new_target`, `safety_steps_hold_during_blackout`, `safety_steps_stop_when_profile_or_mounting_changes`, `safety_steps_off_sends_target_at_once` (data-model.md `Engine.Steps`, `Steps per update`; FR-013, FR-014)
+- [X] T045 [P] [US4] Add to `apps/output/tests/end_to_end.rs`: `safety_steps_off_move_across_dark_zone_is_dark` and `safety_steps_off_move_into_keep_out_stops_at_edge` on the records (FR-014)
 
 ### Implementation for User Story 4
 
-- [ ] T046 [US4] Add `Steps` in `crates/engine/src/steps.rs` (data-model.md `Engine.Steps`, `Steps per update`; research R-7) and apply them in `Engine::update`; T044 and T045 pass
+- [X] T046 [US4] Add `Steps` in `crates/engine/src/steps.rs` (data-model.md `Engine.Steps`, `Steps per update`; research R-7) and apply them in `Engine::update`; T044 and T045 pass
 
 **Checkpoint**: Steps on and off both keep the DMX-14 rules on the records.
 
@@ -217,7 +217,7 @@ keep-out zone, and compare the records.
 - [ ] T049 Owner: add the fuzz test to `FUZZ_CMD` and the timing test to `PERF_CMD` in `project.config`, and `crates/link` and the package `output-process` to the project map of `AGENTS.md` sections 7 and 8 (plan, Guardrails)
 - [ ] T050 Owner: record E-004 in `docs/security-exceptions.md`: the output process does not check the access list of `%LOCALAPPDATA%\DMX-Studio\` on Windows (FR-027), with the reason of the spec's Assumptions and an end date
 - [ ] T051 [P] Run T043 on Fedora, Windows and the venue laptop on mains power; record the numbers in `docs/items/DMX-15.md` for the owner's ASR-1 jitter limit and ASR-7 CPU budget (quickstart.md)
-- [ ] T052 [P] Run `scripts/check safety` and confirm the new `safety` tests are listed and pass; update the Proof table of `spec.md` with the test names, and add a section for the link to `docs/security/control-surface.md` with CS-1 to CS-9 and their tests
+- [X] T052 [P] Run `scripts/check safety` and confirm the new `safety` tests are listed and pass; update the Proof table of `spec.md` with the test names, and add a section for the link to `docs/security/control-surface.md` with CS-1 to CS-9 and their tests
 - [ ] T053 Run every step of `quickstart.md` on Fedora and Windows 11; record what passed in `docs/items/DMX-15.md` "How it was verified"
 - [ ] T054 Run `scripts/check all`; fix what fails or record it in the handover
 - [ ] T055 `/quality-review` and the owner's line-by-line review of the safety code: `crates/output`, `crates/link/src/auth.rs`, `secret.rs`, `server.rs`, `apps/output/src`, the blackout and steps code of `crates/engine` (SC-007)
