@@ -51,9 +51,6 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 - Owner: review and merge of the pull request into `dev`. After the merge DMX-15 and DMX-46 become
   `done` in `TODO.md`.
-- Owner: the rows E-005 (`args-os` in `apps/output/src/main.rs`) and E-006 (`current-exe` in
-  `apps/output/tests/common/mod.rs`) in `docs/security-exceptions.md`; the inline `nosemgrep`
-  comments name them.
 - Owner: T049, `PERF_CMD` and `FUZZ_CMD` in `project.config`, and `crates/link` and the package
   `output-process` in the project map of `AGENTS.md` (plan, Guardrails); T050, E-004 in
   `docs/security-exceptions.md`; T055, the line-by-line review.
@@ -147,6 +144,7 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   did not run.
 - 2027-01-01: owner accepted the two exceptions of the steps (Choices); the spec names them.
 - 2027-01-01: owner set the labels and asked for the `nosemgrep` comments of E-005 and E-006.
+- 2027-01-01: owner added the rows E-005 and E-006 to `docs/security-exceptions.md`.
 
 ## Issue
 
@@ -189,8 +187,8 @@ fixed there: a release while the source is stopped stays dark. Record: `docs/ite
 - Not verified / known gaps: no test ran on Windows, only `cargo clippy` for that target; no real
   lights; the malicious-packages scan, which the cloud network blocks; the line-by-line review of
   the owner (T055)
-- Owner, before the merge: the two `sast` exceptions and E-004 (T050), the labels `large-change`,
-  `test-change` and `guardrail-change`, T049, T051, T053 and T055
+- The two `sast` findings are accepted as E-005 and E-006 (`docs/security-exceptions.md`)
+- Owner, before the merge: E-004 (T050), T049, T051, T053 and T055
 
 ## PRs labelled `agent`
 
