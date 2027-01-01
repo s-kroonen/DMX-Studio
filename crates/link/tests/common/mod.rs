@@ -2,7 +2,7 @@
 #![allow(dead_code)]
 
 use std::net::{Ipv4Addr, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
@@ -20,7 +20,8 @@ pub fn id(text: &str) -> Id {
 pub fn new_folder(name: &str) -> PathBuf {
     static COUNT: AtomicU32 = AtomicU32::new(0);
     let count = COUNT.fetch_add(1, Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!("dmx-link-{name}-{}-{count}", std::process::id()));
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("dmx-link-{name}-{}-{count}", std::process::id()));
     let _ = std::fs::remove_dir_all(&path);
     path
 }

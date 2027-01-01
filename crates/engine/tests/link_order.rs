@@ -5,6 +5,7 @@
 
 mod common;
 
+use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
@@ -15,7 +16,7 @@ use venue::BlackoutStage;
 
 /// A connected engine and the other end of its link.
 fn connected(engine: Engine) -> (EngineHandle, Connection) {
-    let folder = std::env::temp_dir().join(format!(
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "dmx-engine-{}-{:?}",
         std::process::id(),
         thread::current().id()
