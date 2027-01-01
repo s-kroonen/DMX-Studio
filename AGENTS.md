@@ -160,11 +160,15 @@ Desktop and browser UI in egui/eframe with glow; control surface in axum.
   passed `crates/safety`. Two binaries link `crates/output`: `apps/output` and `apps/supervisor`.
   No other crate or app depends on `serialport`, `serial2` or the output crate's internals; the
   crate graph and `ARCH_CMD` check this (constitution VII, ASR-3, ADR 0003).
-- **Output process.** `apps/output` owns the port, runs the output loop and checks every frame the
-  host requests against the limits and zones it holds. It sends blackout when the host stops, its
-  heartbeat is silent for the detection time, or it asks for it. The host (`apps/studio`) reaches
+- **Output process.** `apps/output` (package `output-process`) owns the port, runs the output loop
+  and checks every frame the host requests against the limits and zones it holds. It sends
+  blackout when the host stops, its heartbeat is silent for the detection time, or it asks for it. The
+  host (`apps/studio`) reaches
   the hardware only through the output process and never links `crates/output` or
   `crates/safety` for writing (ADR 0003).
+- **Link.** The engine reaches the output process only through `crates/link`: loopback TCP with a
+  mutual challenge and a secret made at every start. `crates/link` never links `crates/output` or
+  `crates/safety`.
 - **Supervisor.** `apps/supervisor` stays small and depends only on `crates/output`. It watches
   the heartbeat of the output process. On a crash or a hang it ends the output process, waits
   until it has exited, opens the port and sends blackout (ASR-11, ADR 0003).
@@ -194,10 +198,12 @@ TODO.md           issues DMX-<n>
 CHANGELOG.md      releases
 Cargo.toml        workspace
 crates/           output (DMX4ALL, rate control), safety (limits, zones), engine (show, cues,
-                  effects), audio (capture, analysis), venue (model, storage), aim (maths),
+                  effects), link (secured link between host and output process),
+                  audio (capture, analysis), venue (model, storage), aim (maths),
                   api (axum, OpenAPI, WebSocket, MCP), ui (egui, desktop and web)
-apps/             studio (desktop host: engine, UI, API), output (port owner: output loop and
-                  safety check), supervisor (blackout watchdog of the output process),
+apps/             studio (desktop host: engine, UI, API), output (package output-process; port
+                  owner: output loop and safety check),
+                  supervisor (blackout watchdog of the output process),
                   web (browser client)
 docs/             decisions (ADRs), product, research, process, handovers, security exceptions
 scripts/          check, setup, next-version, sync-constitution, tool installers

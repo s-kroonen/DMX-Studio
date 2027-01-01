@@ -7,8 +7,10 @@ use serde::{Deserialize, Serialize};
 use crate::profile::Kind;
 use crate::{Fixture, Group, Id, Item, Problem, Profile, Room, Zone};
 
-/// The parts of a venue before the checks.
-#[derive(Debug, Clone, PartialEq)]
+/// The parts of a venue before the checks. As JSON they are the `Venue` message of the link to the
+/// output process (DMX-15 R-3); [`Venue::build`] checks them again there.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VenueParts {
     /// Identifier; also the name of the venue folder.
     pub id: Id,
@@ -38,6 +40,9 @@ pub struct SafetySettings {
     /// The blackout stage a fault uses.
     #[serde(default)]
     pub fault_blackout: BlackoutStage,
+    /// Pan and tilt move in steps the head keeps up with (DMX-15 FR-013); off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub steps: bool,
 }
 
 /// A blackout stage (DMX-14 FR-020, FR-021).
@@ -60,12 +65,13 @@ impl Default for SafetySettings {
         Self {
             zone_protection: true,
             fault_blackout: BlackoutStage::Hard,
+            steps: false,
         }
     }
 }
 
 impl SafetySettings {
-    /// True for the settings of a new venue: protection on, hard blackout on a fault.
+    /// True for the settings of a new venue: protection on, hard blackout on a fault, no steps.
     pub fn is_default(&self) -> bool {
         *self == Self::default()
     }

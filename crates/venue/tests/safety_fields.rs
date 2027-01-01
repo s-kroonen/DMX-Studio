@@ -43,6 +43,7 @@ fn every_new_field_comes_back_equal() {
     parts.safety = SafetySettings {
         zone_protection: false,
         fault_blackout: BlackoutStage::Normal,
+        steps: true,
     };
     let profile = &mut parts.profiles[p];
     profile.channels[0].limit = Some(Limit { min: 10, max: 200 });
@@ -80,6 +81,7 @@ fn folders_saved_before_load_with_the_defaults() {
         assert_eq!(parts.safety, SafetySettings::default(), "{system}");
         assert!(parts.safety.zone_protection);
         assert_eq!(parts.safety.fault_blackout, BlackoutStage::Hard);
+        assert!(!parts.safety.steps, "{system}");
         for fixture in &parts.fixtures {
             assert!(fixture.limits.is_empty());
             assert_eq!(fixture.default_wait_ms, DEFAULT_WAIT_MS);
@@ -105,6 +107,7 @@ fn default_values_are_left_out_of_the_files() {
             "default_wait_ms",
             "zone_protection",
             "fault_blackout",
+            "steps",
         ] {
             assert!(!text.contains(field), "{file} holds {field}");
         }
@@ -457,4 +460,40 @@ fn safety_new_venue_uses_hard_blackout_on_a_fault() {
     assert!(settings.zone_protection);
     let parsed: SafetySettings = serde_json::from_str("{}").unwrap();
     assert_eq!(parsed, settings);
+}
+
+/// DMX-15 R-3: the parts cross the link to the output process as JSON; no value changes on the way,
+/// and a field the parts do not have is refused.
+#[test]
+fn venue_parts_come_back_equal_from_json() {
+    let mut parts = parts();
+    parts.fixtures[0].position.x = 0.1 + 0.2;
+    parts.safety.zone_protection = false;
+    let json = serde_json::to_string(&parts).unwrap();
+    let back: VenueParts = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, parts);
+    parts.room = None;
+    parts.zones = None;
+    let json = serde_json::to_string(&parts).unwrap();
+    assert_eq!(serde_json::from_str::<VenueParts>(&json).unwrap(), parts);
+
+    let unknown = json.replacen('{', r#"{"extra":1,"#, 1);
+    assert!(serde_json::from_str::<VenueParts>(&unknown).is_err());
+}
+
+/// Steps off stay out of the file also when another setting is in it, so a venue of DMX-14 saves
+/// the same bytes.
+#[test]
+fn steps_are_in_the_file_only_when_on() {
+    for steps in [false, true] {
+        let mut parts = parts();
+        parts.safety.zone_protection = false;
+        parts.safety.steps = steps;
+        let folder = common::scratch("safety-steps").join("venue");
+        save(&Venue::build(parts), &folder).unwrap();
+        let text = std::fs::read_to_string(folder.join("venue.json")).unwrap();
+        assert!(text.contains("zone_protection"));
+        assert_eq!(text.contains("steps"), steps);
+        assert_eq!(load(&folder).unwrap().parts().safety.steps, steps);
+    }
 }

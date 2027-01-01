@@ -63,10 +63,20 @@ impl Simulator {
 
     /// The last frame received.
     pub fn last_frame(&self) -> Option<&[u8; SLOTS]> {
-        self.records.iter().rev().find_map(|r| match &r.kind {
-            RecordKind::Frame(slots) => Some(&**slots),
-            RecordKind::DeviceBlackout => None,
-        })
+        last_frame(&self.records)
+    }
+
+    /// The slots of the frame at `index` in [`Simulator::records`] whose value differs from the
+    /// frame recorded before it: the ones a driver writes. Every slot for the first frame; none
+    /// for a device command or an index without a record.
+    pub fn changed_slots(&self, index: usize) -> Vec<usize> {
+        let Some(RecordKind::Frame(slots)) = self.records.get(index).map(|r| &r.kind) else {
+            return Vec::new();
+        };
+        let before = last_frame(&self.records[..index]);
+        (0..SLOTS)
+            .filter(|&slot| before.is_none_or(|before| before[slot] != slots[slot]))
+            .collect()
     }
 
     fn record(&mut self, now: Millis, kind: RecordKind) -> Result<(), OutputError> {
@@ -79,6 +89,14 @@ impl Simulator {
         self.records.push(Record { at, kind });
         Ok(())
     }
+}
+
+/// The last frame among the records.
+fn last_frame(records: &[Record]) -> Option<&[u8; SLOTS]> {
+    records.iter().rev().find_map(|r| match &r.kind {
+        RecordKind::Frame(slots) => Some(&**slots),
+        RecordKind::DeviceBlackout => None,
+    })
 }
 
 impl Output for Simulator {

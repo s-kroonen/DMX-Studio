@@ -1,4 +1,4 @@
-# DMX-?: Report the dev-standard gaps found in DMX-5
+# DMX-27: Report the dev-standard gaps found in DMX-5
 
 ## Goal
 
@@ -47,7 +47,7 @@ None.
 
 ## Issue
 
-Closes: DMX-?
+Closes: DMX-27
 
 ## What and why
 
