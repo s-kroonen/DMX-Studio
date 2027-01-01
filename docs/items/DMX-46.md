@@ -38,7 +38,7 @@ dark until a source sends a request.
 
 ## Next
 
-- Owner: the review of `OutputLoop::tick` with the pull request of DMX-15, which holds the fix.
+- None: merged in PR 17.
 
 ## Log
 

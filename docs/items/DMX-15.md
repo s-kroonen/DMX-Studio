@@ -50,9 +50,8 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Owner: review and merge of the pull request into `dev`. After the merge DMX-15 and DMX-46 become
-  `done` in `TODO.md`.
-- Owner: T051 on Fedora and the venue laptop; T053 on Fedora and Windows.
+- None: merged in PR 17. T051 on Fedora and the venue laptop, and T053 on Fedora and Windows, are
+  in DMX-30.
 
 ## Log
 
