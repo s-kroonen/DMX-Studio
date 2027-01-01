@@ -219,7 +219,7 @@ keep-out zone, and compare the records.
 - [ ] T051 [P] Run T043 on Fedora, Windows and the venue laptop on mains power; record the numbers in `docs/items/DMX-15.md` for the owner's ASR-1 jitter limit and ASR-7 CPU budget (quickstart.md)
 - [X] T052 [P] Run `scripts/check safety` and confirm the new `safety` tests are listed and pass; update the Proof table of `spec.md` with the test names, and add a section for the link to `docs/security/control-surface.md` with CS-1 to CS-9 and their tests
 - [ ] T053 Run every step of `quickstart.md` on Fedora and Windows 11; record what passed in `docs/items/DMX-15.md` "How it was verified"
-- [ ] T054 Run `scripts/check all`; fix what fails or record it in the handover
+- [X] T054 Run `scripts/check all`; fix what fails or record it in the handover
 - [ ] T055 `/quality-review` and the owner's line-by-line review of the safety code: `crates/output`, `crates/link/src/auth.rs`, `secret.rs`, `server.rs`, `apps/output/src`, the blackout and steps code of `crates/engine` (SC-007)
 - [X] T056 Update "Departures during build" in `plan.md`, the "Next" section and the PR text of `docs/items/DMX-15.md`
 

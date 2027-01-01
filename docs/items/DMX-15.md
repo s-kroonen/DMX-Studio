@@ -147,6 +147,9 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   the tables of a new venue (H1), a clean stop before the venue answer counted as a crash (M1), a
   silent host on an output slower than 1.5 Hz stayed lit longer than 1 s (M2), and the output thread
   could wait for or end with the error stream (M3). DMX-47 recorded.
+- 2027-01-01: `scripts/check all` after the review fixes: every stage passes (452 tests, 235 tagged
+  `safety`) but `sast`, with the two findings that wait for the owner; the malicious-packages scan
+  did not run.
 
 ## Issue
 
