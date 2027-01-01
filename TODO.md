@@ -1,9 +1,9 @@
 # TODO — DMX Studio
 
-The issue tracker for this project. Every change belongs to one item. Agents may add items
-(status `todo`) with the ID `DMX-?`; a person gives the number on `dev` (two branches
-can't take the same one; CI `todo-ids` checks it). Only a person changes an item to `done` or
-removes it.
+The issue tracker for this project. Every change belongs to one item. Agents add and number items:
+the number is the next one that neither `dev` nor an open branch uses, and the same change raises
+the line below. An item becomes `done` once its pull request is merged. Only a person removes an
+item.
 
 From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-<n>.md` (from
 `docs/items/template.md`): research, choices, spec, acceptance criteria and the PR text.
@@ -33,6 +33,7 @@ so that a new session on another machine continues from the repository alone.
 | DMX-17 | feature | 3D room view with aiming and zones | todo | ai-assist | | `docs/items/DMX-17.md`; after the desktop UI |
 | DMX-18 | feature | Route around keep-out zones | todo | ai-assist | | `docs/items/DMX-18.md`; after DMX-15 |
 | DMX-19 | chore | Update dev-standard to v0.4.1 | done | ai-assist | | PR 6 |
+| DMX-45 | chore | Every work type at the agentic level | doing | ai-assist | | `docs/items/DMX-45.md`; `feature_level` of dev-standard v0.4.1 |
 | DMX-20 | feature | Fixture library: shared profiles, update a venue from the library | todo | ai-assist | | `docs/items/DMX-20.md`; spec not yet; after DMX-12 |
 | DMX-21 | feature | Export and import: packages, choose what to take, move to another PC | todo | ai-assist | | `docs/items/DMX-21.md`; spec not yet; after DMX-20 and the desktop UI |
 | DMX-22 | feature | Show files in the venue folder | todo | ai-assist | | `docs/items/DMX-22.md`; spec not yet; with the engine (DMX-15) |

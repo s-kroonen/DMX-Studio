@@ -81,7 +81,8 @@ Every check runs through `scripts/check`: the git hooks, the AI agent and CI cal
 
 AI tools (mainly Claude Code, with [GitHub Spec Kit](https://github.github.com/spec-kit/) for specs, idea assessment and bug analysis) work here at a level that depends on the work:
 
-- **Features (ai-assist):** AI helps write specs, plans, code and tests on request. A person reviews and edits every change and makes every commit.
+- **Features (agentic):** an agent writes the spec, plan, code and tests, commits on its own branch and opens a pull request; a person approves the plan, reviews and merges.
+- **Docs, chores and refactors (agentic):** an agent works on its own branch and opens a pull request; a person reviews and merges.
 - **Bug fixes (agentic):** an agent finds the cause, fixes it with a regression test on its own branch and opens a pull request; a person reviews and merges. Bugs touching design, security, data or hardware safety go to a person.
 - **Standard updates (ai-assist):** a person runs `scripts/update-standard`, with AI help for conflicts.
 - **Releases (agentic):** an agent computes the version from the commits and prepares the changelog on a release branch; a person merges and tags.
