@@ -46,10 +46,15 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Agent: T052, T054 to T056, then the pull request into `dev`.
-- Agent, before that: the field `steps` (T006, T008) with user story 4 (T044 to T046) and the steps
-  in T038. A new field of `SafetySettings` needs a line in the test builder
-  `crates/output/tests/common/mod.rs`, and a further change to `crates/output` waits for the owner.
+- Owner: allow the line `steps: false` in the test builder `crates/output/tests/common/mod.rs`. The
+  field `steps` and user story 4 (T006, T008, T044 to T046, the steps in T038) are built and
+  tested in a clone outside the repository and go in after that.
+- Agent, then: the steps rows of the Proof table (T052), T054 to T056, the pull request into `dev`.
+- Owner: two findings of `scripts/check sast` need an entry in `docs/security-exceptions.md` and an
+  inline `nosemgrep`, as E-003 has: `args-os` in `apps/output/src/main.rs` (the command line of the
+  output process, checked in `args.rs`, without the program name) and `current-exe` in
+  `apps/output/tests/common/mod.rs` (a test starts itself again as the host, research R-9).
+- Owner: the label `test-change`, for the 4 ignored tests (`fuzz_read` and 3 measurements).
 - Owner: the label `large-change` on the pull request (more than 800 lines).
 - Owner: T049, `PERF_CMD` and `FUZZ_CMD` in `project.config`, and `crates/link` and the package
   `output-process` in the project map of `AGENTS.md` (plan, Guardrails); T050, E-004 in
@@ -128,6 +133,10 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 - 2026-12-31: Proof table with the test names and the link section of the control-surface
   document (T052, steps rows open). `cargo clippy` for `x86_64-pc-windows-gnu` passes for `link`,
   `engine` and `output-process`; no test ran on Windows.
+- 2027-01-01: `scripts/check all` in the cloud session: every stage passes (432 tests, 216 tagged
+  `safety`) but `sast`, and the malicious-packages scan did not run (`api.osv.dev` is blocked).
+  `sast` had 5 findings: 3 temporary folders in tests are fixed, 2 wait for the owner (Next).
+  `pr-size` and `test-integrity` fail until the owner sets their labels.
 
 ## Issue
 
