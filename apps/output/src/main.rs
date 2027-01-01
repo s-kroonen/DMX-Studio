@@ -21,6 +21,7 @@ fn main() -> ExitCode {
 
 /// Returns only with an error.
 fn run() -> Result<std::convert::Infallible, Box<dyn Error>> {
+    // nosemgrep: opengrep.rules.open.rust.lang.security.args-os -- E-005
     let args = Args::parse(std::env::args_os().skip(1))?;
     // The port first: a second output process stops here and leaves the secret of the first.
     let listener = Listener::bind(args.port).map_err(|e| format!("port {}: {e}", args.port))?;

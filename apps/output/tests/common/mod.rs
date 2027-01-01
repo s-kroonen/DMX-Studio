@@ -481,6 +481,7 @@ impl Host {
 
     /// Starts a host; its state, or why it did not connect.
     pub fn start_only(output: &OutputProcess, venue: &str) -> (Self, String) {
+        // nosemgrep: opengrep.rules.open.rust.lang.security.current-exe -- E-006
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args(["host_process", "--exact", "--nocapture"])
             .env(HOST, format!("{} {venue}", output.port))

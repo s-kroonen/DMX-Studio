@@ -51,13 +51,9 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 - Owner: review and merge of the pull request into `dev`. After the merge DMX-15 and DMX-46 become
   `done` in `TODO.md`.
-- Owner: two findings of `scripts/check sast` need an entry in `docs/security-exceptions.md` and an
-  inline `nosemgrep`, as E-003 has: `args-os` in `apps/output/src/main.rs` (the command line of the
-  output process, checked in `args.rs`, without the program name) and `current-exe` in
-  `apps/output/tests/common/mod.rs` (a test starts itself again as the host, research R-9).
-- Owner: the label `test-change`, for the 4 ignored tests (`fuzz_read` and 3 measurements), and the
-  label `agent` if the pull request counts as agent work.
-- Owner: the label `large-change` on the pull request (more than 800 lines).
+- Owner: the rows E-005 (`args-os` in `apps/output/src/main.rs`) and E-006 (`current-exe` in
+  `apps/output/tests/common/mod.rs`) in `docs/security-exceptions.md`; the inline `nosemgrep`
+  comments name them.
 - Owner: T049, `PERF_CMD` and `FUZZ_CMD` in `project.config`, and `crates/link` and the package
   `output-process` in the project map of `AGENTS.md` (plan, Guardrails); T050, E-004 in
   `docs/security-exceptions.md`; T055, the line-by-line review.
@@ -150,6 +146,7 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   `safety`) but `sast`, with the two findings that wait for the owner; the malicious-packages scan
   did not run.
 - 2027-01-01: owner accepted the two exceptions of the steps (Choices); the spec names them.
+- 2027-01-01: owner set the labels and asked for the `nosemgrep` comments of E-005 and E-006.
 
 ## Issue
 
