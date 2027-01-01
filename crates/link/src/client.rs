@@ -108,6 +108,13 @@ impl Client {
     }
 }
 
+impl Drop for Client {
+    /// The output process learns of it at once, also when a [`Receiver`] still waits.
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
 fn next<'a>(
     input: &mut Deadline<'_>,
     buffer: &'a mut Vec<u8>,

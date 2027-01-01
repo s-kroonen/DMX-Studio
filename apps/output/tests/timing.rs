@@ -47,6 +47,10 @@ fn timing_of_the_loop_with_512_changing_channels() {
     );
     println!("lateness: 99th percentile {p99} us, longest {longest} us");
     assert!(updates > 1_250, "{updates} updates in 30 s");
+    assert!(
+        changing > 1_250,
+        "{changing} frames with 512 changed channels"
+    );
     assert_eq!(overruns, "0");
 }
 

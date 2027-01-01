@@ -4,6 +4,7 @@
 //! and for a frame the changed channels (from 1, `-` for none) and the 512 values in hexadecimal.
 //! `lost <count>` stands for records the writer could not keep up with.
 
+use crate::notes::note;
 use std::fmt::Write as _;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
@@ -107,7 +108,7 @@ fn write_lines(mut file: File, waiting: &Receiver<Line>) {
         format(&line, &mut text);
         // One write per record, so a reader sees whole lines; a file has no buffer to flush.
         if let Err(error) = file.write_all(text.as_bytes()) {
-            eprintln!("the records file cannot be written: {error}");
+            note(format!("the records file cannot be written: {error}"));
             return;
         }
     }

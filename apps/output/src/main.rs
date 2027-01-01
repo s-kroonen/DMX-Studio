@@ -9,6 +9,7 @@ use std::time::Duration;
 use link::{AcceptError, Listener, Secret, secret_folder};
 use output_process::args::Args;
 use output_process::clients::{Clients, serve};
+use output_process::notes::note;
 use output_process::output_thread::{OutputThread, Shared};
 use output_process::records::Recorder;
 
@@ -47,12 +48,12 @@ fn listen(listener: &Listener, secret: &Secret, shared: &Arc<Shared>, clients: &
         match listener.accept(secret) {
             Ok(connection) => {
                 if let Err(error) = serve(connection, shared, clients) {
-                    eprintln!("a client is lost: {error}");
+                    note(format!("a client is lost: {error}"));
                 }
             }
-            Err(error @ AcceptError::Refused(_)) => eprintln!("{error}"),
+            Err(error @ AcceptError::Refused(_)) => note(error.to_string()),
             Err(error) => {
-                eprintln!("{error}");
+                note(error.to_string());
                 // Out of files, for example: no use in trying at full speed.
                 thread::sleep(Duration::from_millis(100));
             }

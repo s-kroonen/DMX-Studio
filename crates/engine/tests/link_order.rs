@@ -130,3 +130,13 @@ fn a_lost_link_keeps_the_live_values_and_reports_it() {
     assert!(matches!(handle.link_state(), LinkState::Lost(_)));
     assert_eq!(handle.with(|e| sent(e, 40)), 9);
 }
+
+/// A clean stop before the output process answered the venue is no crash (FR-022).
+#[test]
+fn safety_engine_says_bye_when_it_stops_before_the_venue_answer() {
+    let (mut handle, connection) = connected(engine());
+    assert_eq!(next(&connection).0, Kind::Venue);
+    handle.stop();
+    assert_eq!(handle.link_state(), LinkState::Stopped);
+    assert_eq!(next(&connection).0, Kind::Bye);
+}

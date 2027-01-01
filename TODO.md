@@ -10,7 +10,7 @@ From DMX-10 on, and for DMX-4 and DMX-5, each item has a record `docs/items/DMX-
 Every commit updates the "Next" section of its record, even when the next step is only a check,
 so that a new session on another machine continues from the repository alone.
 
-**Next free number: DMX-47**
+**Next free number: DMX-48**
 
 | ID | Type | Title | Status | Level | Time-box | Notes |
 |----|------|-------|--------|-------|----------|-------|
@@ -28,7 +28,7 @@ so that a new session on another machine continues from the repository alone.
 | DMX-12 | feature | Venue model: fixtures, patch, groups, room, save and load | done | ai-assist | | `docs/items/DMX-12.md`; spec `specs/001-DMX-12-venue-model/`; PR 7 |
 | DMX-13 | feature | Aim maths: from a point in the room to pan and tilt | done | ai-assist | | `docs/items/DMX-13.md`; spec `specs/002-DMX-13-aim-maths/`; PR 9 |
 | DMX-14 | feature | Safety check and simulated output | done | ai-assist | | `docs/items/DMX-14.md`; spec `specs/003-DMX-14-safety-and-simulator/`; PR 14 |
-| DMX-15 | feature | Engine: live control of fixtures and groups | doing | agentic | | `docs/items/DMX-15.md`; spec `specs/004-DMX-15-live-engine/`; branch `feat/DMX-15-live-engine` |
+| DMX-15 | feature | Engine: live control of fixtures and groups | review | agentic | | `docs/items/DMX-15.md`; spec `specs/004-DMX-15-live-engine/`; branch `feat/DMX-15-live-engine` |
 | DMX-16 | feature | Desktop UI: windows, fixtures and live control | todo | ai-assist | | `docs/items/DMX-16.md`; docking test after DMX-5, the rest after the engine |
 | DMX-17 | feature | 3D room view with aiming and zones | todo | ai-assist | | `docs/items/DMX-17.md`; after the desktop UI |
 | DMX-18 | feature | Route around keep-out zones | todo | ai-assist | | `docs/items/DMX-18.md`; after DMX-15 |
@@ -60,6 +60,7 @@ so that a new session on another machine continues from the repository alone.
 | DMX-43 | chore | Venue backups: list, keep a limited number, remove on request | todo | ai-assist | | DMX-12 keeps every earlier copy with an unreadable file as `<name>.backup-<seconds>` and never removes one, so they pile up; load removes a complete `.saving` when no earlier save exists. Criteria: a complete `.saving` without an earlier save is kept or restored; the studio lists backups and their reason; a person removes one; a retention rule decided by the owner |
 | DMX-44 | chore | Group content a load changes is kept or confirmed before a save | todo | ai-assist | | DMX-12 drops group members that name missing fixtures and replaces a colour that is not `#rrggbb` (warnings, FR-009); the next save writes the changed group. Criteria: the owner decides keep or confirm; a test shows hand-edited group content survives a save |
 | DMX-46 | bug | A release while the source is still stopped lights its last request | review | agentic | | `docs/items/DMX-46.md`; in the pull request of DMX-15; found in DMX-15 (T026), in the code of DMX-14: after a source stops, `OutputLoop` keeps its last request and does not check for silence again until a request arrives, so `SafetyCheck::release` without a new request lights the old values for as long as no request comes. Safety code: a person decides the rule (constitution VII), before T030 of DMX-15. Criteria: after a release with a stopped source every frame stays dark until a new request, with a `safety` test |
+| DMX-47 | bug | A normal blackout after a venue change keeps a lamp lit at its old address | todo | agentic | | `docs/items/DMX-47.md`; found in DMX-15, in the code of DMX-14; the output process does not reach it. Safety code: a person agrees first (constitution VII) |
 
 - **Type**: feature, bug, release, chore, docs. **Status**: todo, doing, review, done, dropped.
 - **Time-box**: for research and spike items, how long they may take (`4h`, `2 days`); at the box the

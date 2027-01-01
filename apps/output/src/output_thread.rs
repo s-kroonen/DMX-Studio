@@ -8,11 +8,12 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use output::{Output, OutputError, OutputLoop};
+use output::{Output, OutputError, OutputLoop, SOURCE_TIMEOUT_MS};
 use safety::{CheckedFrame, Millis, Origin, Request, SafetyCheck, Scope, Stage, Trigger};
 use venue::{BlackoutStage, DRIVEN_UNIVERSE, IdError, Venue};
 
 use crate::clients::Clients;
+use crate::notes::note;
 use crate::rate::{MIN_PERIOD_US, RateRule};
 
 /// Commands that may wait; a host that sends more waits itself.
@@ -115,19 +116,20 @@ impl Shared {
     }
 
     /// A command, applied in order and before the request that waits. Waits for room when the
-    /// host sends faster than the output thread takes; a stop never waits.
+    /// host sends faster than the output thread takes; a stop never waits. A request that waits
+    /// while a venue arrives was computed for another venue, so it is dropped.
     pub fn command(&self, command: Command) {
         let mut inbox = self.lock();
-        if let Command::Stop(_) = command {
-            // Nothing of a host that is gone goes out any more.
-            inbox.fresh = false;
-        } else {
+        if !matches!(command, Command::Stop(_)) {
             while inbox.commands.len() >= COMMANDS {
                 inbox = self
                     .room
                     .wait(inbox)
                     .unwrap_or_else(PoisonError::into_inner);
             }
+        }
+        if let Command::Stop(_) | Command::Venue(_) = command {
+            inbox.fresh = false;
         }
         inbox.commands.push_back(command);
         drop(inbox);
@@ -165,8 +167,10 @@ pub struct OutputThread<O: Output> {
     rate: RateRule,
     /// Start of the last tick.
     last_tick: u64,
+    /// The venue that waits for its first request, and the switches of zone protection after it.
+    held: Vec<Command>,
     /// The last tick came early for a command; the next one keeps its distance, so commands
-    /// cannot raise the rate.
+    /// raise the rate to two ticks per 0.9 periods at most.
     was_urgent: bool,
     overruns: u32,
     failing: bool,
@@ -188,6 +192,7 @@ impl<O: Output> OutputThread<O> {
             clients,
             rate: RateRule::new(MIN_PERIOD_US),
             last_tick: 0,
+            held: Vec::new(),
             was_urgent: false,
             overruns: 0,
             failing: false,
@@ -204,7 +209,7 @@ impl<O: Output> OutputThread<O> {
     }
 
     /// Waits until a tick is due: at once for an urgent command, 0.9 periods after the last
-    /// start with a request or another command, 1.5 periods after it without.
+    /// start with a request or another command, [`quiet_distance`] after it without.
     fn wait(&mut self) {
         let period = u64::from(self.rate.period());
         let mut inbox = self.shared.lock();
@@ -215,7 +220,7 @@ impl<O: Output> OutputThread<O> {
             } else if inbox.fresh || !inbox.commands.is_empty() {
                 period * 9 / 10
             } else {
-                period * 3 / 2
+                quiet_distance(period)
             };
             let due = self.last_tick + distance;
             let left = due.saturating_sub(self.shared.now_us());
@@ -237,8 +242,7 @@ impl<O: Output> OutputThread<O> {
         let start = self.shared.now_us();
         self.last_tick = start;
         let period = self.rate.period();
-        self.take_commands();
-        self.take_request();
+        self.take_news();
         let result = self.output.tick(self.shared.now());
         self.log(&result);
         let end = self.shared.now_us();
@@ -250,16 +254,52 @@ impl<O: Output> OutputThread<O> {
         self.report(end);
     }
 
-    fn take_commands(&mut self) {
+    /// The commands in their order and then the request. A venue waits for the first request
+    /// computed for it: with an older one a value meant for a pan channel can light a lamp.
+    /// Until then the last venue and its last request go on together.
+    fn take_news(&mut self) {
         // One at a time: the connection threads never wait for a venue change.
-        loop {
-            let command = self.shared.lock().commands.pop_front();
-            let Some(command) = command else {
-                return;
-            };
+        while let Some(command) = self.next_command_or_request() {
             self.shared.room.notify_all();
-            self.apply(command);
+            match command {
+                Command::Venue(_) => {
+                    self.held.clear();
+                    self.held.push(command);
+                }
+                Command::ZoneProtection(ref scope, _) if !self.held.is_empty() => {
+                    // The last switch of a scope counts, so this list stays short.
+                    self.held.retain(
+                        |c| !matches!(c, Command::ZoneProtection(other, _) if other == scope),
+                    );
+                    self.held.push(command);
+                }
+                Command::Stop(_) => {
+                    // The next host sends its own venue first.
+                    self.held.clear();
+                    self.apply(command);
+                }
+                command => self.apply(command),
+            }
         }
+    }
+
+    /// The next command; without one it passes the waiting request on. Both under one lock, so
+    /// no command slips in between.
+    fn next_command_or_request(&mut self) -> Option<Command> {
+        let mut inbox = self.shared.lock();
+        if let Some(command) = inbox.commands.pop_front() {
+            return Some(command);
+        }
+        if std::mem::take(&mut inbox.fresh) {
+            let request = Request::from_slots(inbox.slots);
+            let at = inbox.at;
+            drop(inbox);
+            for command in std::mem::take(&mut self.held) {
+                self.apply(command);
+            }
+            self.output.request(&request, at);
+        }
+        None
     }
 
     fn apply(&mut self, command: Command) {
@@ -280,7 +320,7 @@ impl<O: Output> OutputThread<O> {
                     .check()
                     .set_zone_protection(scope, on, Origin::Host);
                 if let Err(error) = result {
-                    eprintln!("zone protection stays as it is: {error}");
+                    note(format!("zone protection stays as it is: {error}"));
                 }
             }
             Command::Stop(StopReason::Bye) => self.output.source_stopped(Stage::Normal, now),
@@ -291,24 +331,11 @@ impl<O: Output> OutputThread<O> {
         }
     }
 
-    fn take_request(&mut self) {
-        let mut inbox = self.shared.lock();
-        // A command that arrived after `take_commands` comes before this request.
-        if !inbox.fresh || !inbox.commands.is_empty() {
-            return;
-        }
-        inbox.fresh = false;
-        let request = Request::from_slots(inbox.slots);
-        let at = inbox.at;
-        drop(inbox);
-        self.output.request(&request, at);
-    }
-
     /// One line when the output starts to fail and one when it works again.
     fn log(&mut self, result: &Result<(), OutputError>) {
         match result {
-            Err(error) if !self.failing => eprintln!("the output is dark: {error}"),
-            Ok(()) if self.failing => eprintln!("the output works again"),
+            Err(error) if !self.failing => note(format!("the output is dark: {error}")),
+            Ok(()) if self.failing => note("the output works again".into()),
             _ => {}
         }
         self.failing = result.is_err();
@@ -345,6 +372,13 @@ impl<O: Output> OutputThread<O> {
     }
 }
 
+/// The time from the start of a tick to the next one when nothing arrives, in microseconds: 1.5
+/// periods, so that a request that is a little late still gets its tick. On a slow output it is
+/// shorter: the tick that finds a silent host starts within 1 s (FR-022).
+fn quiet_distance(period: u64) -> u64 {
+    (period * 3 / 2).min((period * 9 / 10).max(SOURCE_TIMEOUT_MS * 1_000))
+}
+
 /// The venue before a host sent one: no fixtures, so every slot stays 0.
 fn no_venue() -> Result<Venue, IdError> {
     Ok(Venue::build(venue::VenueParts {
@@ -357,4 +391,24 @@ fn no_venue() -> Result<Venue, IdError> {
         zones: Some(Vec::new()),
         safety: venue::SafetySettings::default(),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rate::MAX_PERIOD_US;
+
+    /// A host that hangs right after a request that a tick took.
+    #[test]
+    fn safety_tick_finds_a_silent_host_within_one_second_at_every_period() {
+        for period in (MIN_PERIOD_US..=MAX_PERIOD_US).step_by(100) {
+            let distance = quiet_distance(u64::from(period));
+            assert!(distance >= u64::from(period) * 9 / 10);
+            let mut at = 0;
+            while at / 1_000 < SOURCE_TIMEOUT_MS {
+                at += distance;
+            }
+            assert!(at < 1_000_000, "{at} us at a period of {period} us");
+        }
+    }
 }

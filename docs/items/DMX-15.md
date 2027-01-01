@@ -34,6 +34,7 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | 2026-12-31 | T026 approved: `OutputLoop::source_stopped` and `Simulator::changed_slots` | reviewed at the stop | owner |
 | 2026-12-31 | `ctutils` 0.4.9 and `cmov` 0.5.4 in `Cargo.lock` | `hmac` 0.13.0 needs them | owner |
 | 2026-12-31 | DMX-46 is fixed before T005, in `OutputLoop::tick` | a new host can send `Release` before its first `Request` (T030) | owner |
+| 2027-01-01 | `steps: false` in the test builder of `crates/output` | the field `steps` of `SafetySettings` needs it; no product code of the crate changes | owner |
 
 ## Spec
 
@@ -46,15 +47,17 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 ## Next
 
-- Owner: allow the line `steps: false` in the test builder `crates/output/tests/common/mod.rs`. The
-  field `steps` and user story 4 (T006, T008, T044 to T046, the steps in T038) are built and
-  tested in a clone outside the repository and go in after that.
-- Agent, then: the steps rows of the Proof table (T052), T054 to T056, the pull request into `dev`.
+- Owner: review and merge of the pull request into `dev`. After the merge DMX-15 and DMX-46 become
+  `done` in `TODO.md`.
+- Owner, a question from the quality review (M4, L2): with steps on, a head jumps back to its aim
+  after a hard blackout, and a head without fine channels takes whole coarse values, which can be
+  more than one step. The spec names neither case; decide whether the steps must cover them.
 - Owner: two findings of `scripts/check sast` need an entry in `docs/security-exceptions.md` and an
   inline `nosemgrep`, as E-003 has: `args-os` in `apps/output/src/main.rs` (the command line of the
   output process, checked in `args.rs`, without the program name) and `current-exe` in
   `apps/output/tests/common/mod.rs` (a test starts itself again as the host, research R-9).
-- Owner: the label `test-change`, for the 4 ignored tests (`fuzz_read` and 3 measurements).
+- Owner: the label `test-change`, for the 4 ignored tests (`fuzz_read` and 3 measurements), and the
+  label `agent` if the pull request counts as agent work.
 - Owner: the label `large-change` on the pull request (more than 800 lines).
 - Owner: T049, `PERF_CMD` and `FUZZ_CMD` in `project.config`, and `crates/link` and the package
   `output-process` in the project map of `AGENTS.md` (plan, Guardrails); T050, E-004 in
@@ -137,6 +140,13 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
   `safety`) but `sast`, and the malicious-packages scan did not run (`api.osv.dev` is blocked).
   `sast` had 5 findings: 3 temporary folders in tests are fixed, 2 wait for the owner (Next).
   `pr-size` and `test-integrity` fail until the owner sets their labels.
+- 2027-01-01: steps (T006, T008, T038, T044 to T046) after the owner's approval of the line in
+  `crates/output/tests/common/mod.rs`. Six planted faults in the steps code each fail a test.
+- 2027-01-01: quality review by the read-only reviewer: 1 high, 6 medium and 10 low findings; the
+  pull request text lists each with its result. Fixed with tests: a request for the old patch met
+  the tables of a new venue (H1), a clean stop before the venue answer counted as a crash (M1), a
+  silent host on an output slower than 1.5 Hz stayed lit longer than 1 s (M2), and the output thread
+  could wait for or end with the error stream (M3). DMX-47 recorded.
 
 ## Issue
 
@@ -144,33 +154,74 @@ Closes: DMX-15
 
 ## What and why
 
+Live values for fixtures, selections and groups reach the output as checked frames at up to 44 Hz.
+The engine (`crates/engine`) computes them with priority layers, blackout, edit and show mode and
+optional small steps for pan and tilt. The output process (`apps/output`) owns the output, checks
+every request and turns every fault of the host into blackout. Both talk over a loopback link
+(`crates/link`) that only a client with the secret of this start can use. The output is the
+simulator; the DMX4ALL driver is a later item.
+
+`crates/output` gains `OutputLoop::source_stopped` and `Simulator::changed_slots`, and DMX-46 is
+fixed there: a release while the source is stopped stays dark. Record: `docs/items/DMX-46.md`.
+
 ## Acceptance criteria
 
-- [ ] Colour, dimmer, strobe, pan/tilt and custom channels work for a fixture, a selection and a group — verified by: unit tests
-- [ ] Blackout wins over every source — verified by: test tagged `safety`
-- [ ] With steps on, a pan/tilt change goes out below the head's slowest speed along the checked path; off is the default — verified by: test tagged `safety`
-- [ ] With steps off, a move that can touch a zone follows the DMX-14 rule for moves without steps — verified by: test tagged `safety`
-- [ ] Only changed channels go out, and a slow output lowers the rate (ASR-1) — verified by: tests with the simulator
-- [ ] 44 Hz with 512 changing channels gives 0 overruns over 30 s on the simulator — verified by: benchmark on Fedora and Windows
-- [ ] The loop allocates nothing per frame — verified by: test with a counting allocator
-- [ ] Show mode refuses setup changes in the engine — verified by: unit test
-- [ ] A higher priority layer wins per channel, the last change within a layer — verified by: unit tests
-- [ ] The output process checks every request and blacks out within 1 s when the host crashes, hangs or closes the link — verified by: integration tests tagged `safety` with two processes
-- [ ] A message on the link that is broken or out of range is refused — verified by: tests tagged `safety` and a fuzz test
-- [ ] Only a client that passes the mutual challenge connects, and a watcher cannot change state — verified by: tests tagged `safety`
+- [x] Colour, dimmer, strobe, pan/tilt and custom channels work for a fixture, a selection and a group — verified by: unit tests (`crates/engine/tests/targets.rs`)
+- [x] Blackout wins over every source — verified by: tests tagged `safety` (`blackout_safety.rs`, `safety_no_lit_frame_during_engine_blackout_for_any_change`)
+- [x] With steps on, a pan/tilt change goes out below the head's slowest speed along the checked path; off is the default — verified by: tests tagged `safety` (`steps_safety.rs`, `safety_steps_on_move_near_zones_is_small_steps`); two edge cases wait for the owner (M4 and L2 below)
+- [x] With steps off, a move that can touch a zone follows the DMX-14 rule for moves without steps — verified by: tests tagged `safety` (`safety_steps_off_move_across_dark_zone_is_dark`, `safety_steps_off_move_into_keep_out_stops_at_edge`)
+- [x] Only changed channels go out, and a slow output lowers the rate (ASR-1) — verified by: tests with the simulator (`stop_safety.rs`, `rate.rs`)
+- [ ] 44 Hz with 512 changing channels gives 0 overruns over 30 s on the simulator — verified by: benchmark on Fedora and Windows. Open: only a Linux cloud container ran it, with 0 overruns in 1321 updates
+- [x] The loop allocates nothing per frame — verified by: tests with a counting allocator (`no_alloc.rs` in both packages)
+- [x] Show mode refuses setup changes in the engine — verified by: unit test (`show_mode_refuses_every_setup_change`)
+- [x] A higher priority layer wins per channel, the last change within a layer — verified by: unit tests (`layers.rs`)
+- [x] The output process checks every request and blacks out within 1 s when the host crashes, hangs or closes the link — verified by: integration tests tagged `safety` with two processes (`faults_safety.rs`)
+- [x] A message on the link that is broken or out of range is refused — verified by: tests tagged `safety` and a fuzz test (`messages_safety.rs`, `link_safety.rs`, `fuzz_read.rs`)
+- [x] Only a client that passes the mutual challenge connects, and a watcher cannot change state — verified by: tests tagged `safety` (`auth_safety.rs`, `link_safety.rs`)
 
 ## How it was verified
 
-- [ ] `scripts/check all` passes locally
-- [ ] Manual check: measurement on Fedora and Windows
-- Not verified / known gaps:
+- [ ] `scripts/check all`: every stage passes in a Linux cloud session except `sast`, with two
+  findings for the owner: `args-os` in `apps/output/src/main.rs` and `current-exe` in a test helper
+- [ ] Manual check: measurement on Fedora and Windows (T051), quickstart (T053)
+- Timing in the cloud container, not a target machine: lateness 99th percentile 0.29 ms, update
+  below 0.001 ms, a request over the link about 0.13 ms
+- Not verified / known gaps: no test ran on Windows, only `cargo clippy` for that target; no real
+  lights; the malicious-packages scan, which the cloud network blocks; the line-by-line review of
+  the owner (T055)
+- Owner, before the merge: the two `sast` exceptions and E-004 (T050), the labels `large-change` and
+  `test-change`, T049, T051, T053 and T055
 
 ## PRs labelled `agent`
 
-Not applicable: no agent label.
+Reviewed by quality-reviewer, not yet by a person. Its verdict is "needs changes", given before the
+fixes below; no second review ran. Each finding, in short, with its result:
+
+| Finding | Result |
+|---|---|
+| H1: after a venue change the last request goes once through the new patch | fixed, `venue_change_safety.rs` |
+| M1: a clean stop before the venue answer counts as a crash | fixed, `safety_engine_says_bye_when_it_stops_before_the_venue_answer` |
+| M2: a hung host stays lit longer than 1 s when a frame takes over 0.6 s | fixed, `safety_tick_finds_a_silent_host_within_one_second_at_every_period` |
+| M3: the output thread can wait for, or end with, the error stream | fixed, `notes.rs`; by reading, no test |
+| M4: with steps on, heads jump back to their aim after a hard blackout | open, the owner decides what the spec means |
+| M5: release commands from the host raise the tick rate to about twice 44 Hz | kept: only the host can do it, and a blackout must not wait; the comment says so |
+| M6: this text denied a guardrail change | fixed, Risk |
+| L1: a command that arrives during a tick can make a release show one older frame | fixed, commands and request are taken under one lock |
+| L2: a head without fine channels takes whole coarse values, more than one step | open, the owner decides |
+| L3, L7, L8: the proof covers less than its row says | the rows of the spec name the limits |
+| L4: after a panic in the update thread the link stays open | fixed, `Client` closes when it drops |
+| L5: a second output process on another port replaces the secret | kept: one process owns the port of the interface |
+| L6, L9: a test case that is never sent, a count that is not checked | fixed |
+| L10: agent label | the owner sets labels |
+
+The work on H1 showed a fault in `crates/safety` from DMX-14, recorded as DMX-47: a normal blackout
+straight after a venue change keeps a lamp lit at its old address. The output process does not reach
+that state.
 
 ## Risk
 
-- Touches guardrail files (.guardrails)? no
-- Database or API contract change? no
+- Touches guardrail files (.guardrails)? yes: `ARCH_CMD` in `project.config`, applied by the owner
+  for DMX-34 (`5f27e32`)
+- Database or API contract change? no: the venue file gains the optional field `steps`, and files
+  without it load with steps off
 - Rollback: revert

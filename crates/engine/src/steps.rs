@@ -17,7 +17,7 @@ struct Track {
     per_degree: f64,
     /// The value last sent.
     last: u16,
-    /// A target that no longer counts: the head stays until another one is set.
+    /// A target that does not count: the head stays until another one is set.
     dropped: Option<u16>,
 }
 

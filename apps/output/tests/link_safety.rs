@@ -97,18 +97,17 @@ fn safety_broken_messages_are_refused_and_the_state_stays() {
     let refused = (Kind::ZoneProtection as u8, Reason::NoVenue);
     assert_eq!(host.refusal(), refused);
     host.send(&Message::Venue(Box::new(venue_parts("plain"))));
-    let broken: [(Kind, &[u8], Reason); 6] = [
+    let broken: [(Kind, &[u8], Reason); 5] = [
         (Kind::Venue, b"{\"id\":", Reason::VenueJson),
         (Kind::Blackout, &[2], Reason::OutOfRange),
         (Kind::Request, &[1, 0, 255], Reason::WrongSize),
         (Kind::ZoneProtection, b"\x00nobody", Reason::OutOfRange),
         (Kind::Status, &[0; 9], Reason::NotAllowed),
-        (Kind::Release, &[], Reason::NotAllowed),
     ];
     let mut lit = None;
     for round in 0..40 {
         host.send(&request);
-        if let Some((kind, payload, reason)) = broken.get(round).filter(|b| b.0 != Kind::Release) {
+        if let Some((kind, payload, reason)) = broken.get(round) {
             host.send_raw(*kind as u8, payload);
             assert_eq!(host.refusal(), (*kind as u8, *reason));
         }

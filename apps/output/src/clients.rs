@@ -11,6 +11,7 @@ use link::{Connection, MAX_PROBLEM_CODES, Message, ReadError, Reason, Role, SLOT
 use safety::Scope;
 use venue::{DRIVEN_UNIVERSE, Id, Venue, VenueParts};
 
+use crate::notes::note;
 use crate::output_thread::{Command, Shared, StopReason};
 
 /// Answers that may wait for one client; its next message waits for room.
@@ -242,7 +243,7 @@ impl Reader {
                 Ok(message) => (message.kind() as u8, self.take(message)),
                 Err(ReadError::Refused { kind, reason }) => (kind, Err(reason)),
                 Err(ReadError::Fatal { kind, reason }) => {
-                    eprintln!("connection closed, message kind {kind}: {reason}");
+                    note(format!("connection closed, message kind {kind}: {reason}"));
                     return;
                 }
                 Err(ReadError::Io(_)) => return,

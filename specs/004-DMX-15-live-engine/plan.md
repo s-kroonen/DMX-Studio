@@ -246,3 +246,15 @@ No violations.
 - A records file line lists channels from 1; `lost <count>` marks records the writer missed. The
   test runner's `latency.rs` accepts one period plus 5 ms in the median, because the longest time
   depends on the load of the machine.
+- Without a head speed the steps follow the slower axis too: the default wait gives a speed per
+  axis, and the lower one counts for both.
+- Steps also hold during a blackout that the output process reports, not only one of the engine.
+- Near a zone the safety check holds the head until the light is dark and then sends the steps it
+  held at once, so the step limit counts for the requests of the engine and for lit frames.
+- A venue, and a switch of zone protection after it, waits in the output thread for the first
+  request computed for that venue. Until then the last venue and its last request go on together.
+- Without a request the next tick comes after 1.5 periods, or after 0.9 periods and at least 250 ms
+  when that is sooner: a silent host is found within 1 s at every period.
+- A stop on purpose before the first answer to the venue sends `Bye` too.
+- The output process writes its error lines on a thread of its own (`notes.rs`), so a full or closed
+  error stream neither holds nor ends the output thread.

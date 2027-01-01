@@ -6,6 +6,7 @@
 
 pub mod args;
 pub mod clients;
+pub mod notes;
 pub mod output_thread;
 pub mod rate;
 pub mod records;

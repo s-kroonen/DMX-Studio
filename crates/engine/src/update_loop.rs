@@ -309,6 +309,10 @@ fn updates_until_error(shared: &Shared, link: &mut Client) -> Result<LinkState, 
     };
     sender.controls()?;
     if let Err(end) = wait_for_problems(shared) {
+        if shared.order.load(Ordering::SeqCst) == STOP && end == LinkState::Stopped {
+            // A stop on purpose is no fault, also before the first request.
+            sender.link.send(&Message::Bye)?;
+        }
         return Ok(end);
     }
     {
