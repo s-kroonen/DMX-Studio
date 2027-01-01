@@ -35,6 +35,8 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 | 2026-12-31 | `ctutils` 0.4.9 and `cmov` 0.5.4 in `Cargo.lock` | `hmac` 0.13.0 needs them | owner |
 | 2026-12-31 | DMX-46 is fixed before T005, in `OutputLoop::tick` | a new host can send `Release` before its first `Request` (T030) | owner |
 | 2027-01-01 | `steps: false` in the test builder of `crates/output` | the field `steps` of `SafetySettings` needs it; no product code of the crate changes | owner |
+| 2027-01-01 | With steps on, a head goes back to its aim in one move after a hard blackout | accepted as it is | owner |
+| 2027-01-01 | A head without fine channels takes whole coarse values, also when one is more than a step | the fixture sets that limit; accepted for the time being | owner |
 
 ## Spec
 
@@ -49,9 +51,6 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 
 - Owner: review and merge of the pull request into `dev`. After the merge DMX-15 and DMX-46 become
   `done` in `TODO.md`.
-- Owner, a question from the quality review (M4, L2): with steps on, a head jumps back to its aim
-  after a hard blackout, and a head without fine channels takes whole coarse values, which can be
-  more than one step. The spec names neither case; decide whether the steps must cover them.
 - Owner: two findings of `scripts/check sast` need an entry in `docs/security-exceptions.md` and an
   inline `nosemgrep`, as E-003 has: `args-os` in `apps/output/src/main.rs` (the command line of the
   output process, checked in `args.rs`, without the program name) and `current-exe` in
@@ -150,6 +149,7 @@ Live values for fixtures and groups become output frames at 44 Hz, on their own 
 - 2027-01-01: `scripts/check all` after the review fixes: every stage passes (452 tests, 235 tagged
   `safety`) but `sast`, with the two findings that wait for the owner; the malicious-packages scan
   did not run.
+- 2027-01-01: owner accepted the two exceptions of the steps (Choices); the spec names them.
 
 ## Issue
 
@@ -171,7 +171,7 @@ fixed there: a release while the source is stopped stays dark. Record: `docs/ite
 
 - [x] Colour, dimmer, strobe, pan/tilt and custom channels work for a fixture, a selection and a group — verified by: unit tests (`crates/engine/tests/targets.rs`)
 - [x] Blackout wins over every source — verified by: tests tagged `safety` (`blackout_safety.rs`, `safety_no_lit_frame_during_engine_blackout_for_any_change`)
-- [x] With steps on, a pan/tilt change goes out below the head's slowest speed along the checked path; off is the default — verified by: tests tagged `safety` (`steps_safety.rs`, `safety_steps_on_move_near_zones_is_small_steps`); two edge cases wait for the owner (M4 and L2 below)
+- [x] With steps on, a pan/tilt change goes out below the head's slowest speed along the checked path; off is the default — verified by: tests tagged `safety` (`steps_safety.rs`, `safety_steps_on_move_near_zones_is_small_steps`); the owner accepted two exceptions (M4 and L2 below)
 - [x] With steps off, a move that can touch a zone follows the DMX-14 rule for moves without steps — verified by: tests tagged `safety` (`safety_steps_off_move_across_dark_zone_is_dark`, `safety_steps_off_move_into_keep_out_stops_at_edge`)
 - [x] Only changed channels go out, and a slow output lowers the rate (ASR-1) — verified by: tests with the simulator (`stop_safety.rs`, `rate.rs`)
 - [ ] 44 Hz with 512 changing channels gives 0 overruns over 30 s on the simulator — verified by: benchmark on Fedora and Windows. Open: only a Linux cloud container ran it, with 0 overruns in 1321 updates
@@ -192,8 +192,8 @@ fixed there: a release while the source is stopped stays dark. Record: `docs/ite
 - Not verified / known gaps: no test ran on Windows, only `cargo clippy` for that target; no real
   lights; the malicious-packages scan, which the cloud network blocks; the line-by-line review of
   the owner (T055)
-- Owner, before the merge: the two `sast` exceptions and E-004 (T050), the labels `large-change` and
-  `test-change`, T049, T051, T053 and T055
+- Owner, before the merge: the two `sast` exceptions and E-004 (T050), the labels `large-change`,
+  `test-change` and `guardrail-change`, T049, T051, T053 and T055
 
 ## PRs labelled `agent`
 
@@ -206,11 +206,11 @@ fixes below; no second review ran. Each finding, in short, with its result:
 | M1: a clean stop before the venue answer counts as a crash | fixed, `safety_engine_says_bye_when_it_stops_before_the_venue_answer` |
 | M2: a hung host stays lit longer than 1 s when a frame takes over 0.6 s | fixed, `safety_tick_finds_a_silent_host_within_one_second_at_every_period` |
 | M3: the output thread can wait for, or end with, the error stream | fixed, `notes.rs`; by reading, no test |
-| M4: with steps on, heads jump back to their aim after a hard blackout | open, the owner decides what the spec means |
+| M4: with steps on, heads jump back to their aim after a hard blackout | accepted by the owner, in the edge cases of the spec |
 | M5: release commands from the host raise the tick rate to about twice 44 Hz | kept: only the host can do it, and a blackout must not wait; the comment says so |
 | M6: this text denied a guardrail change | fixed, Risk |
 | L1: a command that arrives during a tick can make a release show one older frame | fixed, commands and request are taken under one lock |
-| L2: a head without fine channels takes whole coarse values, more than one step | open, the owner decides |
+| L2: a head without fine channels takes whole coarse values, more than one step | accepted by the owner for the time being, in the edge cases of the spec |
 | L3, L7, L8: the proof covers less than its row says | the rows of the spec name the limits |
 | L4: after a panic in the update thread the link stays open | fixed, `Client` closes when it drops |
 | L5: a second output process on another port replaces the secret | kept: one process owns the port of the interface |

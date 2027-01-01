@@ -219,6 +219,10 @@ values, kill or freeze the host, and read the frames the simulator recorded.
 - A rate setting above 44 Hz or below 1 Hz: refused; the rate stays.
 - A venue change in edit mode while steps run: the steps of a fixture whose profile or mounting
   changed stop at the position last sent.
+- Steps on and a hard blackout: the blackout sends 0 on every channel; after the release a head
+  goes back to its aim in one move. The steps count for the requests of the engine.
+- Steps on without fine channels: a head with only coarse channels moves by whole coarse values, and
+  one of them can be more than it covers in one update.
 - A fixture on a universe other than 1: it gets no output (DMX-14); the engine names it as skipped.
 - The clock steps back: an update never waits less than one period; the step size never grows.
 
