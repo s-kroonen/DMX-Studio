@@ -1,0 +1,19 @@
+[package]
+name = "output-process"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+link = { path = "../../crates/link", version = "0.0.0" }
+output = { path = "../../crates/output", version = "0.0.0" }
+safety = { path = "../../crates/safety", version = "0.0.0" }
+venue = { path = "../../crates/venue", version = "0.0.0" }
+
+[dev-dependencies]
+allocation-counter = "0.8.1"
+engine = { path = "../../crates/engine", version = "0.0.0" }

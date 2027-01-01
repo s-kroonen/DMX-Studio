@@ -11,7 +11,19 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = { level = "forbid" }
+# `cargo llvm-cov` sets cfg(coverage); the safety property tests take fewer cases there.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
 
 [workspace.lints.clippy]
 unwrap_used = { level = "deny" }
 expect_used = { level = "deny" }
+
+# The zone property tests (crates/safety: 10,000 cases each in the test and safety stages, 256
+# in the coverage build) run the cone and region subdivision of aim and safety millions of
+# times; unoptimised, one property needs over 10 minutes. Debug assertions and overflow checks
+# stay on.
+[profile.dev.package.aim]
+opt-level = 3
+
+[profile.dev.package.safety]
+opt-level = 3

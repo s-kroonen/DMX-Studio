@@ -14,8 +14,8 @@ use crate::profile::{
     Profile, ProgramKind, ProgramRange,
 };
 use crate::{
-    Fixture, Group, Id, Item, Orientation, Point2, Point3, Problem, RawAddress, Room, Size, Venue,
-    VenueParts,
+    DEFAULT_WAIT_MS, Fixture, Group, Id, Item, Orientation, Point2, Point3, Problem, RawAddress,
+    Room, SafetySettings, Size, Venue, VenueParts,
 };
 
 /// One line of the import report: where in the v1 file, and what happened.
@@ -147,6 +147,7 @@ impl Import {
             groups,
             room: room_model,
             zones: (!zones_dropped).then(Vec::new),
+            safety: SafetySettings::default(),
         };
         let mut problems = if zones_dropped {
             vec![Problem::error(
@@ -261,6 +262,9 @@ impl Import {
                 .unwrap_or(false),
             pan_offset_deg: num(v.get("pan_offset_deg")),
             tilt_offset_deg: num(v.get("tilt_offset_deg")),
+            limits: Vec::new(),
+            default_wait_ms: DEFAULT_WAIT_MS,
+            zone_protection: true,
         })
     }
 
@@ -380,6 +384,8 @@ impl Import {
             program_ranges,
             parts,
             calibration: Calibration::default(),
+            motion: None,
+            dimmer_response_ms: None,
         })
     }
 
@@ -412,6 +418,7 @@ impl Import {
                 label: String::new(),
                 default,
                 ranges: Vec::new(),
+                limit: None,
             });
             if channel.function != function {
                 if roles.and_then(|r| r.get(name)).is_none() {
@@ -486,6 +493,7 @@ impl Import {
                 label: String::new(),
                 default: small(custom.get("default")),
                 ranges: Vec::new(),
+                limit: None,
             });
             channel.label = text(custom.get("label"));
             channel

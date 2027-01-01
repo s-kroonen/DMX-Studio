@@ -1,0 +1,16 @@
+[package]
+name = "output"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+safety = { path = "../safety", version = "0.0.0" }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+venue = { path = "../venue", version = "0.0.0" }

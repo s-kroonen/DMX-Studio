@@ -14,7 +14,7 @@ The constitution states the values; this file states the working rules.
 
 | Work type | Commit type | Branch | AI level | The agent… | A person… |
 |---|---|---|---|---|---|
-| Feature | `feat` | `feat/DMX-<n>-<slug>` | **ai-assist** | helps write the spec, plan, code and tests in the working tree; doesn't commit | creates the branch, reviews and edits every line, commits, opens and merges the PR |
+| Feature | `feat` | `feat/DMX-<n>-<slug>` | **agentic** | specs, plans, builds, commits and pushes its branch, opens the PR | approves the plan, reviews and merges |
 | Bug fix | `fix` | `fix/DMX-<n>-<slug>` | **agentic** | assesses the cause, fixes it with a regression test, commits and pushes its branch, opens the PR; escalates (see below) | reviews and merges; takes over escalated bugs |
 | Release | `chore(release)` | `release/v<x.y.z>` | **agentic** | computes the version (`scripts/next-version`), writes the changelog, commits on the release branch, opens the PR | reviews, merges to `main`, **tags** `v<x.y.z>`; the tag runs `release.yml` (SBOM, release notes, back-merge PR to `dev`) |
 | Standard update | `chore` | `chore/DMX-<n>-update-dev-standard` | **ai-assist** | runs `scripts/update-standard` in the working tree and gives the report; doesn't commit | reviews, commits, opens and merges the PR |
@@ -160,11 +160,15 @@ Desktop and browser UI in egui/eframe with glow; control surface in axum.
   passed `crates/safety`. Two binaries link `crates/output`: `apps/output` and `apps/supervisor`.
   No other crate or app depends on `serialport`, `serial2` or the output crate's internals; the
   crate graph and `ARCH_CMD` check this (constitution VII, ASR-3, ADR 0003).
-- **Output process.** `apps/output` owns the port, runs the output loop and checks every frame the
-  host requests against the limits and zones it holds. It sends blackout when the host stops, its
-  heartbeat is silent for the detection time, or it asks for it. The host (`apps/studio`) reaches
+- **Output process.** `apps/output` (package `output-process`) owns the port, runs the output loop
+  and checks every frame the host requests against the limits and zones it holds. It sends
+  blackout when the host stops, its heartbeat is silent for the detection time, or it asks for it. The
+  host (`apps/studio`) reaches
   the hardware only through the output process and never links `crates/output` or
   `crates/safety` for writing (ADR 0003).
+- **Link.** The engine reaches the output process only through `crates/link`: loopback TCP with a
+  mutual challenge and a secret made at every start. `crates/link` never links `crates/output` or
+  `crates/safety`.
 - **Supervisor.** `apps/supervisor` stays small and depends only on `crates/output`. It watches
   the heartbeat of the output process. On a crash or a hang it ends the output process, waits
   until it has exited, opens the port and sends blackout (ASR-11, ADR 0003).
@@ -179,6 +183,11 @@ Desktop and browser UI in egui/eframe with glow; control surface in axum.
 - **Next step in every commit.** Every commit updates the "Next" section of its item record, even
   when the next step is only a check or a wait for another item. A new session, on any machine,
   starts from `TODO.md` and that section, never from a chat or local notes.
+- **Every work type is agentic.** This rule goes before the table in section 2 and rule 1 of
+  section 3. Docs, chore, refactor and standard-update work uses a `chore/DMX-<n>-<slug>` branch;
+  the agent commits, pushes and opens the pull request. Agents number items with the next number
+  that neither `dev` nor an open branch uses, and set an item to `done` after its merge. A person
+  merges, tags, sets approval labels and changes guardrail files.
 
 ## 8. Project map
 
@@ -189,10 +198,12 @@ TODO.md           issues DMX-<n>
 CHANGELOG.md      releases
 Cargo.toml        workspace
 crates/           output (DMX4ALL, rate control), safety (limits, zones), engine (show, cues,
-                  effects), audio (capture, analysis), venue (model, storage), aim (maths),
+                  effects), link (secured link between host and output process),
+                  audio (capture, analysis), venue (model, storage), aim (maths),
                   api (axum, OpenAPI, WebSocket, MCP), ui (egui, desktop and web)
-apps/             studio (desktop host: engine, UI, API), output (port owner: output loop and
-                  safety check), supervisor (blackout watchdog of the output process),
+apps/             studio (desktop host: engine, UI, API), output (package output-process; port
+                  owner: output loop and safety check),
+                  supervisor (blackout watchdog of the output process),
                   web (browser client)
 docs/             decisions (ADRs), product, research, process, handovers, security exceptions
 scripts/          check, setup, next-version, sync-constitution, tool installers

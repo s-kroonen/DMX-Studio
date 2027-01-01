@@ -21,6 +21,7 @@ fn channel(number: u16, function: Function) -> Channel {
         label: String::new(),
         default: 0,
         ranges: Vec::new(),
+        limit: None,
     }
 }
 
@@ -68,6 +69,8 @@ pub fn moving_head(fine: bool) -> Profile {
         program_ranges: Vec::new(),
         parts: Vec::new(),
         calibration: Calibration::default(),
+        motion: None,
+        dimmer_response_ms: None,
     }
 }
 
@@ -111,6 +114,9 @@ pub fn fixture(profile: &Profile, at: (f64, f64, f64), ypr: (f64, f64, f64)) -> 
         invert_tilt: false,
         pan_offset_deg: 0.0,
         tilt_offset_deg: 0.0,
+        limits: Vec::new(),
+        default_wait_ms: venue::DEFAULT_WAIT_MS,
+        zone_protection: true,
     }
 }
 

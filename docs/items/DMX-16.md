@@ -12,7 +12,7 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   between starts, the patch list, the fixture properties, a live controls panel without output,
   a blackout key and button, open, edit and save a venue through `crates/venue`.
 - Out: live control on the simulator, the output view, blocked-value reasons and show mode (the
-  `TODO.md` item "Desktop UI: live control on the simulator", after DMX-15); 3D view (DMX-17);
+  live control item, DMX-49); 3D view (DMX-17);
   browser client; UI levels.
 
 ## Research
@@ -46,18 +46,12 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
 
 ## Next
 
-- Owner: `scripts/setup` vendors the open rule sets, so that sast and canary run in
-  `scripts/check all` too; both skip on this machine.
-- Owner, T038 on Windows: the US1 check (an own window's title bar; docked, stacked, floating
-  and own-window panels and the main window back after a restart), the US2 check with a copy
-  of `crates/venue/tests/data/saved-on-linux/papa-kamer` (open and save as through the folder
-  dialog, fields at a scaled display, the save question on close), the US3 check (Escape in a
-  text field, a dialog and an own window; zone protection question, warning and restart; a
-  chosen blackout key after a restart), FR-017 with the network off.
-- Owner, guardrails: when `crates/output`, `apps/output` and `apps/supervisor` come, their
-  package names match the `--exclude` names in `ARCH_CMD`, or `ARCH_CMD` follows them.
-- Then the PR, with the label `test-change`, and the `/quality-review` output from the session
-  handover (`docs/handover/DMX-16.md`, not in git) pasted into it.
+- Owner, T038 on Windows, steps in `specs/003-DMX-16-ui-shell/quickstart.md`: FR-001, FR-003,
+  FR-005 and SC-001, FR-006 with the second monitor off, FR-017 with the network off, FR-019, and
+  the US2 and US3 checks with a copy of `crates/venue/tests/data/saved-on-linux/papa-kamer`.
+- Agent: put the results in this record, run `/quality-review` and open the PR into `dev`.
+- Owner: the PR labels `test-change` and `guardrail-change`, and `large-change` when `pr-size`
+  asks for it.
 
 ## Log
 
@@ -164,13 +158,21 @@ fixtures and saves it. Live control on the simulator follows in its own item aft
   within 2 s), SC-003 (address change and save under 30 s) and SC-005 (panels move, dock and
   resize without stutter, 165 fps in the title) pass. Owner: the file-manager copy
   `crates/venue/tests/data/saved-on-linux/papa-kamer (Copy)` stays in git until the owner
-  removes it; no test uses it. A `DMX-?` item in `TODO.md` covers end-to-end UI tests.
+  removes it; no test uses it. DMX-52 covers end-to-end UI tests.
 - 2026-12-11: FR-019 on GNOME: winit 0.30 ignores `ViewportCommand::Focus` on Wayland
   (`focus_window` is empty), so a second start changed nothing on screen. The wake sends
   `RequestUserAttention` too (`single_instance::bring_forward`), with a unit test seen failing
   against the Focus-only version first.
 - 2026-12-11: owner, on Fedora (GNOME, Wayland) with the release build: a second start brings
   the running window to the front, without a notice (FR-019 on Fedora).
+- 2027-01-01: `dev` (DMX-14, DMX-15) merged into the branch; the owner resolves `project.config`:
+  the version of `dev`, with `licenses` in `SECURITY_NATIVE_CMD`. `session.rs` fills the venue
+  fields of DMX-14 (limits, wait time, zone protection, safety settings). `Cargo.lock` takes
+  zbus 5.19.3 and zvariant 5.15.3, because the earlier versions have advisories. The follow-up
+  items have the numbers DMX-49 to DMX-52.
+- 2027-01-01: every stage of `scripts/check all` passes on Windows on the merged code, run stage by
+  stage: 540 tests, 241 safety tests, coverage 93.9 %, sast and canary included. `new-deps` fails
+  there, because `grep -iF` of Git Bash aborts; the plan names every dependency.
 
 ## Issue
 
@@ -206,6 +208,8 @@ Nothing here reaches the hardware: the UI holds the controls as state for the en
 
 - [x] `scripts/check all` passes locally, on Fedora outside the agent's sandbox (run from
   RustRover, 2026-12-11): every stage passes, sast and canary skip (rule sets not vendored)
+- [x] Every stage of `scripts/check all` passes on Windows after the merge of `dev` (2027-01-01,
+  stage by stage), with sast and canary: 540 tests, 241 safety tests, coverage 93.9 %
 - [ ] Manual check: owner uses the app on Fedora and Windows
 - Not verified / known gaps:
   - FR-019 on Fedora, scripted: with the release build running, a second start prints "DMX
@@ -218,13 +222,8 @@ Nothing here reaches the hardware: the UI holds the controls as state for the en
   - Owner checks of quickstart.md (T038) are open: FR-017 with the network off on Windows;
     the US1, US2 and US3 checks on
     Windows (FR-005 and SC-001 restore there).
-  - Coverage: 94.0 % of all lines, and the changed lines against `dev` pass the 80 % gate;
-    `crates/ui` 95.1 %; `apps/studio` 90.8 % without `main.rs`, which runs only with a
-    window (69.9 % with it).
-  - `scripts/check all`: 296 tests and 82 safety tests; security-native, dependencies (no
-    advisory, no malicious package), licences (trivy, HIGH and CRITICAL), config,
-    quality-canary (6 planted cases caught) and hooks (248 cases) pass. sast and canary skip
-    until `scripts/setup` vendors their rule sets.
+  - `new-deps` fails on Windows, because `grep -iF` of Git Bash aborts. The plan names every added
+    dependency; the CI run on Linux is the proof.
   - Dragging a tab is proven by the owner's T007 check on Fedora and Windows; the UI test moves
     tabs through egui_dock's calls, not by drag.
   - The panel sweep draws two states, no venue and a crowded venue with every fixture selected;
@@ -241,8 +240,11 @@ Nothing here reaches the hardware: the UI holds the controls as state for the en
   - An own window that the operator moves over the top bar covers it; the own window takes the
     blackout key.
   - The layout fits the basic panels; the full layout with the 3D view and the way warnings
-    show waits for wireframes (`DMX-?` in `TODO.md`).
-  - The look (light mode, title bars, own windows) is its own item (`DMX-?` in `TODO.md`).
+    show waits for wireframes (DMX-51).
+  - The look (light mode, title bars, own windows) is its own item (DMX-50).
+  - The zone protection switch in the top bar is state of the app and starts on. The venue stores
+    its own zone protection setting (DMX-14), and the two are not linked: that comes with live
+    control (DMX-49).
 
 ## PRs labelled `agent`
 
@@ -250,12 +252,9 @@ Not applicable: no agent label.
 
 ## Risk
 
-- Touches guardrail files (.guardrails)? yes: `project.config` `ARCH_CMD`, the owner's
-  changes of 2026-12-08 and 2026-12-11 (FR-018). It fails when `ui` or `studio` depends on
-  `output` or `safety`, when a package other than `output` and `supervisor` depends on
-  `serial2` or `serialport`, and when `cargo tree` itself fails (`pipefail`; the earlier line
-  passed then). Checked passing on this branch, failing on a planted dependency and failing on
-  a `cargo tree` error. Until `output` and `supervisor` exist, cargo warns that the excluded
-  packages are not found.
+- Touches guardrail files (.guardrails)? yes, both changes by the owner: `deny.toml` has a
+  `[licenses]` allow list, and `SECURITY_NATIVE_CMD` in `project.config` runs `cargo deny check`
+  with `licenses`. `ARCH_CMD` is the version of `dev`: only the output crate and the output
+  process link `safety`, and only the output process and the supervisor link `output` (FR-018).
 - Database or API contract change? no
 - Rollback: revert

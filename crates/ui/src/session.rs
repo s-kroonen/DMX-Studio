@@ -149,6 +149,7 @@ impl Session {
             groups: Vec::new(),
             room: Some(room),
             zones: Some(Vec::new()),
+            safety: venue::SafetySettings::default(),
         };
         self.open = Some(Open {
             folder: None,
@@ -281,6 +282,9 @@ fn add_fixture(parts: &mut VenueParts) -> Option<Id> {
         invert_tilt: false,
         pan_offset_deg: 0.0,
         tilt_offset_deg: 0.0,
+        limits: Vec::new(),
+        default_wait_ms: venue::DEFAULT_WAIT_MS,
+        zone_protection: true,
     });
     Some(id)
 }
@@ -355,6 +359,9 @@ mod tests {
             invert_tilt: false,
             pan_offset_deg: 0.0,
             tilt_offset_deg: 0.0,
+            limits: Vec::new(),
+            default_wait_ms: venue::DEFAULT_WAIT_MS,
+            zone_protection: true,
         }
     }
 
